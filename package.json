@@ -269,6 +269,7 @@
   "scripts": {
     "test": "node tests/run-tests.js -- node --test tests/*.test.js",
     "test:browser": "node tests/run-tests.js --suite browser -- node --test tests/graph-browser-smoke.test.js",
+    "types": "npx -y -p typescript tsc",
     "catalog:build": "rm -rf _site && jsda build",
     "catalog:dev": "jsda ssg",
     "catalog:serve": "npx -y serve _site -l 3001",
@@ -278,6 +279,7 @@
     "libs:unlink": "node ../symbiote-dev-plane/bin/symbiote-libs.js unlink --install"
   },
   "keywords": [
+    "agentic-ui",
     "node-editor",
     "graph-editor",
     "visual-programming",
@@ -290,18 +292,14 @@
     "ssr"
   ],
   "dependencies": {
-    "symbiote-engine": "0.3.0-alpha.13"
-  },
-  "peerDependencies": {
-    "@symbiotejs/symbiote": "3.8.0-webmcp.2"
+    "symbiote-engine": "0.3.0-alpha.13",
+    "jsda-kit": "1.6.3",
+    "three": "0.185.1"
   },
   "devDependencies": {
-    "@symbiotejs/symbiote": "3.8.0-webmcp.2",
+    "@symbiotejs/symbiote": "3.8.2",
     "ajv": "^8.20.0",
-    "jsda-kit": "1.6.0",
-    "library-pages": "0.1.0-alpha.13",
-    "linkedom": "^0.18.12",
-    "three": "0.185.1"
+    "library-pages": "0.1.0-alpha.13"
   },
   "repository": {
     "type": "git",
@@ -311,9 +309,9 @@
   "bugs": {
     "url": "https://github.com/RND-PRO/symbiote-ui/issues"
   },
-  "author": "RND-PRO <nicothin@gmail.com>",
+  "author": "RND-PRO <team@rnd-pro.com>",
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }
