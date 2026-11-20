@@ -498,6 +498,9 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     length = Math.hypot(outward.x, outward.y);
     outward = { x: outward.x / length, y: outward.y / length };
     perchSign = 1;
+    // An arm that is still drawing in takes the new event: it follows the cursor again at once
+    // (otherwise its claw would stay behind until it had finished retracting).
+    retiring.delete(index);
     if (cursorPoint) setActive(index);
     else active = index;
   };
@@ -1164,7 +1167,13 @@ export default function createPresenterRig(overlay, resolvePlayer, {
   body.addEventListener('click', (event) => event.stopPropagation());
 
   return {
-    getPosition() { return active === null ? null : arms[active].getPosition(); },
+    // Where the claw is now. While an arm is still drawing in, that is where the next gesture starts
+    // from: its approach leaves from the visible claw, not from the stale cursor.
+    getPosition() {
+      if (active !== null) return arms[active].getPosition();
+      for (const claw of retiring.values()) return { x: claw.x, y: claw.y };
+      return null;
+    },
     getRestPoint() { return restPoint(); },
     // The cursor announces where the next gesture is headed so the body can
     // fly there while the arm is still extending.
