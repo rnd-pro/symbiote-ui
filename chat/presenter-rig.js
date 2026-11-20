@@ -207,7 +207,7 @@ export default function createPresenterRig(overlay, resolvePlayer, {
   cloud.style.cssText = `position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:none;opacity:0;
     width:max-content;max-width:${Math.round(176 * unit)}px;padding:${7 * unit}px ${15 * unit}px ${8 * unit}px;
     color:${ink};background:${fill};font:800 ${12 * unit}px/1.2 var(--sn-font, system-ui, sans-serif);
-    text-align:center;text-transform:uppercase;letter-spacing:.03em;white-space:normal;overflow-wrap:anywhere;
+    text-align:center;text-transform:uppercase;letter-spacing:.03em;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;
     border:3px solid ${paper};border-radius:${22 * unit}px ${26 * unit}px ${24 * unit}px ${20 * unit}px / ${20 * unit}px ${22 * unit}px ${20 * unit}px ${24 * unit}px;
     box-shadow:0 0 0 2px ${ink}, 0 ${6 * unit}px ${18 * unit}px rgba(0,0,0,.28);will-change:transform;`;
   let puffs = [9, 6.5, 4].map((size) => {
@@ -583,7 +583,7 @@ export default function createPresenterRig(overlay, resolvePlayer, {
       for (let index = start; index <= end; index++) {
         let span = doc.createElement('span');
         span.textContent = texts[index];
-        span.style.cssText = 'display:inline-block;margin:0;transition:background-color .12s,color .12s;border-radius:.45em;padding:0 .16em';
+        span.style.cssText = 'display:inline-block;white-space:nowrap;margin:0;transition:background-color .12s,color .12s;border-radius:.45em;padding:0 .16em';
         cloud.appendChild(span);
         speech.spans.push(span);
         cloud.appendChild(doc.createTextNode(' '));
