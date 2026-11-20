@@ -389,7 +389,7 @@ export function createShowSoundscape({
   const VOICE_SHAPES = {
     // The frame is a robot voice: a buzzing tone that sweeps from low to high as the
     // frame grows (value 0 = just started, 1 = a large frame), with no noise.
-    drag: { pulse: 24, osc: 'sawtooth', freqLow: 120, freqHigh: 1300, level: 0.035 },
+    drag: { pulse: 24, osc: 'sawtooth', freqLow: 180, freqHigh: 1400, level: 0.16 },
     draw: { noise: 'bandpass', q: 2.5, low: 1800, high: 5200, osc: 'sine', oscDegree: 5, oscSpan: 2, level: 0.14, oscLevel: 0.025 },
     swipe: { noise: 'bandpass', q: 4, low: 1000, high: 3200, osc: 'square', oscDegree: 2, oscSpan: 5, level: 0.09, oscLevel: 0.03 },
   };
