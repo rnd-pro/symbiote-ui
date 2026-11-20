@@ -12,17 +12,29 @@
 const NEW_PLACE_PX = 40;
 const STROKE_START = /M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/;
 const PAN_SPAN = 0.8;
+const DRAG_STALL_MS = 110;
 
 /** Stereo position of a screen x: the left edge is -0.8, the right edge 0.8. */
 export const panOfX = (x, width) => (
   width > 0 ? Math.max(-1, Math.min(1, (x / width) * 2 - 1)) * PAN_SPAN : 0
 );
 
-export function watchPresenterCues(overlay, cue, sustain = () => {}) {
+export function watchPresenterCues(overlay, cue, sustain = () => {}, release = () => {}) {
   const win = overlay.ownerDocument?.defaultView;
   const Observer = win?.MutationObserver || globalThis.MutationObserver;
   if (!Observer) return () => {};
   const marquee = overlay.querySelector('.pc-marquee');
+  let dragSize = { w: 0, h: 0 };
+  let dragEnd = 0;
+  let dragSounding = false;
+  // The frame's voice ends when the frame stops growing; a hidden frame is forgotten, so the next one starts fresh.
+  const endDrag = (forget = false) => {
+    clearTimeout(dragEnd);
+    dragEnd = 0;
+    if (dragSounding) release('drag', { robot: true });
+    dragSounding = false;
+    if (forget) dragSize = { w: 0, h: 0 };
+  };
   let marqueeShown = false;
   let marqueeOrigin = null;
   const strokeStart = new WeakMap();
@@ -64,8 +76,22 @@ export function watchPresenterCues(overlay, cue, sustain = () => {}) {
         if (shown && !marqueeOrigin) marqueeOrigin = origin;
         if (!shown) marqueeOrigin = null;
         marqueeShown = shown;
-        // While the frame is drawn it keeps sounding; its size sets the pitch, low when it starts and high when it is large.
-        if (shown && box.width > 2) sustain('drag', Math.max(box.width, box.height) / (win.innerWidth * 0.18), { pan: panOf(marquee) });
+        // The frame sounds only while it grows and ends when it stops growing (not when the claw lets go):
+        // its height and width set the pitch, a little differently for every frame.
+        if (shown && box.width > 2) {
+          const grew = Math.abs(box.width - dragSize.w) > 1 || Math.abs(box.height - dragSize.h) > 1;
+          if (grew) {
+            dragSize = { w: box.width, h: box.height };
+            const tall = Math.min(1, box.height / (win.innerHeight * 0.3));
+            const wide = Math.min(1, box.width / (win.innerWidth * 0.2));
+            const variation = ((Math.round(box.width) * 7 + Math.round(box.height) * 13) % 17) / 17 * 0.08;
+            dragSounding = true;
+            sustain('drag', Math.min(1, tall * 0.6 + wide * 0.4 + variation), { pan: panOf(marquee) });
+            clearTimeout(dragEnd);
+            dragEnd = setTimeout(() => endDrag(), DRAG_STALL_MS);
+          }
+        }
+        if (!shown) endDrag(true);
       } else if (record.attributeName === 'class' && target.classList.contains('pc-click')) {
         if (target.classList.contains('pc-click-fired') && !String(record.oldValue || '').includes('pc-click-fired')) cue('click', { pan: panOf(target) });
       } else if (record.attributeName === 'd' && target.parentNode?.classList?.contains('pc-ink')) {
@@ -104,5 +130,5 @@ export function watchPresenterCues(overlay, cue, sustain = () => {}) {
   observer.observe(overlay, {
     subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'width', 'height', 'd', 'data-rig-mask'],
   });
-  return () => { observer.disconnect(); doc.removeEventListener('selectionchange', onSelection); };
+  return () => { observer.disconnect(); clearTimeout(dragEnd); doc.removeEventListener('selectionchange', onSelection); };
 }

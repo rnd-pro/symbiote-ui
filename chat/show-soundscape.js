@@ -394,12 +394,31 @@ export function createShowSoundscape({
     swipe: { noise: 'bandpass', q: 4, low: 1000, high: 3200, osc: 'square', oscDegree: 2, oscSpan: 5, level: 0.09, oscLevel: 0.03 },
   };
 
-  const endVoice = (kind) => {
+  const endVoice = (kind, { robot = false } = {}) => {
     const voice = voices.get(kind);
     if (!voice || !ctx) return;
     voices.delete(kind);
     const now = ctx.currentTime;
     voice.gain.gain.cancelScheduledValues(now);
+    if (robot && voice.osc && VOICE_SHAPES[kind]?.pulse) {
+      // A robot voice powering down: the pitch sags, the gating stutters faster and the level falls away.
+      const length = 0.45;
+      const from = Math.max(80, voice.freq || 400);
+      voice.osc.frequency.cancelScheduledValues(now);
+      voice.osc.frequency.setValueAtTime(from, now);
+      voice.osc.frequency.exponentialRampToValueAtTime(Math.max(55, from * 0.3), now + length);
+      voice.filter.frequency.cancelScheduledValues(now);
+      voice.filter.frequency.setValueAtTime(Math.min(8000, from * 3.2), now);
+      voice.filter.frequency.exponentialRampToValueAtTime(220, now + length);
+      voice.src.frequency.cancelScheduledValues(now);
+      voice.src.frequency.setValueAtTime(VOICE_SHAPES[kind].pulse, now);
+      voice.src.frequency.linearRampToValueAtTime(70, now + length);
+      voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
+      voice.gain.gain.linearRampToValueAtTime(0, now + length);
+      voice.src.stop(now + length + 0.05);
+      voice.osc.stop(now + length + 0.05);
+      return;
+    }
     voice.gain.gain.setTargetAtTime(0, now, 0.03);
     voice.src.stop(now + 0.2);
     voice.osc.stop(now + 0.2);
@@ -407,7 +426,7 @@ export function createShowSoundscape({
 
   const voiceTick = () => {
     const now = ctx?.currentTime ?? 0;
-    for (const [kind, voice] of voices) if (now > voice.until) endVoice(kind);
+    for (const [kind, voice] of voices) if (now > voice.until) endVoice(kind, { robot: kind === 'drag' });
     if (!voices.size) { clearInterval(voiceTimer); voiceTimer = null; }
   };
 
@@ -462,6 +481,7 @@ export function createShowSoundscape({
     if (shape.freqLow) {
       // Exponential sweep: equal size steps are equal musical steps.
       const freq = shape.freqLow * (shape.freqHigh / shape.freqLow) ** level01;
+      voice.freq = freq;
       voice.osc.frequency.setTargetAtTime(freq, now, 0.06);
       voice.filter.frequency.setTargetAtTime(Math.min(8000, freq * 3.2), now, 0.06);
     } else {
@@ -532,6 +552,11 @@ export function createShowSoundscape({
     sustain(kind, value = 0.5, detail = null) {
       if (disposed || !ctx || !nodes || !playing || !soundsOn || !SUSTAINED_VOICES.includes(kind)) return;
       try { sustainVoice(kind, value, detail?.pan); } catch (error) { trace('cue-error', { kind, message: String(error?.message || error) }); }
+    },
+    /** A long event is over: its voice ends now. `robot` powers it down with a sagging pitch instead of a plain fade. */
+    release(kind, detail = null) {
+      if (disposed || !ctx) return;
+      try { endVoice(kind, { robot: detail?.robot === true }); } catch (error) { trace('cue-error', { kind, message: String(error?.message || error) }); }
     },
     setSeed(next) {
       currentSeed = String(next || currentSeed);
