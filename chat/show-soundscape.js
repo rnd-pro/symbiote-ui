@@ -18,6 +18,7 @@ import {
 /** Long events sound for as long as they last: the caller keeps `sustain`ing them. */
 export const SUSTAINED_VOICES = Object.freeze(['drag', 'draw', 'swipe']);
 const SUSTAIN_RELEASE_S = 0.24;
+const SFX_LEVEL = 0.9;
 const SUSTAIN_TICK_MS = 60;
 
 export const SOUND_CUES = Object.freeze([
@@ -39,6 +40,8 @@ export function createShowSoundscape({
   let level = Math.max(0, Math.min(1, volume));
   let musicOn = Boolean(music);
   let soundsOn = Boolean(sounds);
+  let musicVolume = 1;
+  let soundsVolume = 1;
   let playing = false; // the show runs: sounds may play, and the bed when it is on
   let disposed = false;
   let ctx = null;
@@ -89,10 +92,10 @@ export function createShowSoundscape({
     const bed = ctx.createGain(); // everything musical, ducked by the kick
     const duck = ctx.createGain();
     const musicBus = ctx.createGain(); // the techno bed as a whole: switched by setMusic
-    musicBus.gain.value = musicOn ? 1 : 0;
+    musicBus.gain.value = musicOn ? musicVolume : 0;
     bed.connect(duck).connect(musicBus).connect(master);
     const sfx = ctx.createGain();
-    sfx.gain.value = soundsOn ? 0.9 : 0;
+    sfx.gain.value = soundsOn ? SFX_LEVEL * soundsVolume : 0;
     sfx.connect(master);
 
     // One shared ping-pong echo for stabs and cues: repeats bounce left, right.
@@ -502,8 +505,8 @@ export function createShowSoundscape({
       param.setTargetAtTime(value, now, FADE_S / 3);
     };
     fade(nodes.master.gain, playing ? level * BED_LEVEL : 0);
-    fade(nodes.musicBus.gain, musicOn ? 1 : 0);
-    fade(nodes.sfx.gain, soundsOn ? 0.9 : 0);
+    fade(nodes.musicBus.gain, musicOn ? musicVolume : 0);
+    fade(nodes.sfx.gain, soundsOn ? SFX_LEVEL * soundsVolume : 0);
   };
 
   // The groove keeps its bar and step over a pause: resuming continues it
@@ -582,6 +585,9 @@ export function createShowSoundscape({
       applyGain();
     },
     isMusic: () => musicOn,
+    /** Level of the techno bed alone (0..1), whether or not it is switched on. */
+    setMusicVolume(next) { musicVolume = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
+    getMusicVolume: () => musicVolume,
     /** The accent sounds on or off. */
     setSounds(next) {
       soundsOn = Boolean(next);
@@ -590,6 +596,9 @@ export function createShowSoundscape({
       applyGain();
     },
     isSounds: () => soundsOn,
+    /** Level of the accent sounds alone (0..1), whether or not they are switched on. */
+    setSoundsVolume(next) { soundsVolume = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
+    getSoundsVolume: () => soundsVolume,
     setVolume(next) { level = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
     isPlaying: () => playing,
     dispose() {
