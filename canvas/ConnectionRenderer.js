@@ -182,6 +182,9 @@ export function renderConnectionBatch(connections, renderConnection, reconcileMa
 export class ConnectionRenderer {
   /** @type {Map<string, import('../core/Connection.js').Connection>} */
   #connectionData = new Map();
+  // Node sizes read within one synchronous pass (see #withSizeCache): a pass re-reads the same node many
+  // times between DOM writes, and every uncached read forces a style/layout flush.
+  #sizeCache = null;
 
   /** @type {Map<string, Array<{x: number, y: number}>>} */
   #connectionPoints = new Map();
@@ -634,7 +637,35 @@ export class ConnectionRenderer {
    * @returns {{ width: number, height: number }}
    */
   #getNodeSize(nodeEl, fallbackWidth, fallbackHeight) {
-    return readNodeCanvasLogicalSize(nodeEl, fallbackWidth, fallbackHeight);
+    let cache = this.#sizeCache;
+    if (!cache || !nodeEl) return readNodeCanvasLogicalSize(nodeEl, fallbackWidth, fallbackHeight);
+    let hit = cache.get(nodeEl);
+    if (!hit || hit.fallbackWidth !== fallbackWidth || hit.fallbackHeight !== fallbackHeight) {
+      hit = {
+        fallbackWidth,
+        fallbackHeight,
+        size: readNodeCanvasLogicalSize(nodeEl, fallbackWidth, fallbackHeight),
+      };
+      cache.set(nodeEl, hit);
+    }
+    return hit.size;
+  }
+
+  /**
+   * Runs one synchronous pass with node sizes cached. Nodes are not resized by a connection pass, so
+   * the first reading of each stays valid until the pass ends.
+   * @template T
+   * @param {() => T} pass
+   * @returns {T}
+   */
+  #withSizeCache(pass) {
+    if (this.#sizeCache) return pass();
+    this.#sizeCache = new Map();
+    try {
+      return pass();
+    } finally {
+      this.#sizeCache = null;
+    }
   }
 
   #getLocalElementCenter(nodeEl, childEl) {
@@ -918,6 +949,10 @@ export class ConnectionRenderer {
    * Call after initial node positioning to let SVG connectors settle.
    */
   refreshAll() {
+    return this.#withSizeCache(() => this.#refreshAllPass());
+  }
+
+  #refreshAllPass() {
     this.#cancelProgressivePcb();
     this.#clearAllSlots();
 
