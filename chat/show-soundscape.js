@@ -19,6 +19,7 @@ import {
 export const SUSTAINED_VOICES = Object.freeze(['drag', 'draw', 'swipe']);
 const SUSTAIN_RELEASE_S = 0.24;
 const SFX_LEVEL = 0.9;
+const MAX_VOICE_LEVEL = 2;
 const SUSTAIN_TICK_MS = 60;
 
 export const SOUND_CUES = Object.freeze([
@@ -585,8 +586,8 @@ export function createShowSoundscape({
       applyGain();
     },
     isMusic: () => musicOn,
-    /** Level of the techno bed alone (0..1), whether or not it is switched on. */
-    setMusicVolume(next) { musicVolume = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
+    /** Level of the techno bed alone, a multiplier of its designed level (1 = as designed, up to 2). */
+    setMusicVolume(next) { musicVolume = Math.max(0, Math.min(MAX_VOICE_LEVEL, Number(next) || 0)); applyGain(); },
     getMusicVolume: () => musicVolume,
     /** The accent sounds on or off. */
     setSounds(next) {
@@ -596,8 +597,8 @@ export function createShowSoundscape({
       applyGain();
     },
     isSounds: () => soundsOn,
-    /** Level of the accent sounds alone (0..1), whether or not they are switched on. */
-    setSoundsVolume(next) { soundsVolume = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
+    /** Level of the accent sounds alone, a multiplier of their designed level (1 = as designed, up to 2). */
+    setSoundsVolume(next) { soundsVolume = Math.max(0, Math.min(MAX_VOICE_LEVEL, Number(next) || 0)); applyGain(); },
     getSoundsVolume: () => soundsVolume,
     setVolume(next) { level = Math.max(0, Math.min(1, Number(next) || 0)); applyGain(); },
     isPlaying: () => playing,
