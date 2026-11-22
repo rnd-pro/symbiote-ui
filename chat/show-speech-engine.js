@@ -5,6 +5,8 @@ const WORD_LETTER_MS = 44.5;
 const SENTENCE_PAUSE_MS = 280;
 const COMMA_PAUSE_MS = 250;
 const VOICE_WAIT_MS = 800;
+/** A digit is about this many letters of a number word ("2026" is "две тысячи двадцать шесть"). */
+const SPOKEN_LETTERS_PER_DIGIT = 4.5;
 
 const LETTER_RE = /[\p{L}\p{N}]/gu;
 const SENTENCE_END_RE = /[.!?…]+["»”')\]]*$/u;
@@ -89,15 +91,16 @@ function splitSentences(words) {
 /**
  * @param {string} text
  * @param {number} [rate]
+ * @param {(word: string) => number} [measure] how long a word is when spoken, in letters; by default its letters and digits
  * @returns {{ words: Array<{ text: string, start: number, end: number, startMs: number, endMs: number }>, sentences: Array<{ firstWord: number, lastWord: number, startMs: number, endMs: number }>, totalMs: number }}
  */
-export function buildWordTimeline(text, rate = 1) {
+export function buildWordTimeline(text, rate = 1, measure = letterCount) {
   let speed = Math.max(0.6, Math.min(2, Number(rate) || 1));
   let scale = 1 / speed;
   let base = splitWords(text);
   let clock = 0;
   let words = base.map((word) => {
-    let duration = (WORD_BASE_MS + WORD_LETTER_MS * letterCount(word.text)) * scale;
+    let duration = (WORD_BASE_MS + WORD_LETTER_MS * measure(word.text)) * scale;
     let startMs = Math.round(clock);
     let endMs = Math.round(clock + duration);
     clock = endMs;
@@ -246,6 +249,7 @@ export function createSpeechEngine({
 } = {}) {
   let muted = false;
   let rate = 1.0;
+  let pitch = 1.0;
   let activeLang = lang;
   let activeRun = null;
   let speakSeq = 0;
@@ -310,8 +314,17 @@ export function createSpeechEngine({
 
   let computePositionMs = (run) => {
     if (!run || run.cancelled) return 0;
-    if (run.audio && Number.isFinite(run.audio.duration) && run.audio.duration > 0) {
-      return Math.min(run.totalMs, (run.audio.currentTime / run.audio.duration) * run.totalMs);
+    if (run.audio && run.aligned) {
+      // Real word times and the media clock: nothing is estimated.
+      return Math.min(run.totalMs, Math.max(0, run.audio.currentTime * 1000));
+    }
+    if (run.audio) {
+      // Scaled over the recording's length once it is known (an opus stream may not tell it until its end); until then
+      // the estimated word times are taken as real milliseconds.
+      let duration = run.audio.duration;
+      return Number.isFinite(duration) && duration > 0
+        ? Math.min(run.totalMs, (run.audio.currentTime / duration) * run.totalMs)
+        : Math.min(run.totalMs, run.audio.currentTime * 1000);
     }
     if (run.mutedPlayback) {
       let until = run.paused ? run.pausedAt : now();
@@ -387,10 +400,13 @@ export function createSpeechEngine({
     speakSeq += 1;
     if (activeRun) {
       activeRun.cancelled = true;
+      // A stopped voice leaves no word lit.
+      renderCaption(activeRun, -1);
       clearUtteranceHandlers(activeRun.utterance);
       if (activeRun.audio) {
         activeRun.audio.onended = null;
         activeRun.audio.onerror = null;
+        activeRun.audio.onplaying = null;
       }
       if (activeRun.rafId && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(activeRun.rafId);
@@ -450,10 +466,13 @@ export function createSpeechEngine({
 
   /**
    * @param {string} text
-   * @param {{ audioUrl?: string, lang?: string }} [options]
+   * @param {{ audioUrl?: string, lang?: string, wordTimes?: Array<{ startMs: number, endMs: number }> }} [options]
+   *   `wordTimes`: the real start and end of each word of `text` in the recording `audioUrl`, in order; with them the
+   *   caption, the mouth and the cues follow the recording's own clock. A list that does not have one entry for every
+   *   word of the text is ignored (the position is then scaled over the recording's length).
    * @returns {Promise<{ status: string }>}
    */
-  let speak = async (text, { audioUrl = '', lang: stepLang = '' } = {}) => {
+  let speak = async (text, { audioUrl = '', lang: stepLang = '', wordTimes = null } = {}) => {
     stop();
     let mySeq = speakSeq;
     let trimmed = String(text || '').trim();
@@ -466,8 +485,27 @@ export function createSpeechEngine({
       notifyVoices();
     }
 
-    let timeline = buildWordTimeline(trimmed, rate);
+    // A word is as long as it is spoken: a number is read as number words and a formula as the names of its signs.
+    let spokenLetters = (word) => {
+      let prepared = prepareText(word, { lang: speakLang });
+      let spokenText = typeof prepared === 'string' ? prepared : prepared?.text ?? word;
+      let digits = (spokenText.match(/\d+/g) || []).reduce((sum, run) => sum + run.length * SPOKEN_LETTERS_PER_DIGIT, 0);
+      return (spokenText.match(/\p{L}/gu) || []).length + digits;
+    };
+    let timeline = buildWordTimeline(trimmed, rate, spokenLetters);
     if (!timeline.words.length) return { status: 'completed' };
+    let aligned = false;
+    let estimated = null;
+    if (audioUrl && Array.isArray(wordTimes) && wordTimes.length === timeline.words.length
+      && wordTimes.every((item) => Number.isFinite(item?.startMs) && Number.isFinite(item?.endMs))) {
+      estimated = { words: timeline.words.map((word) => ({ ...word })), totalMs: timeline.totalMs };
+      timeline.words.forEach((word, index) => {
+        word.startMs = Math.round(wordTimes[index].startMs);
+        word.endMs = Math.round(wordTimes[index].endMs);
+      });
+      timeline = { ...timeline, totalMs: Math.max(timeline.totalMs, timeline.words.at(-1).endMs) };
+      aligned = true;
+    }
 
     return new Promise((resolve) => {
       let pace = getPaceTracker(speakLang);
@@ -476,6 +514,7 @@ export function createSpeechEngine({
         words: timeline.words,
         sentences: timeline.sentences,
         totalMs: timeline.totalMs,
+        aligned,
         pace,
         sentenceIndex: 0,
         startedAt: now(),
@@ -566,6 +605,7 @@ export function createSpeechEngine({
         let voice = selectSpeechVoice(getFreshVoices(), speakLang, preferredVoiceName);
         if (voice) utterance.voice = voice;
         utterance.rate = rate;
+        utterance.pitch = pitch;
 
         let isCurrent = () => activeRun === run && !run.cancelled && run.utterance === utterance;
         let armWatchdog = () => {
@@ -680,17 +720,34 @@ export function createSpeechEngine({
           let audio = new globalThis.Audio(audioUrl);
           run.audio = audio;
           run.sentenceActive = true;
-          run.physicallySpeaking = true;
-          notifySpeaking(true);
+          if (run.aligned) {
+            // The recording needs time to load and start: the mouth and the caption wait for the sound.
+            audio.onplaying = () => {
+              if (run.cancelled || run.ended || run.audio !== audio) return;
+              run.physicallySpeaking = true;
+              notifySpeaking(true);
+            };
+          } else {
+            run.physicallySpeaking = true;
+            notifySpeaking(true);
+          }
           audio.onended = () => finish();
-          audio.onerror = () => {
+          let fallBackToVoice = () => {
             run.audio = null;
+            if (run.aligned && estimated) {
+              run.words.forEach((word, index) => { word.startMs = estimated.words[index].startMs; word.endMs = estimated.words[index].endMs; });
+              run.totalMs = estimated.totalMs;
+              run.aligned = false;
+            }
+          };
+          audio.onerror = () => {
+            fallBackToVoice();
             run.physicallySpeaking = false;
             run.sentenceActive = false;
             startSentence();
           };
           audio.play().catch(() => {
-            run.audio = null;
+            fallBackToVoice();
             run.physicallySpeaking = false;
             run.sentenceActive = false;
             startSentence();
@@ -738,6 +795,10 @@ export function createSpeechEngine({
     isMuted: () => muted,
     setRate: (value) => {
       rate = Math.max(0.7, Math.min(1.6, Number(value) || 1));
+    },
+    /** The pitch of the browser voice, 0.5 (low) to 2 (high), 1 by default; it does not change how long a word lasts. */
+    setPitch: (value) => {
+      pitch = Math.max(0.5, Math.min(2, Number(value) || 1));
     },
   };
 }

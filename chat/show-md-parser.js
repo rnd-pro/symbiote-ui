@@ -191,6 +191,7 @@ export function parseShowMd(markdown) {
         hint: '',
         success: '',
         audioUrl: '',
+        alignUrl: '',
         expectedIntent: '',
       };
       steps.push(current);
@@ -210,6 +211,8 @@ export function parseShowMd(markdown) {
         current.success = directive.value;
       } else if (directive.type === 'audio') {
         current.audioUrl = directive.value;
+      } else if (directive.type === 'align') {
+        current.alignUrl = directive.value;
       } else if (directive.type === 'intent') {
         current.expectedIntent = directive.value;
       } else if (directive.type === 'page') {

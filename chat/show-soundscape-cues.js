@@ -99,6 +99,9 @@ export function watchPresenterCues(overlay, cue, sustain = () => {}, release = (
         // same path, so a stroke is a new subpath (`M`), a path drawn from empty, or
         // one that restarts elsewhere.
         const d = target.getAttribute('d') || '';
+        // The presenter may write the same path again every frame while a finished drawing is held on screen:
+        // that is not the pen moving, so it neither starts nor sustains the pen sound.
+        if (record.oldValue === d) continue;
         const start = STROKE_START.exec(d);
         if (start) {
           const point = { x: Number(start[1]), y: Number(start[2]) };

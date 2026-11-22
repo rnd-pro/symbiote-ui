@@ -79,6 +79,7 @@ export function prepareSpeech(source, { dictionary = null } = {}) {
     [/[△▲]/g, `${words.triangle} `],
     [/≈/g, ` ${words.approx} `],
     [/[×·]/g, ` ${words.times} `],
+    [/÷/g, ` ${words.over} `],
     [/[→⇒➜➝]/g, ', '],
     [/\s=\s|=/g, ` ${words.equals} `],
     [/−/g, ` ${words.minus} `],
