@@ -1,0 +1,617 @@
+import { createPresenterCursor } from './presenter-cursor.js';
+import { DEFAULT_MASK, MASK_ORDER, MASK_VARIANTS } from './presenter-rig-masks.js';
+import { ShowAttentionController } from './show-attention.js';
+import { resolveSemanticTarget } from './show-md-resolver.js';
+import { createSpeechEngine } from './show-speech-engine.js';
+import { createStrokeEngine } from './show-stroke-engine.js';
+
+/**
+ * @param {SVGSVGElement} svgHost
+ * @param {{ x: number, y: number }} pt
+ * @returns {{ x: number, y: number }}
+ */
+function svgPointToViewport(svgHost, pt) {
+  let rect = svgHost.getBoundingClientRect?.();
+  if (!rect || !rect.width || !rect.height) {
+    return { x: pt.x, y: pt.y };
+  }
+  let vb = svgHost.viewBox?.baseVal;
+  let vbX = vb?.x || 0;
+  let vbY = vb?.y || 0;
+  let vbW = vb?.width || rect.width;
+  let vbH = vb?.height || rect.height;
+  return {
+    x: rect.left + ((pt.x - vbX) / vbW) * rect.width,
+    y: rect.top + ((pt.y - vbY) / vbH) * rect.height,
+  };
+}
+
+/**
+ * @param {{
+ *   doc?: Document,
+ *   lesson: { title: string, steps: Array<Record<string, any>>, meta?: Record<string, string> },
+ *   resolveTarget?: (targetSpec: string | Record<string, any>) => Element | null,
+ *   resolveAnchor?: () => Element | null,
+ *   captionEl?: HTMLElement | null,
+ *   lang?: string,
+ *   mask?: string,
+ *   avatarAdapter?: {
+ *     setState?: (stateName: string) => void,
+ *     setSpeechClock?: (clockFn: () => any) => void,
+ *     dispose?: () => void,
+ *   } | null,
+ *   onStepChange?: (step: Record<string, any>, index: number, state: Record<string, any>) => void,
+ *   onAction?: (cue: Record<string, any>, step: Record<string, any>) => void,
+ *   onStrokeCue?: (cue: Record<string, any>, step: Record<string, any>) => void,
+ *   onStateChange?: (state: Record<string, any>) => void,
+ *   onSpeakingChange?: (speaking: boolean) => void,
+ *   onDiagnostic?: (entry: Record<string, any>) => void,
+ * }} options
+ */
+export function createShowMdRuntime({
+  doc = typeof document !== 'undefined' ? document : null,
+  lesson,
+  resolveTarget = null,
+  resolveAnchor = null,
+  captionEl = null,
+  lang = 'ru-RU',
+  mask = DEFAULT_MASK,
+  avatarAdapter = null,
+  onStepChange = null,
+  onAction = null,
+  onStrokeCue = null,
+  onStateChange = null,
+  onSpeakingChange = null,
+  onDiagnostic = null,
+  isStepCredited = null,
+  resolveVisibleArea = null,
+}) {
+  let currentLesson = lesson || { title: '', meta: {}, steps: [] };
+  let initialMask = MASK_VARIANTS[mask] ? mask : DEFAULT_MASK;
+  let state = {
+    index: 0,
+    running: false,
+    paused: false,
+    waitingPractice: false,
+    completedSteps: new Set(),
+    activeMask: initialMask,
+    avatarMode: avatarAdapter ? 'external' : 'robot',
+  };
+  let diagnostics = [];
+
+  let recordDiagnostic = (entry) => {
+    let record = { at: Date.now(), ...entry };
+    diagnostics.push(record);
+    if (diagnostics.length > 40) diagnostics.shift();
+    if (typeof onDiagnostic === 'function') onDiagnostic(record);
+  };
+
+  let externalAdapter = avatarAdapter;
+  let currentLang = currentLesson?.meta?.lang || lang;
+
+  let speech = createSpeechEngine({
+    captionEl,
+    lang: currentLang,
+    onVoicesChange: () => emitState(),
+    onSpeakingChange: (speaking) => {
+      if (externalAdapter?.setState) {
+        externalAdapter.setState(speaking ? 'speaking' : (state.waitingPractice ? 'listening' : 'idle'));
+      }
+      if (typeof onSpeakingChange === 'function') onSpeakingChange(speaking);
+    },
+  });
+  let runToken = 0;
+  // Bumped only by real navigation (step change or stop). A feedback line does not cancel the step flow.
+  let navToken = 0;
+
+  let buildRigConfig = (maskName) => ({
+    mask: maskName,
+    speechClock: () => speech.getClock(),
+    isPaused: () => state.paused || !state.running,
+    subtitles: true,
+    onMaskChange: (nextMask) => {
+      state.activeMask = nextMask;
+      emitState();
+    },
+  });
+
+  let overlayVisible = true;
+
+  let cursor = createPresenterCursor(doc, {
+    resolveHoseAnchor: typeof resolveAnchor === 'function'
+      ? () => (overlayVisible && !externalAdapter ? resolveAnchor() : null)
+      : null,
+    presenterRig: externalAdapter ? null : buildRigConfig(state.activeMask),
+  });
+
+  if (externalAdapter?.setSpeechClock) {
+    externalAdapter.setSpeechClock(() => speech.getClock());
+  }
+
+  if (!externalAdapter && typeof globalThis.requestAnimationFrame === 'function') {
+    globalThis.requestAnimationFrame(() => {
+      if (overlayVisible) cursor.present?.();
+    });
+  }
+
+  let attention = new ShowAttentionController({
+    cursor,
+    resolveTarget: (target) => target,
+  });
+
+  const scrollMarkers = new Map();
+  let scrollFocus = null;
+
+  let updateAttentionOnScroll = () => {
+    if (!overlayVisible) return;
+    attention.reset('scroll');
+    // Plan first: a target that left the visible area (scrolled under a header or a dock, or hidden) must lose its ink.
+    let markers = [...scrollMarkers.values()].map(({ target, marker, label, gestureId }) => {
+      let annotation = { marker, label };
+      let frame = { progress: 1, accumulate: true, ownsCursor: false, gestureId, ...visibleFrame() };
+      let plan = cursor.presentAnnotationFrame?.(target, annotation, { ...frame, planOnly: true });
+      return { target, annotation, frame, presented: Boolean(plan?.presented) };
+    });
+    let focusFrame = scrollFocus ? { mode: 'frame', preserveInk: true, ...visibleFrame() } : null;
+    let focusPlan = focusFrame ? cursor.presentFocusFrame?.(scrollFocus, { ...focusFrame, planOnly: true }) : null;
+    let someHidden = markers.some((item) => !item.presented) || (focusFrame && !focusPlan?.presented);
+    if (someHidden) cursor.clear?.();
+    for (let item of markers) {
+      if (item.presented) cursor.presentAnnotationFrame(item.target, item.annotation, item.frame);
+    }
+    if (focusFrame && focusPlan?.presented) {
+      cursor.presentFocusFrame(scrollFocus, { ...focusFrame, elapsedMs: focusPlan.durationMs });
+    }
+  };
+  doc?.addEventListener?.('scroll', updateAttentionOnScroll, {
+    capture: true,
+    passive: true,
+  });
+  globalThis.addEventListener?.('resize', updateAttentionOnScroll, { passive: true });
+
+  function emitState() {
+    if (typeof onStateChange === 'function') {
+      onStateChange({
+        index: state.index,
+        running: state.running,
+        paused: state.paused,
+        waitingPractice: state.waitingPractice,
+        completedCount: state.completedSteps.size,
+        totalSteps: currentLesson.steps.length,
+        activeMask: state.activeMask,
+        maskLabel: MASK_VARIANTS[state.activeMask]?.label || state.activeMask,
+        avatarMode: state.avatarMode,
+        muted: speech.isMuted(),
+        voice: speech.getVoiceInfo(),
+        isFallbackLocalVoice: speech.isFallbackLocalVoice(),
+        voices: speech.listVoices(),
+      });
+    }
+  }
+
+  let resolveAnyTarget = (targetSpec) => {
+    if (typeof resolveTarget === 'function') {
+      let custom = resolveTarget(targetSpec);
+      if (custom) return custom;
+    }
+    let resolved = resolveSemanticTarget(doc, targetSpec);
+    if (!resolved.element) {
+      recordDiagnostic({
+        kind: 'target-resolution',
+        reason: resolved.reason,
+        ambiguous: resolved.ambiguous,
+        matches: resolved.matches,
+        spec: targetSpec,
+      });
+    }
+    return resolved.element;
+  };
+
+  let sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  let waitWhilePaused = async (token) => {
+    while (state.paused && token === runToken) {
+      await sleep(80);
+    }
+  };
+
+  /**
+   * The part of the viewport where the lesson is readable (a sticky header or a
+   * fixed dock may cover the rest). Null means the whole viewport.
+   */
+  let visibleArea = () => {
+    let area = typeof resolveVisibleArea === 'function' ? resolveVisibleArea() : null;
+    if (!area) return null;
+    return { left: area.left, top: area.top, right: area.right, bottom: area.bottom };
+  };
+  let visibleFrame = () => {
+    let area = visibleArea();
+    return area ? { viewport: { ...area, width: globalThis.innerWidth, height: globalThis.innerHeight } } : {};
+  };
+
+  let scrollElementIntoView = async (el) => {
+    if (!el || typeof el.scrollIntoView !== 'function') return;
+    let rect = el.getBoundingClientRect?.();
+    let area = visibleArea();
+    if (area) {
+      let top = area.top + 12;
+      let bottom = area.bottom - 12;
+      if (!rect || rect.top < top || rect.bottom > bottom) {
+        // A target taller than the readable area starts at its top, below the covered edge:
+        // its heading and instruction must stay visible. A small target is centred as before.
+        let tall = rect.height > (area.bottom - area.top) - 24;
+        let anchor = tall ? rect.top : rect.top + rect.height / 2;
+        let aim = tall ? top : (area.top + area.bottom) / 2;
+        let delta = anchor - aim;
+        if (Math.abs(delta) > 4) {
+          globalThis.scrollBy?.({ top: delta, behavior: 'smooth' });
+          await sleep(340);
+        }
+      }
+      return;
+    }
+    let viewH = globalThis.innerHeight || 720;
+    if (!rect || rect.top < 96 || rect.bottom > viewH - 130) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await sleep(340);
+    }
+  };
+
+  let executeCue = async (cue, step, token) => {
+    if (token !== runToken) return;
+    await waitWhilePaused(token);
+    if (token !== runToken) return;
+
+    if (cue.type === 'action') {
+      if (typeof onAction === 'function') onAction(cue, step);
+      return;
+    }
+
+    if (cue.type === 'stroke') {
+      if (typeof onStrokeCue === 'function') onStrokeCue(cue, step);
+      return;
+    }
+
+    let target = resolveAnyTarget(cue.target);
+    if (!target) return;
+
+    try {
+      await scrollElementIntoView(target);
+      if (token !== runToken) return;
+      if (cue.type === 'scroll') return;
+
+      scrollFocus = cue.type === 'focus' ? target : null;
+
+      if (cue.type === 'focus') {
+        await attention.present({
+          mode: 'frame',
+          target,
+          gestureId: `${step.id}:focus`,
+          frame: visibleFrame(),
+        });
+        return;
+      }
+
+      if (cue.type === 'marker') {
+        let request = {
+          mode: 'marker',
+          marker: cue.shape || 'underline',
+          label: cue.label || undefined,
+          target,
+          gestureId: `${step.id}:marker:${cue.shape}`,
+          frame: visibleFrame(),
+        };
+        scrollMarkers.set(cue, request);
+        await attention.present(request);
+        return;
+      }
+
+      if (cue.type === 'click') {
+        await attention.present({
+          mode: 'click',
+          target,
+          gestureId: `${step.id}:click`,
+          frame: visibleFrame(),
+        });
+        return;
+      }
+
+      if (cue.type === 'select') {
+        await attention.present({
+          mode: 'native-selection',
+          target,
+          quote: cue.quote || undefined,
+          gestureId: `${step.id}:select`,
+        });
+      }
+    } catch (err) {
+      recordDiagnostic({ kind: 'cue-error', cueType: cue.type, message: err?.message || 'failed' });
+    }
+  };
+
+  let runCues = async (step, token) => {
+    for (let cue of step.cues || []) {
+      if (token !== runToken) return;
+      // `@credit` is consumed by the lesson progress contract, not played.
+      if (cue.type === 'credit') continue;
+      await executeCue(cue, step, token);
+      await sleep(160);
+    }
+  };
+
+  let playStep = async (stepIndex, { autoAdvance = true } = {}) => {
+    if (stepIndex < 0 || stepIndex >= currentLesson.steps.length) {
+      state.running = false;
+      state.paused = false;
+      state.waitingPractice = false;
+      externalAdapter?.setState?.('idle');
+      emitState();
+      return;
+    }
+
+    runToken += 1;
+    navToken += 1;
+    let token = runToken;
+    let nav = navToken;
+    speech.stop();
+    scrollFocus = null;
+    attention.clearTransient?.();
+
+    state.index = stepIndex;
+    state.running = true;
+    state.paused = false;
+    state.waitingPractice = false;
+
+    let step = currentLesson.steps[stepIndex];
+    if (typeof onStepChange === 'function') onStepChange(step, stepIndex, state);
+    emitState();
+
+    let cuePromise = runCues(step, token);
+    let speechPromise = speech.speak(step.speech, {
+      audioUrl: step.audioUrl || '',
+      lang: currentLang,
+    });
+
+    await Promise.all([cuePromise, speechPromise]);
+    if (nav !== navToken || state.index !== stepIndex) return;
+
+    // A practice step whose check is already credited is not waited on.
+    let isPractice = step.mode === 'practice' || step.mode === 'assess';
+    if (isPractice && !(typeof isStepCredited === 'function' && isStepCredited(step))) {
+      state.waitingPractice = true;
+      externalAdapter?.setState?.('listening');
+      emitState();
+      return;
+    }
+
+    state.completedSteps.add(step.id);
+    emitState();
+
+    if (autoAdvance && stepIndex + 1 < currentLesson.steps.length) {
+      await sleep(340);
+      // Delayed advance only while the same lesson run and the same step are still active.
+      if (nav !== navToken || state.index !== stepIndex) return;
+      await waitWhilePaused(token);
+      if (nav !== navToken || state.index !== stepIndex) return;
+      await playStep(stepIndex + 1, { autoAdvance: true });
+    } else if (stepIndex + 1 >= currentLesson.steps.length) {
+      state.running = false;
+      externalAdapter?.setState?.('happy');
+      emitState();
+    }
+  };
+
+  let speakFeedback = async (text, targetSpec = '', markerShape = 'underline', mood = 'hint') => {
+    runToken += 1;
+    let token = runToken;
+    speech.stop();
+    state.running = true;
+    state.paused = false;
+    externalAdapter?.setState?.(mood);
+    emitState();
+
+    let target = targetSpec ? resolveAnyTarget(targetSpec) : null;
+    let visual = target
+      ? executeCue({ type: 'marker', shape: markerShape, target: targetSpec }, { id: 'feedback' }, token)
+      : Promise.resolve();
+    await Promise.all([visual, speech.speak(text, { lang: currentLang })]);
+    if (token !== runToken) return;
+    emitState();
+  };
+
+  let completePracticeStep = async (stepId, feedbackText, targetSpec = '') => {
+    let stepIndex = state.index;
+    if (currentLesson.steps[stepIndex]?.id !== stepId) return;
+    state.completedSteps.add(stepId);
+    state.waitingPractice = false;
+    // speakFeedback advances runToken synchronously; capture that run so a manual
+    // navigation during the feedback voice cancels the pending advance.
+    let nav = navToken;
+    let feedbackPromise = feedbackText ? speakFeedback(feedbackText, targetSpec, 'oval', 'happy') : null;
+    if (feedbackPromise) await feedbackPromise;
+    if (nav !== navToken || state.index !== stepIndex) return;
+    if (stepIndex + 1 < currentLesson.steps.length) {
+      await sleep(280);
+      if (nav !== navToken || state.index !== stepIndex) return;
+      await playStep(stepIndex + 1, { autoAdvance: true });
+    } else {
+      state.running = false;
+      externalAdapter?.setState?.('happy');
+      emitState();
+    }
+  };
+
+  let traceSvgStrokes = async (svgHost, strokes, strokeOptions = {}) => {
+    let engine = createStrokeEngine(svgHost);
+    let followClaw = Boolean(svgHost && !externalAdapter && cursor?.presentCursorFrame);
+    let result = await engine.playStrokes(strokes, {
+      ...strokeOptions,
+      onPenDown: (pt) => {
+        if (followClaw) {
+          cursor.setGrip?.(true);
+          cursor.presentCursorFrame(svgHost, {
+            point: svgPointToViewport(svgHost, pt),
+            preserveInk: true,
+          });
+        }
+        strokeOptions.onPenDown?.(pt);
+      },
+      onPenMove: (pt) => {
+        if (followClaw) {
+          cursor.presentCursorFrame(svgHost, {
+            point: svgPointToViewport(svgHost, pt),
+            preserveInk: true,
+          });
+        }
+        strokeOptions.onPenMove?.(pt);
+      },
+      onPenUp: () => {
+        if (followClaw) cursor.setGrip?.(false);
+        strokeOptions.onPenUp?.();
+      },
+    });
+    if (followClaw) cursor.setGrip?.(false);
+    return { ...result, engine };
+  };
+
+  let setAvatarAdapter = (nextAdapter) => {
+    externalAdapter = nextAdapter || null;
+    state.avatarMode = externalAdapter ? 'external' : 'robot';
+    if (externalAdapter?.setSpeechClock) {
+      externalAdapter.setSpeechClock(() => speech.getClock());
+    }
+    cursor.setPresenterRig?.(externalAdapter ? null : buildRigConfig(state.activeMask));
+    if (!externalAdapter) cursor.present?.();
+    emitState();
+  };
+
+  let setMask = (nextMask) => {
+    let normalized = MASK_VARIANTS[nextMask] ? nextMask : DEFAULT_MASK;
+    state.activeMask = normalized;
+    if (!externalAdapter) {
+      cursor.setPresenterRig?.(buildRigConfig(normalized));
+      cursor.present?.();
+    }
+    emitState();
+    return normalized;
+  };
+
+  let cycleMask = () => {
+    let bodyEl = !externalAdapter ? doc?.querySelector?.('.pc-rig-body') : null;
+    if (bodyEl && typeof globalThis.MouseEvent === 'function') {
+      bodyEl.dispatchEvent(new globalThis.MouseEvent('dblclick', { bubbles: true }));
+      return state.activeMask;
+    }
+    let idx = MASK_ORDER.indexOf(state.activeMask);
+    let next = MASK_ORDER[(idx + 1) % MASK_ORDER.length];
+    return setMask(next);
+  };
+
+  let setLesson = (nextLesson, { resetIndex = true } = {}) => {
+    stop();
+    currentLesson = nextLesson || { title: '', meta: {}, steps: [] };
+    currentLang = currentLesson?.meta?.lang || lang;
+    speech.setLang(currentLang);
+    if (resetIndex) {
+      state.index = 0;
+      state.completedSteps.clear();
+    }
+    emitState();
+  };
+
+  let togglePause = () => {
+    if (!state.running) {
+      playStep(state.index, { autoAdvance: true });
+      return;
+    }
+    state.paused = !state.paused;
+    speech.setPaused(state.paused);
+    if (state.paused) attention.pause?.();
+    else attention.resume?.();
+    emitState();
+  };
+
+  function stop() {
+    scrollFocus = null;
+    scrollMarkers.clear();
+    runToken += 1;
+    navToken += 1;
+    speech.stop();
+    attention.cancel?.();
+    attention.clearMarkers?.();
+    cursor.clear?.();
+    state.running = false;
+    state.paused = false;
+    state.waitingPractice = false;
+    externalAdapter?.setState?.('idle');
+    emitState();
+  }
+
+  let setOverlayVisible = (visible) => {
+    overlayVisible = Boolean(visible);
+    let overlays = [...(doc?.querySelectorAll?.('.symbiote-presenter-cursor') || [])];
+    if (!overlayVisible) {
+      stop();
+      for (let el of overlays) el.style.display = 'none';
+      return;
+    }
+    for (let el of overlays) el.style.display = '';
+    if (!externalAdapter) {
+      if (typeof globalThis.requestAnimationFrame === 'function') {
+        globalThis.requestAnimationFrame(() => {
+          if (overlayVisible) cursor.present?.();
+        });
+      } else {
+        setTimeout(() => {
+          if (overlayVisible) cursor.present?.();
+        }, 0);
+      }
+    }
+  };
+
+  return {
+    start: () => playStep(state.index, { autoAdvance: true }),
+    playStep,
+    repeat: () => playStep(state.index, { autoAdvance: true }),
+    next: () => playStep(Math.min(currentLesson.steps.length - 1, state.index + 1), { autoAdvance: true }),
+    prev: () => playStep(Math.max(0, state.index - 1), { autoAdvance: true }),
+    getCurrentStep: () => currentLesson.steps[state.index] || null,
+    togglePause,
+    stop,
+    setOverlayVisible,
+    speakFeedback,
+    completePracticeStep,
+    traceSvgStrokes,
+    setLesson,
+    setAvatarAdapter,
+    setMask,
+    cycleMask,
+    getMaskLabel: () => MASK_VARIANTS[state.activeMask]?.label || state.activeMask,
+    clearMarkers: () => {
+      scrollMarkers.clear();
+      attention.clearMarkers?.();
+    },
+    setMuted: (value) => {
+      speech.setMuted(value);
+      emitState();
+    },
+    setVoiceName: (name) => {
+      speech.setVoiceName(name);
+      emitState();
+    },
+    listVoices: () => speech.listVoices(),
+    isMuted: () => speech.isMuted(),
+    getDiagnostics: () => [...diagnostics],
+    getState: () => ({ ...state, completedSteps: [...state.completedSteps] }),
+    resolveTarget: resolveAnyTarget,
+    cursor,
+    dispose: () => {
+      doc?.removeEventListener?.('scroll', updateAttentionOnScroll, true);
+      globalThis.removeEventListener?.('resize', updateAttentionOnScroll);
+      stop();
+      cursor.dispose?.();
+    },
+  };
+}
+
+export default createShowMdRuntime;
