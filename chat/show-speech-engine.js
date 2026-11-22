@@ -1,3 +1,5 @@
+import { prepareSpeech } from './show-speech-text.js';
+
 const WORD_BASE_MS = 210;
 const WORD_LETTER_MS = 44.5;
 const SENTENCE_PAUSE_MS = 280;
@@ -226,6 +228,7 @@ function waitForVoices(synth) {
  *   lang?: string,
  *   synth?: SpeechSynthesis,
  *   UtteranceCtor?: typeof SpeechSynthesisUtterance,
+ *   prepareText?: (text: string, context: { lang: string }) => string | { text: string, sourceIndex: (spokenIndex: number) => number },
  *   now?: () => number,
  *   onVoicesChange?: (info: { voices: Array<Record<string, any>>, active: Record<string, any> | null, isFallbackLocalVoice: boolean }) => void,
  *   onSpeakingChange?: (speaking: boolean) => void,
@@ -236,6 +239,7 @@ export function createSpeechEngine({
   lang = 'ru-RU',
   synth = globalThis.speechSynthesis,
   UtteranceCtor = globalThis.SpeechSynthesisUtterance,
+  prepareText = (text) => prepareSpeech(text),
   now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   onVoicesChange = null,
   onSpeakingChange = null,
@@ -554,7 +558,10 @@ export function createSpeechEngine({
           run.words[span.lastWord].end,
         );
         let localWords = splitWords(sliceText);
-        let utterance = new UtteranceCtor(sliceText);
+        // The voice reads prepared text (formulas and signs as words); the caption and the highlight keep the source.
+        let prepared = prepareText(sliceText, { lang: speakLang });
+        let spoken = typeof prepared === 'string' ? { text: prepared, sourceIndex: (index) => index } : prepared;
+        let utterance = new UtteranceCtor(spoken.text);
         utterance.lang = speakLang;
         let voice = selectSpeechVoice(getFreshVoices(), speakLang, preferredVoiceName);
         if (voice) utterance.voice = voice;
@@ -605,7 +612,7 @@ export function createSpeechEngine({
         utterance.onboundary = (event) => {
           if (!isCurrent()) return;
           if (event?.name && event.name !== 'word') return;
-          onSentenceBoundary(localWords, Number(event?.charIndex) || 0);
+          onSentenceBoundary(localWords, spoken.sourceIndex(Number(event?.charIndex) || 0));
         };
 
         utterance.onend = () => {
