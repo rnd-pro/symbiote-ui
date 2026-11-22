@@ -1,6 +1,7 @@
 import { createPresenterCursor } from './presenter-cursor.js';
 import { DEFAULT_MASK, MASK_ORDER, MASK_VARIANTS } from './presenter-rig-masks.js';
 import { ShowAttentionController } from './show-attention.js';
+import { scrollSpaceIntoView } from './show-scroll.js';
 import { resolveSemanticTarget } from './show-md-resolver.js';
 import { createSpeechEngine } from './show-speech-engine.js';
 import { createStrokeEngine } from './show-stroke-engine.js';
@@ -103,6 +104,8 @@ export function createShowMdRuntime({
       if (typeof onSpeakingChange === 'function') onSpeakingChange(speaking);
     },
   });
+  // The room a scroll gesture has in a step: the claw pushes the page only when that much time is there.
+  const SCROLL_BUDGET_MS = 1500;
   let runToken = 0;
   // Bumped only by real navigation (step change or stop). A feedback line does not cancel the step flow.
   let navToken = 0;
@@ -266,32 +269,24 @@ export function createShowMdRuntime({
     return area ? { viewport: { ...area, width: globalThis.innerWidth, height: globalThis.innerHeight } } : {};
   };
 
+  // A target outside the readable area is brought in by the claw's pushes (the same gesture the CV tour uses), or by
+  // the plain animated scroll when the presenter cannot move. The area decides where the target is centred.
   let scrollElementIntoView = async (el) => {
     if (!el || typeof el.scrollIntoView !== 'function') return;
     let rect = el.getBoundingClientRect?.();
     let area = visibleArea();
-    if (area) {
-      let top = area.top + 12;
-      let bottom = area.bottom - 12;
-      if (!rect || rect.top < top || rect.bottom > bottom) {
-        // A target taller than the readable area starts at its top, below the covered edge:
-        // its heading and instruction must stay visible. A small target is centred as before.
-        let tall = rect.height > (area.bottom - area.top) - 24;
-        let anchor = tall ? rect.top : rect.top + rect.height / 2;
-        let aim = tall ? top : (area.top + area.bottom) / 2;
-        let delta = anchor - aim;
-        if (Math.abs(delta) > 4) {
-          globalThis.scrollBy?.({ top: delta, behavior: 'smooth' });
-          await sleep(340);
-        }
-      }
-      return;
-    }
     let viewH = globalThis.innerHeight || 720;
-    if (!rect || rect.top < 96 || rect.bottom > viewH - 130) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      await sleep(340);
-    }
+    let inside = area
+      ? Boolean(rect) && rect.top >= area.top + 12 && rect.bottom <= area.bottom - 12
+      : Boolean(rect) && rect.top >= 96 && rect.bottom <= viewH - 130;
+    if (inside) return;
+    await scrollSpaceIntoView(el, {
+      document: doc,
+      cursor,
+      budgetMs: SCROLL_BUDGET_MS,
+      durationMs: 700,
+      area,
+    });
   };
 
   let executeCue = async (cue, step, token) => {
