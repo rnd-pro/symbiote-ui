@@ -700,6 +700,33 @@ function intersectPresenterRects(a, b) {
   return { left, top, right, bottom, width, height };
 }
 
+/**
+ * Area in which a target may be marked. Defaults to the whole viewport. A view
+ * that covers part of the viewport (a sticky header, a fixed dock) passes
+ * `top`, `bottom`, `left` or `right` in viewport coordinates; the rest is clipped.
+ */
+function presenterVisibleClip(viewport = {}) {
+  let base = presenterViewportRect(viewport);
+  if (!base) return null;
+  let inset = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+  let left = inset(viewport.left, 0);
+  let top = inset(viewport.top, 0);
+  let right = inset(viewport.right, base.right);
+  let bottom = inset(viewport.bottom, base.bottom);
+  if (right <= left || bottom <= top) return null;
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+function clampPresenterRectToClip(rect, clip) {
+  if (!clip || !rect) return rect;
+  let visible = intersectPresenterRects(
+    { left: rect.left, top: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height },
+    clip,
+  );
+  if (!visible) return rect;
+  return { ...rect, left: visible.left, top: visible.top, width: visible.width, height: visible.height };
+}
+
 function presenterViewportRect(viewport = {}) {
   let width = Number(viewport.width);
   let height = Number(viewport.height);
@@ -774,7 +801,7 @@ export function resolvePresenterVisibleRect(el, viewport = {}) {
   let visible = normalizePresenterRect(el.getBoundingClientRect());
   if (visible.width <= 0 || visible.height <= 0) return null;
 
-  let viewportClip = presenterViewportRect(viewport);
+  let viewportClip = presenterVisibleClip(viewport);
   if (viewportClip) {
     visible = intersectPresenterRects(visible, viewportClip);
     if (!visible) return null;
@@ -1894,7 +1921,12 @@ export function createPresenterCursor(
     if (!Number.isFinite(height) || height <= 0) {
       height = win?.innerHeight || doc.documentElement?.clientHeight || 0;
     }
-    return { width, height };
+    // Keep the visible-area insets (top, bottom, left, right) so that clipping sees them.
+    let insets = {};
+    for (let key of ['left', 'top', 'right', 'bottom']) {
+      if (Number.isFinite(Number(supplied?.[key]))) insets[key] = Number(supplied[key]);
+    }
+    return { ...insets, width, height };
   }
 
   let disposed = false;
@@ -2341,7 +2373,11 @@ export function createPresenterCursor(
     let seed = normalizePresenterSeed(frame.seed ?? frame.gestureId);
     let mode = frame.mode;
     if (mode !== 'frame' && mode !== 'cursor' && mode !== 'rectangle-selection') mode = 'cursor';
-    let focusRect = resolvePresenterHighlightRect(targetRect, viewport);
+    // Padding may reach past a covered edge (a sticky header, a fixed dock): keep the outline in the visible area.
+    let focusRect = clampPresenterRectToClip(
+      resolvePresenterHighlightRect(targetRect, viewport),
+      presenterVisibleClip(viewport),
+    );
     let rectangleTiming = resolvePresenterRectangleTiming(focusRect);
     let frameKinematics = createPresenterFrameKinematics(focusRect, seed, frame.style);
     let durationMs = mode === 'rectangle-selection'
