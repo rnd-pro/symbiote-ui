@@ -38,6 +38,8 @@ function svgPointToViewport(svgHost, pt) {
  *   avatarAdapter?: {
  *     setState?: (stateName: string) => void,
  *     setSpeechClock?: (clockFn: () => any) => void,
+ *     onCue?: (cue: { type: string, shape?: string, label?: string, quote?: string, element: Element | null, rect: DOMRect | null, mood?: string }) => void,
+ *     onCueEnd?: (cue: { type: string }) => void,
  *     dispose?: () => void,
  *   } | null,
  *   onStepChange?: (step: Record<string, any>, index: number, state: Record<string, any>) => void,
@@ -57,6 +59,7 @@ export function createShowMdRuntime({
   lang = 'ru-RU',
   mask = DEFAULT_MASK,
   avatarAdapter = null,
+  individualInk = false,
   onStepChange = null,
   onAction = null,
   onStrokeCue = null,
@@ -116,12 +119,19 @@ export function createShowMdRuntime({
   });
 
   let overlayVisible = true;
+  const WAND_HOSE_OPTIONS = Object.freeze({ wandLength: 108, sagScale: 0 });
 
+  // With an external avatar, a free-flying magic wand (untethered from the avatar) marks and points on its own,
+  // while its movable tip bends and rotates with the direction of travel.
+  let resolveHoseAnchor = () => {
+    if (!overlayVisible || externalAdapter) return null;
+    return typeof resolveAnchor === 'function' ? resolveAnchor() : null;
+  };
   let cursor = createPresenterCursor(doc, {
-    resolveHoseAnchor: typeof resolveAnchor === 'function'
-      ? () => (overlayVisible && !externalAdapter ? resolveAnchor() : null)
-      : null,
+    resolveHoseAnchor,
     presenterRig: externalAdapter ? null : buildRigConfig(state.activeMask),
+    hoseOptions: externalAdapter ? WAND_HOSE_OPTIONS : {},
+    individualInk,
   });
 
   if (externalAdapter?.setSpeechClock) {
@@ -141,14 +151,15 @@ export function createShowMdRuntime({
 
   const scrollMarkers = new Map();
   let scrollFocus = null;
+  let drawingMarker = false;
 
   let updateAttentionOnScroll = () => {
-    if (!overlayVisible) return;
+    if (!overlayVisible || drawingMarker || (scrollMarkers.size === 0 && !scrollFocus)) return;
     attention.reset('scroll');
     // Plan first: a target that left the visible area (scrolled under a header or a dock, or hidden) must lose its ink.
-    let markers = [...scrollMarkers.values()].map(({ target, marker, label, gestureId }) => {
+    let markers = [...scrollMarkers.values()].map(({ target, marker, label, gestureId, annotationId }) => {
       let annotation = { marker, label };
-      let frame = { progress: 1, accumulate: true, ownsCursor: false, gestureId, ...visibleFrame() };
+      let frame = { progress: 1, accumulate: true, ownsCursor: false, gestureId, ...(annotationId ? { annotationId } : {}), ...visibleFrame() };
       let plan = cursor.presentAnnotationFrame?.(target, annotation, { ...frame, planOnly: true });
       return { target, annotation, frame, presented: Boolean(plan?.presented) };
     });
@@ -208,6 +219,32 @@ export function createShowMdRuntime({
   };
 
   let sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** An external avatar shows the gesture with its own body: it is told what is shown and where. */
+  let announceCue = (type, target, details = {}) => {
+    if (!externalAdapter?.onCue) return;
+    try {
+      externalAdapter.onCue({ type, element: target || null, rect: target?.getBoundingClientRect?.() || null, ...details });
+    } catch { /* an avatar that cannot show a gesture does not stop the show */ }
+  };
+  let announceCueEnd = (type) => {
+    try { externalAdapter?.onCueEnd?.({ type }); } catch { /* ignored */ }
+  };
+
+  /**
+   * The real word times of a recording (`@align`): a list of `{ startMs, endMs }`, or an aligned sequence with the
+   * words in `turns[0].words`. Read once; a file that cannot be read gives null and the step is spoken by the voice.
+   */
+  let wordTimesCache = new Map();
+  let loadWordTimes = (url) => {
+    if (!wordTimesCache.has(url)) {
+      wordTimesCache.set(url, fetch(url).then((response) => (response.ok ? response.json() : null)).then((data) => {
+        let list = Array.isArray(data) ? data : data?.turns?.[0]?.words;
+        return Array.isArray(list) ? list.map((item) => ({ startMs: item.startMs, endMs: item.endMs })) : null;
+      }).catch(() => null));
+    }
+    return wordTimesCache.get(url);
+  };
 
   let waitWhilePaused = async (token) => {
     while (state.paused && token === runToken) {
@@ -278,17 +315,24 @@ export function createShowMdRuntime({
     try {
       await scrollElementIntoView(target);
       if (token !== runToken) return;
-      if (cue.type === 'scroll') return;
+      if (cue.type === 'scroll') {
+        announceCue('scroll', target);
+        return;
+      }
 
       scrollFocus = cue.type === 'focus' ? target : null;
+      announceCue(cue.type, target, { shape: cue.shape || '', label: cue.label || '', quote: cue.quote || '' });
 
       if (cue.type === 'focus') {
-        await attention.present({
+        attention.present({
           mode: 'frame',
           target,
           gestureId: `${step.id}:focus`,
           frame: visibleFrame(),
         });
+        await attention.whenSettled();
+        if (token !== runToken) return;
+        announceCueEnd('focus');
         return;
       }
 
@@ -299,30 +343,46 @@ export function createShowMdRuntime({
           label: cue.label || undefined,
           target,
           gestureId: `${step.id}:marker:${cue.shape}`,
-          frame: visibleFrame(),
+          // Each drawing is told apart (a step may draw the same shape on several targets): the consumer hides it alone.
+          ...(individualInk ? { annotationId: `${step.id}:marker:${cue.shape}:${typeof cue.target === 'string' ? cue.target : JSON.stringify(cue.target)}` } : {}),
+          frame: { ...visibleFrame(), ...(individualInk ? { annotationId: `${step.id}:marker:${cue.shape}:${typeof cue.target === 'string' ? cue.target : JSON.stringify(cue.target)}` } : {}) },
         };
+        drawingMarker = true;
+        try {
+          attention.present(request);
+          await attention.whenSettled();
+        } finally {
+          drawingMarker = false;
+        }
+        if (token !== runToken) return;
         scrollMarkers.set(cue, request);
-        await attention.present(request);
+        announceCueEnd('marker');
         return;
       }
 
       if (cue.type === 'click') {
-        await attention.present({
+        attention.present({
           mode: 'click',
           target,
           gestureId: `${step.id}:click`,
           frame: visibleFrame(),
         });
+        await attention.whenSettled();
+        if (token !== runToken) return;
+        announceCueEnd('click');
         return;
       }
 
       if (cue.type === 'select') {
-        await attention.present({
+        attention.present({
           mode: 'native-selection',
           target,
           quote: cue.quote || undefined,
           gestureId: `${step.id}:select`,
         });
+        await attention.whenSettled();
+        if (token !== runToken) return;
+        announceCueEnd('select');
       }
     } catch (err) {
       recordDiagnostic({ kind: 'cue-error', cueType: cue.type, message: err?.message || 'failed' });
@@ -354,8 +414,10 @@ export function createShowMdRuntime({
     let token = runToken;
     let nav = navToken;
     speech.stop();
+    announceCueEnd('all');
     scrollFocus = null;
-    attention.clearTransient?.();
+    scrollMarkers.clear();
+    attention.clearTransient?.('step-change', { preserveInk: false, preserveCursor: true });
 
     state.index = stepIndex;
     state.running = true;
@@ -366,10 +428,13 @@ export function createShowMdRuntime({
     if (typeof onStepChange === 'function') onStepChange(step, stepIndex, state);
     emitState();
 
+    let wordTimes = step.audioUrl && step.alignUrl ? await loadWordTimes(step.alignUrl) : null;
+    if (token !== runToken) return;
     let cuePromise = runCues(step, token);
     let speechPromise = speech.speak(step.speech, {
       audioUrl: step.audioUrl || '',
       lang: currentLang,
+      wordTimes,
     });
 
     await Promise.all([cuePromise, speechPromise]);
@@ -405,6 +470,10 @@ export function createShowMdRuntime({
     runToken += 1;
     let token = runToken;
     speech.stop();
+    announceCueEnd('all');
+    scrollFocus = null;
+    scrollMarkers.clear();
+    attention.clearTransient?.('feedback', { preserveInk: false, preserveCursor: true });
     state.running = true;
     state.paused = false;
     externalAdapter?.setState?.(mood);
@@ -443,7 +512,7 @@ export function createShowMdRuntime({
 
   let traceSvgStrokes = async (svgHost, strokes, strokeOptions = {}) => {
     let engine = createStrokeEngine(svgHost);
-    let followClaw = Boolean(svgHost && !externalAdapter && cursor?.presentCursorFrame);
+    let followClaw = Boolean(svgHost && cursor?.presentCursorFrame);
     let result = await engine.playStrokes(strokes, {
       ...strokeOptions,
       onPenDown: (pt) => {
@@ -480,7 +549,7 @@ export function createShowMdRuntime({
     if (externalAdapter?.setSpeechClock) {
       externalAdapter.setSpeechClock(() => speech.getClock());
     }
-    cursor.setPresenterRig?.(externalAdapter ? null : buildRigConfig(state.activeMask));
+    cursor.setPresenterRig?.(externalAdapter ? null : buildRigConfig(state.activeMask), externalAdapter ? WAND_HOSE_OPTIONS : {});
     if (!externalAdapter) cursor.present?.();
     emitState();
   };
@@ -537,6 +606,7 @@ export function createShowMdRuntime({
     runToken += 1;
     navToken += 1;
     speech.stop();
+    announceCueEnd('all');
     attention.cancel?.();
     attention.clearMarkers?.();
     cursor.clear?.();
@@ -599,6 +669,7 @@ export function createShowMdRuntime({
       speech.setVoiceName(name);
       emitState();
     },
+    setPitch: (value) => speech.setPitch(value),
     listVoices: () => speech.listVoices(),
     isMuted: () => speech.isMuted(),
     getDiagnostics: () => [...diagnostics],

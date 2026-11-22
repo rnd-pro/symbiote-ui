@@ -116,14 +116,17 @@ export function resolvePresenterClawPaths(closure = 0) {
 }
 
 // `side` picks which edge of the anchor the hose leaves from: a flying body
-// carries one hose on each side.
-export default function createPresenterHose(overlay, resolveAnchor, { side = 'left', rigid = false, before = null } = {}) {
+// carries one hose on each side. `wandLength` turns the hose into a free-flying
+// wand of fixed length (px) that has no body tether and bends its tip with motion.
+export default function createPresenterHose(overlay, resolveAnchor, { side = 'left', rigid = false, sagScale, wandLength = 0, before = null } = {}) {
+  let isWand = Number(wandLength) > 0;
+  let rodLength = isWand ? Number(wandLength) : 0;
   let outward = side === 'right' ? 1 : -1;
   // The claw is drawn for a hose leaving the left edge; the right arm is its
   // mirror image, so both arms share the same physics and attachment.
   let mirror = side === 'right' ? -1 : 1;
   // A telescopic hose barely sags: it stays nearly straight at the base.
-  let bendScale = rigid ? 0.3 : 1;
+  let bendScale = Number.isFinite(sagScale) ? sagScale : (isWand ? 0 : rigid ? 0.3 : 1);
   let hanging = false;
   let wave = 0;
   let wavePhase = side === 'right' ? 2.1 : 0;
@@ -142,24 +145,49 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
   // the robot body) goes just under its body instead, so it lies above the ink.
   // The light outline of a robot arm is translucent, like the ring of its body: the page shows through.
   svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none';
-  svg.innerHTML = `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"
-    color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate"
-    radius="2" result="grown"/>${rigid ? '<feGaussianBlur in="grown" stdDeviation="0.55" result="expanded"/>' : '<feOffset in="grown" result="expanded"/>'}<feFlood flood-color="var(--presenter-hose-outline, var(--presenter-hose-accent, #ff6237))"
-    flood-opacity="${rigid ? 0.68 : 1}" result="color"/><feComposite in="color" in2="expanded" operator="in"/>
-    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <g filter="url(#${id})" fill="var(--presenter-hose-ink, #22251f)"
-    stroke="var(--presenter-hose-ink, #22251f)" stroke-linecap="round"
-    stroke-linejoin="round"><path data-ripple fill="none" stroke-width="2"
-    stroke="var(--presenter-hose-accent, #ff6237)"/><path data-hose fill="none" stroke-width="7" stroke-dasharray="3 8" stroke-linecap="butt"/>
-    <path data-port stroke-width="6"/><g data-arrow fill="none" stroke-width="${CLAW_FINGER_WIDTH}"><path data-claw-finger/><path data-claw-finger/>
-    <circle data-claw-hinge cx="${CLAW_WRIST.x}" cy="${CLAW_WRIST.y}" r="${CLAW_HINGE_RADIUS}" fill="var(--presenter-hose-ink, #22251f)" stroke="none"/></g></g>`;
+  if (isWand) {
+    // Free-flying pointer wand: tapered straight shaft with a bright tip at (0,0)
+    // and no claw fingers. The butt end lags behind motion on a spring, tilting the rod.
+    svg.innerHTML = `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"
+      color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate"
+      radius="1.6" result="grown"/><feGaussianBlur in="grown" stdDeviation="0.5" result="expanded"/>
+      <feFlood flood-color="var(--presenter-hose-outline, #fff)" flood-opacity="0.88" result="color"/>
+      <feComposite in="color" in2="expanded" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g filter="url(#${id})" stroke-linecap="round" stroke-linejoin="round">
+      <path data-ripple fill="none" stroke-width="2" stroke="var(--presenter-hose-accent, #ff6237)"/>
+      <ellipse data-wand-shadow fill="rgba(0,0,0,0.18)" stroke="none"/>
+      <path data-wand-shaft fill="var(--presenter-hose-ink, #22251f)" stroke="none"/>
+      <path data-wand-ferrule fill="var(--presenter-hose-accent, #ff6237)" stroke="none"/>
+      <circle data-wand-tip r="3.4" fill="var(--presenter-hose-accent, #ff6237)" stroke="var(--presenter-hose-ink, #22251f)" stroke-width="1.2"/>
+      </g>
+      <path data-wand-grab fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="26" stroke-linecap="round" style="pointer-events:stroke;cursor:grab;touch-action:none"/>`;
+  } else {
+    svg.innerHTML = `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"
+      color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate"
+      radius="2" result="grown"/>${rigid ? '<feGaussianBlur in="grown" stdDeviation="0.55" result="expanded"/>' : '<feOffset in="grown" result="expanded"/>'}<feFlood flood-color="var(--presenter-hose-outline, var(--presenter-hose-accent, #ff6237))"
+      flood-opacity="${rigid ? 0.68 : 1}" result="color"/><feComposite in="color" in2="expanded" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g filter="url(#${id})" fill="var(--presenter-hose-ink, #22251f)"
+      stroke="var(--presenter-hose-ink, #22251f)" stroke-linecap="round"
+      stroke-linejoin="round"><path data-ripple fill="none" stroke-width="2"
+      stroke="var(--presenter-hose-accent, #ff6237)"/><path data-hose fill="none" stroke-width="7" stroke-dasharray="3 8" stroke-linecap="butt"/>
+      <path data-port stroke-width="6"/><g data-arrow fill="none" stroke-width="${CLAW_FINGER_WIDTH}"><path data-claw-finger/><path data-claw-finger/>
+      <circle data-claw-hinge cx="${CLAW_WRIST.x}" cy="${CLAW_WRIST.y}" r="${CLAW_HINGE_RADIUS}" fill="var(--presenter-hose-ink, #22251f)" stroke="none"/></g></g>`;
+  }
   overlay.insertBefore(svg, before && before.parentNode === overlay ? before : overlay.firstChild);
   let hose = svg.querySelector('[data-hose]');
   // Robot arms carry a denser stripe pattern than the player hose.
-  if (rigid) hose.setAttribute('stroke-dasharray', '3 4.5');
+  if (rigid && hose) hose.setAttribute('stroke-dasharray', '3 4.5');
   let port = svg.querySelector('[data-port]');
   let arrow = svg.querySelector('[data-arrow]');
   let fingers = [...svg.querySelectorAll('[data-claw-finger]')];
+  let wandShaft = svg.querySelector('[data-wand-shaft]');
+  let wandFerrule = svg.querySelector('[data-wand-ferrule]');
+  let wandTip = svg.querySelector('[data-wand-tip]');
+  let wandShadow = svg.querySelector('[data-wand-shadow]');
+  let wandGrab = svg.querySelector('[data-wand-grab]');
+  let wandDrag = null;
   let ripple = svg.querySelector('[data-ripple]');
   // Environments without `matchMedia` (SSR, linkedom, older hosts) still get a
   // hose; they simply never report a reduced-motion preference.
@@ -174,6 +202,63 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
     tip: { x: 0, y: 0, vx: 0, vy: 0 },
   };
   let angle = 0;
+  let prevPosition = null;
+  const WAND_DEFAULT_DIR = Object.freeze({ x: -0.58, y: -0.82 });
+  let wandRestDir = { ...WAND_DEFAULT_DIR };
+  let wandButt = null;
+  // Where the shaft lies is chosen against the page: the wand leans toward the side that covers the least text
+  // and the fewest controls, so it never lies across what the tutor points at or what the learner must read.
+  let wandPlan = { x: NaN, y: NaN, at: -1e9 };
+  let wandDoc = overlay.ownerDocument;
+  let wandCoversContent = (x, y) => {
+    let element = wandDoc.elementFromPoint?.(x, y);
+    if (!element || element === wandDoc.documentElement || element === wandDoc.body) return false;
+    if (element.closest('canvas')) return false;
+    if (element.matches('button, input, textarea, select, a, img, label, svg, svg *, [role="button"], [data-show-target]')) return true;
+    for (let node of element.childNodes) if (node.nodeType === 3 && node.nodeValue.trim()) return true;
+    // A label drawn by CSS (a speaker's name from an attribute) is text on the page as well.
+    for (let pseudo of ['::before', '::after']) {
+      let content = win.getComputedStyle?.(element, pseudo)?.content;
+      if (content && content !== 'none' && content !== 'normal' && content !== '""' && content !== "''") return true;
+    }
+    return false;
+  };
+  let wandShaftCost = (tipX, tipY, dir) => {
+    // `dir` points from the butt to the tip: the shaft runs from the tip along `-dir`.
+    let reach = rodLength;
+    let endX = tipX - dir.x * reach;
+    let endY = tipY - dir.y * reach;
+    let width = win.innerWidth || 0;
+    let height = win.innerHeight || 0;
+    let margin = 12;
+    let outside = endX < margin || endY < margin || endX > width - margin || endY > height - margin;
+    let hits = 0;
+    for (let t = 0.2; t <= 1.001; t += 0.1) {
+      if (wandCoversContent(tipX - dir.x * reach * t, tipY - dir.y * reach * t)) hits += 1;
+    }
+    return hits * 10 + (outside ? 25 : 0);
+  };
+  let chooseWandDirection = (tipX, tipY, time) => {
+    if (!isWand || !Number.isFinite(tipX) || !wandDoc.elementFromPoint) return;
+    if (time - wandPlan.at < 120) return;
+    if (Math.hypot(tipX - wandPlan.x, tipY - wandPlan.y) < 6) return;
+    wandPlan = { x: tipX, y: tipY, at: time };
+    let base = Math.atan2(WAND_DEFAULT_DIR.y, WAND_DEFAULT_DIR.x);
+    let current = wandShaftCost(tipX, tipY, wandRestDir);
+    if (current < 10) return;
+    let best = null;
+    for (let step = 0; step < 16; step += 1) {
+      let turn = step * Math.PI / 8;
+      let angle = base + turn;
+      let dir = { x: Math.cos(angle), y: Math.sin(angle) };
+      let drift = Math.min(turn, 2 * Math.PI - turn);
+      let cost = wandShaftCost(tipX, tipY, dir) + drift * 1.5;
+      if (!best || cost < best.cost) best = { cost, dir };
+    }
+    if (best && best.cost + 5 < current) wandRestDir = best.dir;
+  };
+  let wandVel = { x: 0, y: 0 };
+  let wandHover = { active: false, perch: null, vel: { x: 0, y: 0 }, idleTime: 0, weight: 0 };
   let gripTarget = 0;
   let grip = 0;
   let clickPosition = null;
@@ -200,16 +285,18 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
     return homePromise;
   };
 
+  let hasAnchorRect = (rect) => Boolean(rect) && Number.isFinite(rect.left) && Number.isFinite(rect.top)
+    && (rect.width > 0 || rect.height > 0 || (rect.width === 0 && rect.height === 0 && (rect.left !== 0 || rect.top !== 0)));
   let observedRect = null;
   let draw = (time) => {
     frame = 0;
     if (disposed || !position || !overlay.isConnected) return;
-    let rect = resolveAnchor()?.getBoundingClientRect();
+    let rect = isWand ? null : resolveAnchor()?.getBoundingClientRect();
     let anchorChanged = rect && observedRect
       && (rect.left !== observedRect.left || rect.top !== observedRect.top
         || rect.width !== observedRect.width || rect.height !== observedRect.height);
     observedRect = rect;
-    let visible = rect?.width > 0 && rect?.height > 0;
+    let visible = isWand || hasAnchorRect(rect);
     svg.style.display = visible && !doc.hidden ? '' : 'none';
     if (!visible || doc.hidden) {
       if (!visible && returningHome) {
@@ -220,6 +307,134 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
     }
     let dt = Math.min(Math.max((time - last) / 1000, 0.001), 0.032);
     last = time;
+    if (isWand) {
+      if (returningHome) {
+        returningHome = false;
+        finishHome('home');
+        // Like the flying robot presenter, the wand does not vanish on idle: it
+        // glides to a nearby perch inside the viewport and gently hovers there.
+        let viewW = win?.innerWidth || doc.documentElement?.clientWidth || 1280;
+        let viewH = win?.innerHeight || doc.documentElement?.clientHeight || 800;
+        let margin = 36;
+        let preferRight = position.x + 140 < viewW - margin;
+        let perchX = Math.max(margin, Math.min(viewW - margin, position.x + (preferRight ? 42 : -42)));
+        let perchY = Math.max(margin + 24, Math.min(viewH - margin, position.y - 24));
+        wandHover.active = true;
+        wandHover.perch = { x: perchX, y: perchY };
+        wandHover.vel = { x: 0, y: 0 };
+        gripTarget = 0;
+      }
+      if (wandHover.active && wandHover.perch) {
+        if (media.matches) {
+          position = { ...wandHover.perch };
+        } else {
+          // Soft underdamped spring to the perch (same feel as presenter-rig.js SPRING).
+          for (let axis of ['x', 'y']) {
+            let force = (wandHover.perch[axis] - position[axis]) * 11 - wandHover.vel[axis] * 4.6;
+            wandHover.vel[axis] += force * dt;
+            position[axis] += wandHover.vel[axis] * dt;
+          }
+        }
+      }
+      if (!media.matches && gripTarget === 0 && !returningHome) wandHover.idleTime += dt;
+      else wandHover.idleTime = 0;
+      let hovering = !media.matches && !wandDrag && (wandHover.active || (gripTarget === 0 && wandHover.idleTime >= 0.2));
+      let weightGoal = hovering ? 1 : 0;
+      wandHover.weight = media.matches || Math.abs(weightGoal - wandHover.weight) < 0.004
+        ? weightGoal
+        : wandHover.weight + (weightGoal - wandHover.weight) * (1 - Math.exp(-dt * (hovering ? 2.4 : 14)));
+      // Idle hover bob & drift matching the robot presenter's floating motion.
+      let hoverBob = wandHover.weight * (Math.sin(time / 900) * 4 + Math.sin(time / 1700) * 3);
+      let hoverDrift = wandHover.weight * (Math.cos(time / 1250) * 3.5);
+      let hoverSway = wandHover.weight * (Math.sin(time / 1100) * 0.06);
+      let renderX = position.x + hoverDrift;
+      let renderY = position.y + hoverBob;
+      // The wand tip sits at `position` (hotspot). Its butt end rests at `rodLength`
+      // along `-wandRestDir`, and trails behind tip movement on a damped spring so
+      // the wand tilts naturally into every stroke and settles back when still.
+      let mvX = prevPosition ? renderX - prevPosition.x : 0;
+      let mvY = prevPosition ? renderY - prevPosition.y : 0;
+      prevPosition = { x: renderX, y: renderY };
+      chooseWandDirection(renderX, renderY, time);
+      let goalButt = {
+        x: renderX - wandRestDir.x * rodLength - mvX * 2.4,
+        y: renderY - wandRestDir.y * rodLength - mvY * 2.4,
+      };
+      if (!wandButt || media.matches) {
+        wandButt = { x: renderX - wandRestDir.x * rodLength, y: renderY - wandRestDir.y * rodLength };
+        wandVel = { x: 0, y: 0 };
+      } else {
+        let step = dt / 4;
+        for (let i = 0; i < 4; i++) {
+          for (let axis of ['x', 'y']) {
+            wandVel[axis] += ((goalButt[axis] - wandButt[axis]) * 180 - wandVel[axis] * 22) * step;
+            wandButt[axis] += wandVel[axis] * step;
+          }
+        }
+        // Keep the wand a rigid rod of fixed length `rodLength` from the tip.
+        let bdx = wandButt.x - renderX;
+        let bdy = wandButt.y - renderY;
+        let bLen = Math.hypot(bdx, bdy) || 1;
+        wandButt.x = renderX + (bdx / bLen) * rodLength;
+        wandButt.y = renderY + (bdy / bLen) * rodLength;
+      }
+      // Raised vs lowered wand = open vs closed claw (`grip`: 0 = lifted above the
+      // page while travelling, 1 = pressed down onto the hotspot while marking/holding).
+      grip = media.matches || Math.abs(gripTarget - grip) < 0.004
+        ? gripTarget
+        : grip + (gripTarget - grip) * (1 - Math.exp(-dt * 22));
+      let lift = 1 - grip;
+      let tipX = renderX + lift * 14;
+      let tipY = renderY - lift * 14;
+      // Compute rigid direction from tip to spring-lagged butt, then raise both
+      // ends smoothly so the wand lifts off the page while keeping exact `rodLength`.
+      let rawDx = wandButt.x - renderX;
+      let rawDy = wandButt.y - renderY;
+      let rawLen = Math.hypot(rawDx, rawDy) || 1;
+      // Lifting also tilts the handle slightly higher (+10deg pitch feel) plus gentle idle sway.
+      let tiltRad = lift * 0.18 + hoverSway;
+      let cosT = Math.cos(tiltRad);
+      let sinT = Math.sin(tiltRad);
+      let bx = (rawDx / rawLen) * cosT - (rawDy / rawLen) * sinT;
+      let by = (rawDx / rawLen) * sinT + (rawDy / rawLen) * cosT;
+      let ux = -bx;
+      let uy = -by;
+      let nx = -uy;
+      let ny = ux;
+      let pt = (distFromTip, sideOffset) => `${(tipX - ux * distFromTip + nx * sideOffset).toFixed(2)} ${(tipY - uy * distFromTip + ny * sideOffset).toFixed(2)}`;
+      // Soft shadow on the page under the hotspot grows and softens as the wand lifts.
+      wandShadow.setAttribute('cx', renderX.toFixed(2));
+      wandShadow.setAttribute('cy', (renderY + 2).toFixed(2));
+      wandShadow.setAttribute('rx', (2.5 + lift * 6).toFixed(2));
+      wandShadow.setAttribute('ry', (1.2 + lift * 2.6).toFixed(2));
+      wandShadow.setAttribute('opacity', (0.06 + lift * 0.24).toFixed(2));
+      // Tapered pointer wand: thick rounded handle at butt, slender tip with accent collar.
+      let ferruleLen = Math.min(20, rodLength * 0.22);
+      wandShaft.setAttribute('d', `M${pt(ferruleLen, 2.2)} L${pt(rodLength, 4.6)} A4.6 4.6 0 1 1 ${pt(rodLength, -4.6)} L${pt(ferruleLen, -2.2)} Z`);
+      wandFerrule.setAttribute('d', `M${pt(2, 1.4)} L${pt(ferruleLen, 2.5)} L${pt(ferruleLen, -2.5)} L${pt(2, -1.4)} Z`);
+      wandGrab?.setAttribute('d', `M${tipX.toFixed(2)} ${tipY.toFixed(2)} L${pt(rodLength, 0)}`);
+      wandTip.setAttribute('cx', tipX.toFixed(2));
+      wandTip.setAttribute('cy', tipY.toFixed(2));
+      wandTip.setAttribute('r', (3.1 + grip * 1.1).toFixed(2));
+      if (clickPosition) {
+        let age = clickElapsed ?? time - clickStarted;
+        let radius = 15 + age * 0.05;
+        ripple.setAttribute('d', age < 550
+          ? `M${clickPosition.x - radius} ${clickPosition.y}
+            a${radius} ${radius} 0 1 0 ${radius * 2} 0
+            a${radius} ${radius} 0 1 0 -${radius * 2} 0`
+          : '');
+        ripple.setAttribute('opacity', String(Math.max(0, 1 - age / 550)));
+        if (age >= 550) clickPosition = null;
+      }
+      let restButt = { x: renderX - wandRestDir.x * rodLength, y: renderY - wandRestDir.y * rodLength };
+      let wandSettled = Math.hypot(wandButt.x - restButt.x, wandButt.y - restButt.y) < 0.15
+        && Math.hypot(wandVel.x, wandVel.y) < 0.5;
+      if ((!media.matches && (wandHover.active || gripTarget === 0 || wandHover.weight > 0)) || (!wandSettled && !media.matches) || (clickPosition && clickElapsed === null) || grip !== gripTarget) {
+        frame = win.requestAnimationFrame(draw);
+      }
+      return;
+    }
     let anchor = anchorPoint(rect);
     if (returningHome) {
       let home = { x: anchor.x + outward * 22, y: anchor.y };
@@ -289,7 +504,7 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
         : null,
     });
     hose.setAttribute('d', geometry.hosePath);
-    port.setAttribute('d', geometry.portPath);
+    port.setAttribute('d', isWand ? '' : geometry.portPath);
     arrow.setAttribute('transform', `translate(${geometry.center.x} ${geometry.center.y}) scale(${mirror} 1) rotate(${angle * 180 / Math.PI})`);
     grip = media.matches || Math.abs(gripTarget - grip) < 0.004
       ? gripTarget
@@ -315,9 +530,10 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
   let observedAnchor = null;
   let syncAnchorObserver = () => {
     let anchor = resolveAnchor();
-    if (anchor === observedAnchor) return;
+    let obsTarget = anchor?.nodeType === 1 ? anchor : null;
+    if (obsTarget === observedAnchor) return;
     if (observedAnchor) observer?.unobserve(observedAnchor);
-    observedAnchor = anchor || null;
+    observedAnchor = obsTarget;
     if (observedAnchor) observer?.observe(observedAnchor);
   };
   let wake = () => {
@@ -333,8 +549,47 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
   doc.addEventListener('scroll', wake, true);
   doc.addEventListener('visibilitychange', wake);
   media.addEventListener?.('change', wake);
+  // The wand can be grabbed and moved like the robot: it stays where it is dropped until the show sends it on.
+  if (isWand && wandGrab) {
+    let clampTo = (value, max) => Math.max(8, Math.min(Math.max(8, max - 8), value));
+    wandGrab.addEventListener('pointerdown', (event) => {
+      if (disposed || !position || (event.button || 0) !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      try { wandGrab.setPointerCapture?.(event.pointerId); } catch { /* synthetic or already-ended pointer */ }
+      if (returningHome) finishHome('interrupted');
+      returningHome = false;
+      wandHover.active = false;
+      wandDrag = { id: event.pointerId, dx: position.x - event.clientX, dy: position.y - event.clientY };
+      wandGrab.style.cursor = 'grabbing';
+      wake();
+    });
+    wandGrab.addEventListener('pointermove', (event) => {
+      if (!wandDrag || event.pointerId !== wandDrag.id) return;
+      event.stopPropagation();
+      position = {
+        x: clampTo(event.clientX + wandDrag.dx, win.innerWidth || 0),
+        y: clampTo(event.clientY + wandDrag.dy, win.innerHeight || 0),
+      };
+      wake();
+    });
+    let dropWand = (event) => {
+      if (!wandDrag || event.pointerId !== wandDrag.id) return;
+      event.stopPropagation();
+      try { wandGrab.releasePointerCapture?.(wandDrag.id); } catch { /* already released */ }
+      wandDrag = null;
+      wandGrab.style.cursor = 'grab';
+      wandHover = { active: true, perch: { ...position }, vel: { x: 0, y: 0 }, idleTime: 0, weight: wandHover.weight };
+      wake();
+    };
+    wandGrab.addEventListener('pointerup', dropWand);
+    wandGrab.addEventListener('pointercancel', dropWand);
+    wandGrab.addEventListener('click', (event) => event.stopPropagation());
+  }
+
   return {
     getPosition() { return position && { ...position }; },
+    isIdle() { return isWand && (!position || wandHover.active); },
     // A parked arm droops under its own weight instead of staying straight.
     // Amplitude (px) of the water-like undulation along the arm.
     setWave(amount) { let next = Math.max(0, Number(amount) || 0); if (next !== wave) { wave = next; wake(); } },
@@ -344,18 +599,30 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
     // Retracted rest point: the claw is folded into the player edge until the
     // first gesture extends the hose from here.
     getRestPoint() {
+      if (isWand) return null;
       let rect = resolveAnchor()?.getBoundingClientRect();
-      return rect?.width > 0 && rect?.height > 0 ? anchorPoint(rect) : null;
+      return hasAnchorRect(rect) ? anchorPoint(rect) : null;
     },
     move(x, y) {
+      // A wand the learner holds is not moved by the show.
+      if (wandDrag) return;
       if (returningHome) finishHome('interrupted');
       returningHome = false;
+      wandHover.active = false;
+      wandHover.idleTime = 0;
       if (!position) {
-        let rect = resolveAnchor()?.getBoundingClientRect();
-        let anchor = rect?.width > 0 && rect?.height > 0 ? anchorPoint(rect) : { x, y };
-        let initialAngle = Math.atan2(y - anchor.y, mirror * (x - anchor.x)) + Math.PI / 2;
-        let initial = resolvePresenterHoseGeometry({ anchor, cursor: { x, y }, angle: initialAngle, mirror });
-        for (let name of ['base', 'tip']) Object.assign(bends[name], initial[`${name}Bend`]);
+        if (isWand) {
+          wandButt = { x: x - wandRestDir.x * rodLength, y: y - wandRestDir.y * rodLength };
+          wandVel = { x: 0, y: 0 };
+          prevPosition = { x, y };
+        } else {
+          let rect = resolveAnchor()?.getBoundingClientRect();
+          let anchor = hasAnchorRect(rect) ? anchorPoint(rect) : { x, y };
+          let initialAngle = Math.atan2(y - anchor.y, mirror * (x - anchor.x)) + Math.PI / 2;
+          angle = initialAngle;
+          let initial = resolvePresenterHoseGeometry({ anchor, cursor: { x, y }, angle: initialAngle, mirror, sagScale: bendScale });
+          for (let name of ['base', 'tip']) Object.assign(bends[name], initial[`${name}Bend`], { vx: 0, vy: 0 });
+        }
       }
       position = { x, y };
       wake();
@@ -384,8 +651,9 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
       return pending;
     },
     planHomeReturn(from = position) {
+      if (isWand) return Object.freeze({ durationMs: 0, destination: null });
       let rect = resolveAnchor()?.getBoundingClientRect();
-      if (!from || !(rect?.width > 0 && rect?.height > 0)) {
+      if (!from || !hasAnchorRect(rect)) {
         return Object.freeze({ durationMs: 0, destination: null });
       }
       let destination = { ...anchorPoint(rect), x: anchorPoint(rect).x + outward * 22 };
@@ -403,7 +671,8 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
       return homePromise;
     },
     hide() {
-      svg.style.display = 'none'; position = null; clickPosition = null;
+      svg.style.display = 'none'; position = null; prevPosition = null; wandButt = null;
+      wandHover = { active: false, perch: null, vel: { x: 0, y: 0 }, idleTime: 0, weight: 0 }; clickPosition = null;
       win.cancelAnimationFrame(frame); frame = 0;
     },
     dispose() {

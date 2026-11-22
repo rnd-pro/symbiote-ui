@@ -1849,7 +1849,7 @@ export function projectPresenterState(layers = {}, timeMs = 0, seed = 0, viewpor
 
 export function createPresenterCursor(
   doc = typeof document !== 'undefined' ? document : null,
-  { resolveHoseAnchor, presenterRig = null } = {},
+  { resolveHoseAnchor, presenterRig = null, hoseOptions = {}, individualInk = false } = {},
 ) {
   if (!hasDocument(doc)) return inertCursor();
   let win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
@@ -1891,11 +1891,13 @@ export function createPresenterCursor(
   overlay.appendChild(cursor);
   doc.body.appendChild(overlay);
   // `presenterRig` swaps the single hose for the experimental flying avatar
-  // with two arms; both expose the same hose surface.
-  let hose = resolveHoseAnchor
+  // with two arms; both expose the same hose surface. A free-flying wand
+  // (`hoseOptions.wandLength > 0`) needs no anchor element.
+  let hasHose = Boolean(resolveHoseAnchor || hoseOptions?.wandLength > 0);
+  let hose = hasHose
     ? (presenterRig
       ? createPresenterRig(overlay, resolveHoseAnchor, presenterRig)
-      : createPresenterHose(overlay, resolveHoseAnchor))
+      : createPresenterHose(overlay, resolveHoseAnchor || (() => null), hoseOptions))
     : null;
   if (hose) overlay.classList.add('has-presenter-hose');
   let MutationObserverClass = win?.MutationObserver || globalThis.MutationObserver;
@@ -1941,6 +1943,27 @@ export function createPresenterCursor(
   let gestureResolve = null;
   let clickActions = new Map();
   let accumulatedAnnotationPaths = new Map();
+  // With `individualInk` each committed marker is its own <path class="pc-ink-mark" data-mark-id>: a consumer can
+  // hide one drawing without the others (the first <path> of the layer then carries only the drawing in progress).
+  let inkMarks = new Map();
+  function syncInkMarks() {
+    for (let [key, element] of inkMarks) {
+      if (accumulatedAnnotationPaths.has(key)) continue;
+      element.remove();
+      inkMarks.delete(key);
+    }
+    for (let [key, d] of accumulatedAnnotationPaths) {
+      let element = inkMarks.get(key);
+      if (!element) {
+        element = doc.createElementNS(SVG_NS, 'path');
+        element.setAttribute('class', 'pc-ink-mark');
+        element.setAttribute('data-mark-id', key);
+        ink.appendChild(element);
+        inkMarks.set(key, element);
+      }
+      if (element.getAttribute('d') !== d) element.setAttribute('d', d);
+    }
+  }
 
   let activeLayers = {
     focus: null,
@@ -3128,11 +3151,14 @@ export function createPresenterCursor(
       accumulatedAnnotationPaths.set(accumulatedKey, inkPathD);
     }
     let visibleInkPathD = frame.accumulate
-      ? [...accumulatedAnnotationPaths.values(), ...(progress < 1 && inkPathD ? [inkPathD] : [])].join(' ')
+      ? (individualInk
+        ? (progress < 1 && inkPathD ? inkPathD : '')
+        : [...accumulatedAnnotationPaths.values(), ...(progress < 1 && inkPathD ? [inkPathD] : [])].join(' '))
       : inkPathD;
     inkPath.setAttribute('d', visibleInkPathD);
+    if (individualInk) syncInkMarks();
     ink.dataset.renderMode = 'ribbon';
-    ink.classList.toggle('is-inking', Boolean(visibleInkPathD));
+    ink.classList.toggle('is-inking', Boolean(visibleInkPathD) || (individualInk && accumulatedAnnotationPaths.size > 0));
 
     cursor.classList.toggle('is-inking', Boolean(!suppressUnsafe && activeAnnotation && !activeAnnotation.completed));
     setHoseGrip(Boolean(!suppressUnsafe && activeAnnotation && !activeAnnotation.completed));
@@ -3227,11 +3253,19 @@ export function createPresenterCursor(
 
   function clearAccumulatedAnnotations() {
     accumulatedAnnotationPaths.clear();
+    if (individualInk) syncInkMarks();
     inkPath.setAttribute('d', '');
     ink.classList.remove('is-inking');
   }
 
   function renderAccumulatedAnnotations() {
+    if (individualInk) {
+      inkPath.setAttribute('d', '');
+      syncInkMarks();
+      let any = accumulatedAnnotationPaths.size > 0;
+      ink.classList.toggle('is-inking', any);
+      return any;
+    }
     let path = [...accumulatedAnnotationPaths.values()].join(' ');
     inkPath.setAttribute('d', path);
     ink.classList.toggle('is-inking', Boolean(path));
@@ -3350,12 +3384,12 @@ export function createPresenterCursor(
     // Subtitles of the flying presenter (its speech cloud); the hose has none.
     setSubtitles(on) { hose?.setSubtitles?.(on); },
     present() { hose?.present?.(); },
-    setPresenterRig(options) {
-      if (disposed || !resolveHoseAnchor) return;
+    setPresenterRig(options, nextHoseOptions = hoseOptions) {
+      if (disposed || (!resolveHoseAnchor && !(nextHoseOptions?.wandLength > 0))) return;
       hose?.dispose();
       hose = options
         ? createPresenterRig(overlay, resolveHoseAnchor, options)
-        : createPresenterHose(overlay, resolveHoseAnchor);
+        : createPresenterHose(overlay, resolveHoseAnchor || (() => null), nextHoseOptions);
       overlay.classList.add('has-presenter-hose');
       if (cursorPositioned) hose.move(cursorX, cursorY);
     },

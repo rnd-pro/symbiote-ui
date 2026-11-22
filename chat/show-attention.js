@@ -972,10 +972,10 @@ export class ShowAttentionController {
           target,
           annotation,
           presenterFrame(request, {
-            ...(planOnly ? { elapsedMs: 0 } : {}),
+            elapsedMs: 0,
             accumulate: true,
             ownsCursor: true,
-            planOnly,
+            planOnly: true,
           }),
         ) || { presented: false, reason: 'cursor-unavailable' };
       } else if (mode === 'native-selection') {
@@ -1010,7 +1010,7 @@ export class ShowAttentionController {
         ) || { presented: false, reason: 'cursor-unavailable' };
         planReceipt = this.cursor?.presentClickFrame?.(
           target,
-          presenterFrame(request, { elapsedMs: 0, preserveInk: true, planOnly }),
+          presenterFrame(request, { elapsedMs: 0, preserveInk: true, planOnly: true }),
         ) || { presented: false, reason: 'cursor-unavailable' };
       } else {
         render = (elapsedMs, extra = {}) => this.cursor?.presentFocusFrame?.(target, presenterFrame(request, {
@@ -1023,7 +1023,7 @@ export class ShowAttentionController {
           elapsedMs: 0,
           preserveInk: true,
           mode: mode === 'frame' ? 'frame' : 'cursor',
-          planOnly,
+          planOnly: true,
         })) || { presented: false, reason: 'cursor-unavailable' };
       }
       if (planReceipt?.presented && this.cursor?.planApproach) {
@@ -1330,7 +1330,7 @@ export class ShowAttentionController {
       admission,
       onMilestone,
       onTerminal,
-      alreadyRendered: !requiresAdmission && mode !== 'native-selection',
+      alreadyRendered: false,
       gestureWindowMs,
     });
     return Object.freeze({
