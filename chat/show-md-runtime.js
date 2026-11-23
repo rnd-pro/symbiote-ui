@@ -141,7 +141,7 @@ export function createShowMdRuntime({
     externalAdapter.setSpeechClock(() => speech.getClock());
   }
 
-  if (!externalAdapter && typeof globalThis.requestAnimationFrame === 'function') {
+  if (typeof globalThis.requestAnimationFrame === 'function') {
     globalThis.requestAnimationFrame(() => {
       if (overlayVisible) cursor.present?.();
     });
@@ -161,7 +161,7 @@ export function createShowMdRuntime({
     attention.reset('scroll');
     // Plan first: a target that left the visible area (scrolled under a header or a dock, or hidden) must lose its ink.
     let markers = [...scrollMarkers.values()].map(({ target, marker, label, gestureId, annotationId }) => {
-      let annotation = { marker, label };
+      let annotation = { marker, label, intent: 'emphasize' };
       let frame = { progress: 1, accumulate: true, ownsCursor: false, gestureId, ...(annotationId ? { annotationId } : {}), ...visibleFrame() };
       let plan = cursor.presentAnnotationFrame?.(target, annotation, { ...frame, planOnly: true });
       return { target, annotation, frame, presented: Boolean(plan?.presented) };
@@ -205,8 +205,7 @@ export function createShowMdRuntime({
 
   let resolveAnyTarget = (targetSpec) => {
     if (typeof resolveTarget === 'function') {
-      let custom = resolveTarget(targetSpec);
-      if (custom) return custom;
+      return resolveTarget(targetSpec) || null;
     }
     let resolved = resolveSemanticTarget(doc, targetSpec);
     if (!resolved.element) {
@@ -274,11 +273,12 @@ export function createShowMdRuntime({
   let scrollElementIntoView = async (el) => {
     if (!el || typeof el.scrollIntoView !== 'function') return;
     let rect = el.getBoundingClientRect?.();
+    if (!rect || (rect.width <= 0 && rect.height <= 0)) return;
     let area = visibleArea();
     let viewH = globalThis.innerHeight || 720;
     let inside = area
-      ? Boolean(rect) && rect.top >= area.top + 12 && rect.bottom <= area.bottom - 12
-      : Boolean(rect) && rect.top >= 96 && rect.bottom <= viewH - 130;
+      ? rect.top >= area.top && rect.bottom <= area.bottom
+      : rect.top >= 96 && rect.bottom <= viewH - 130;
     if (inside) return;
     await scrollSpaceIntoView(el, {
       document: doc,
@@ -335,6 +335,7 @@ export function createShowMdRuntime({
         let request = {
           mode: 'marker',
           marker: cue.shape || 'underline',
+          intent: 'emphasize',
           label: cue.label || undefined,
           target,
           gestureId: `${step.id}:marker:${cue.shape}`,
@@ -433,7 +434,7 @@ export function createShowMdRuntime({
     });
 
     await Promise.all([cuePromise, speechPromise]);
-    if (nav !== navToken || state.index !== stepIndex) return;
+    if (token !== runToken || nav !== navToken || state.index !== stepIndex) return;
 
     // A practice step whose check is already credited is not waited on.
     let isPractice = step.mode === 'practice' || step.mode === 'assess';
@@ -450,9 +451,9 @@ export function createShowMdRuntime({
     if (autoAdvance && stepIndex + 1 < currentLesson.steps.length) {
       await sleep(340);
       // Delayed advance only while the same lesson run and the same step are still active.
-      if (nav !== navToken || state.index !== stepIndex) return;
+      if (token !== runToken || nav !== navToken || state.index !== stepIndex) return;
       await waitWhilePaused(token);
-      if (nav !== navToken || state.index !== stepIndex) return;
+      if (token !== runToken || nav !== navToken || state.index !== stepIndex) return;
       await playStep(stepIndex + 1, { autoAdvance: true });
     } else if (stepIndex + 1 >= currentLesson.steps.length) {
       state.running = false;
@@ -461,7 +462,8 @@ export function createShowMdRuntime({
     }
   };
 
-  let speakFeedback = async (text, targetSpec = '', markerShape = 'underline', mood = 'hint') => {
+  // `lang` names the voice of this line when it is not the lesson's own language (a Russian hint in an English lesson).
+  let speakFeedback = async (text, targetSpec = '', markerShape = 'underline', mood = 'hint', { lang = '' } = {}) => {
     runToken += 1;
     let token = runToken;
     speech.stop();
@@ -478,7 +480,7 @@ export function createShowMdRuntime({
     let visual = target
       ? executeCue({ type: 'marker', shape: markerShape, target: targetSpec }, { id: 'feedback' }, token)
       : Promise.resolve();
-    await Promise.all([visual, speech.speak(text, { lang: currentLang })]);
+    await Promise.all([visual, speech.speak(text, { lang: lang || currentLang })]);
     if (token !== runToken) return;
     emitState();
   };
@@ -488,8 +490,9 @@ export function createShowMdRuntime({
     if (currentLesson.steps[stepIndex]?.id !== stepId) return;
     state.completedSteps.add(stepId);
     state.waitingPractice = false;
-    // speakFeedback advances runToken synchronously; capture that run so a manual
-    // navigation during the feedback voice cancels the pending advance.
+    // Advance navToken so any in-flight playStep on this step yields ownership to
+    // this completion and cannot race ahead while feedback is spoken.
+    navToken += 1;
     let nav = navToken;
     let feedbackPromise = feedbackText ? speakFeedback(feedbackText, targetSpec, 'oval', 'happy') : null;
     if (feedbackPromise) await feedbackPromise;
@@ -545,7 +548,7 @@ export function createShowMdRuntime({
       externalAdapter.setSpeechClock(() => speech.getClock());
     }
     cursor.setPresenterRig?.(externalAdapter ? null : buildRigConfig(state.activeMask), externalAdapter ? WAND_HOSE_OPTIONS : {});
-    if (!externalAdapter) cursor.present?.();
+    if (overlayVisible) cursor.present?.();
     emitState();
   };
 

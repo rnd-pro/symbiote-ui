@@ -26,24 +26,32 @@ export function resolveScrollAnchor(target) {
 
 /** Every box between the target and the window that can scroll, the window last. */
 export function scrollContainers(target, document) {
-  const containers = [];
-  const seen = new Set();
-  const add = (element) => {
+  let view = document?.defaultView || globalThis;
+  let root = document?.scrollingElement || document?.documentElement || null;
+  let containers = [];
+  let seen = new Set();
+  let canScrollAxis = (styleValue) => styleValue === 'auto' || styleValue === 'scroll' || styleValue === 'overlay';
+  let add = (element) => {
     if (!element || seen.has(element)) return;
-    const scrollable = Number(element.scrollHeight) > Number(element.clientHeight) + 1
-      || Number(element.scrollWidth) > Number(element.clientWidth) + 1;
-    if (!scrollable) return;
+    let style = element !== root && typeof view?.getComputedStyle === 'function'
+      ? view.getComputedStyle(element)
+      : null;
+    let scrollableY = Number(element.scrollHeight) > Number(element.clientHeight) + 1
+      && (!style || canScrollAxis(style.overflowY));
+    let scrollableX = Number(element.scrollWidth) > Number(element.clientWidth) + 1
+      && (!style || canScrollAxis(style.overflowX));
+    if (!scrollableY && !scrollableX) return;
     seen.add(element);
     containers.push(element);
   };
   let current = target?.parentElement || target?.getRootNode?.()?.host || null;
   while (current) {
     add(current);
-    const next = current.parentElement || current.getRootNode?.()?.host || null;
+    let next = current.parentElement || current.getRootNode?.()?.host || null;
     if (next === current) break;
     current = next;
   }
-  add(document?.scrollingElement || document?.documentElement || null);
+  add(root);
   return containers;
 }
 
@@ -91,6 +99,7 @@ export function aimFor(rect, area, view) {
 function planRows(anchor, { document, area }) {
   const view = document?.defaultView || globalThis;
   const containers = scrollContainers(anchor, document);
+  if (!containers.length) return [];
   const before = offsets(containers);
   anchor.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   const after = offsets(containers);

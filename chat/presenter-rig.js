@@ -212,6 +212,7 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     box-shadow:0 0 0 2px ${ink}, 0 ${6 * unit}px ${18 * unit}px rgba(0,0,0,.28);will-change:transform;`;
   let puffs = [9, 6.5, 4].map((size) => {
     let puff = doc.createElement('div');
+    puff.className = 'pc-rig-puff';
     puff.style.cssText = `position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:none;opacity:0;
       width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;border-radius:50%;
       background:${fill};border:2px solid ${paper};box-shadow:0 0 0 1.5px ${ink};will-change:transform;`;
