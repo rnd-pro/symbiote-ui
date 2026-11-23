@@ -590,6 +590,22 @@ export default function createPresenterHose(overlay, resolveAnchor, { side = 'le
   return {
     getPosition() { return position && { ...position }; },
     isIdle() { return isWand && (!position || wandHover.active); },
+    present() {
+      if (!isWand || disposed || position) return;
+      let viewW = win?.innerWidth || doc.documentElement?.clientWidth || 1280;
+      let viewH = win?.innerHeight || doc.documentElement?.clientHeight || 800;
+      let perchX = Math.round(Math.min(viewW - 48, Math.max(48, viewW * 0.78)));
+      let perchY = Math.round(Math.min(viewH - 120, Math.max(120, viewH * 0.36)));
+      position = { x: perchX, y: perchY };
+      prevPosition = { ...position };
+      wandButt = { x: perchX - wandRestDir.x * rodLength, y: perchY - wandRestDir.y * rodLength };
+      wandVel = { x: 0, y: 0 };
+      wandHover = { active: true, perch: { x: perchX, y: perchY }, vel: { x: 0, y: 0 }, idleTime: 1, weight: 1 };
+      gripTarget = 0;
+      grip = 0;
+      overlay.classList.add('is-visible');
+      wake();
+    },
     // A parked arm droops under its own weight instead of staying straight.
     // Amplitude (px) of the water-like undulation along the arm.
     setWave(amount) { let next = Math.max(0, Number(amount) || 0); if (next !== wave) { wave = next; wake(); } },
