@@ -77,9 +77,18 @@ export function createShowMdRuntime({
     running: false,
     paused: false,
     waitingPractice: false,
+    // The next move is the learner's: a practice step waits for its action, a line that does not advance by itself
+    // waits for "next". Unlike `waitingPractice` it survives `stop()`, which a page calls to let the presenter go while
+    // it waits; a new step, the learner's completed task or the end of the lesson clears it. The robot shows it
+    // (visor up, a timer on its face).
+    awaitingLearner: false,
+    // True while the tutor is at work: a step is being played (its voice and events) or a feedback line is being
+    // spoken. A lesson that has just been finished waits for it before it shows its closing card.
+    busy: false,
     completedSteps: new Set(),
     activeMask: initialMask,
     avatarMode: avatarAdapter ? 'external' : 'robot',
+    subtitles: true,
   };
   let diagnostics = [];
 
@@ -106,6 +115,8 @@ export function createShowMdRuntime({
   });
   // The room a scroll gesture has in a step: the claw pushes the page only when that much time is there.
   const SCROLL_BUDGET_MS = 1500;
+  // The picture against the sound (ms): the actions of a step start this much after the voice is started when positive.
+  let syncOffsetMs = 0;
   let runToken = 0;
   // Bumped only by real navigation (step change or stop). A feedback line does not cancel the step flow.
   let navToken = 0;
@@ -114,7 +125,9 @@ export function createShowMdRuntime({
     mask: maskName,
     speechClock: () => speech.getClock(),
     isPaused: () => state.paused || !state.running,
-    subtitles: true,
+    // The robot waits for the learner: visor up, a timer on its face.
+    isWaiting: () => state.awaitingLearner && !state.paused,
+    subtitles: state.subtitles !== false,
     onMaskChange: (nextMask) => {
       state.activeMask = nextMask;
       emitState();
@@ -190,6 +203,7 @@ export function createShowMdRuntime({
         running: state.running,
         paused: state.paused,
         waitingPractice: state.waitingPractice,
+        busy: state.busy,
         completedCount: state.completedSteps.size,
         totalSteps: currentLesson.steps.length,
         activeMask: state.activeMask,
@@ -395,7 +409,11 @@ export function createShowMdRuntime({
     }
   };
 
-  let playStep = async (stepIndex, { autoAdvance = true } = {}) => {
+  let playStep;
+  let speakFeedback;
+  let completePracticeStep;
+
+  let playStepInner = async (stepIndex, { autoAdvance = true } = {}) => {
     if (stepIndex < 0 || stepIndex >= currentLesson.steps.length) {
       state.running = false;
       state.paused = false;
@@ -419,6 +437,7 @@ export function createShowMdRuntime({
     state.running = true;
     state.paused = false;
     state.waitingPractice = false;
+    state.awaitingLearner = false;
 
     let step = currentLesson.steps[stepIndex];
     if (typeof onStepChange === 'function') onStepChange(step, stepIndex, state);
@@ -426,12 +445,28 @@ export function createShowMdRuntime({
 
     let wordTimes = step.audioUrl && step.alignUrl ? await loadWordTimes(step.alignUrl) : null;
     if (token !== runToken) return;
-    let cuePromise = runCues(step, token);
+    let cueDelay = Math.max(0, syncOffsetMs);
+    let cuePromise = cueDelay
+      ? sleep(cueDelay).then(() => (token === runToken ? runCues(step, token) : undefined))
+      : runCues(step, token);
     let speechPromise = speech.speak(step.speech, {
       audioUrl: step.audioUrl || '',
       lang: currentLang,
       wordTimes,
     });
+
+    // The move is the learner's from the moment the line has been said (the robot's visor lifts then), not when the
+    // last gesture has been drawn.
+    let willWait = (step.mode === 'practice' || step.mode === 'assess')
+      ? !(typeof isStepCredited === 'function' && isStepCredited(step))
+      : !autoAdvance && stepIndex + 1 < currentLesson.steps.length;
+    if (willWait) {
+      speechPromise.then(() => {
+        if (token !== runToken || nav !== navToken || state.index !== stepIndex) return;
+        state.awaitingLearner = true;
+        emitState();
+      });
+    }
 
     await Promise.all([cuePromise, speechPromise]);
     if (token !== runToken || nav !== navToken || state.index !== stepIndex) return;
@@ -440,6 +475,7 @@ export function createShowMdRuntime({
     let isPractice = step.mode === 'practice' || step.mode === 'assess';
     if (isPractice && !(typeof isStepCredited === 'function' && isStepCredited(step))) {
       state.waitingPractice = true;
+      state.awaitingLearner = true;
       externalAdapter?.setState?.('listening');
       emitState();
       return;
@@ -457,13 +493,18 @@ export function createShowMdRuntime({
       await playStep(stepIndex + 1, { autoAdvance: true });
     } else if (stepIndex + 1 >= currentLesson.steps.length) {
       state.running = false;
+      state.awaitingLearner = false;
       externalAdapter?.setState?.('happy');
+      emitState();
+    } else {
+      // The line is said and does not lead on by itself: the move is the learner's.
+      state.awaitingLearner = true;
       emitState();
     }
   };
 
   // `lang` names the voice of this line when it is not the lesson's own language (a Russian hint in an English lesson).
-  let speakFeedback = async (text, targetSpec = '', markerShape = 'underline', mood = 'hint', { lang = '' } = {}) => {
+  let speakFeedbackInner = async (text, targetSpec = '', markerShape = 'underline', mood = 'hint', { lang = '' } = {}) => {
     runToken += 1;
     let token = runToken;
     speech.stop();
@@ -485,11 +526,12 @@ export function createShowMdRuntime({
     emitState();
   };
 
-  let completePracticeStep = async (stepId, feedbackText, targetSpec = '') => {
+  let completePracticeStepInner = async (stepId, feedbackText, targetSpec = '') => {
     let stepIndex = state.index;
     if (currentLesson.steps[stepIndex]?.id !== stepId) return;
     state.completedSteps.add(stepId);
     state.waitingPractice = false;
+    state.awaitingLearner = false;
     // Advance navToken so any in-flight playStep on this step yields ownership to
     // this completion and cannot race ahead while feedback is spoken.
     navToken += 1;
@@ -507,6 +549,29 @@ export function createShowMdRuntime({
       emitState();
     }
   };
+
+  // The tutor's work is counted while any step or feedback line is in flight, nested calls included (a step that goes on
+  // to the next one, a feedback line that is followed by the next step), so `busy` has no gap in between.
+  let busyCount = 0;
+  let whileBusy = (work) => async (...args) => {
+    busyCount += 1;
+    if (!state.busy) {
+      state.busy = true;
+      emitState();
+    }
+    try {
+      return await work(...args);
+    } finally {
+      busyCount -= 1;
+      if (busyCount === 0) {
+        state.busy = false;
+        emitState();
+      }
+    }
+  };
+  playStep = whileBusy(playStepInner);
+  speakFeedback = whileBusy(speakFeedbackInner);
+  completePracticeStep = whileBusy(completePracticeStepInner);
 
   let traceSvgStrokes = async (svgHost, strokes, strokeOptions = {}) => {
     let engine = createStrokeEngine(svgHost);
@@ -648,6 +713,12 @@ export function createShowMdRuntime({
     stop,
     setOverlayVisible,
     speakFeedback,
+    /** Shifts the picture (mouth, caption, actions) against the sound, in ms: positive = later than the sound. */
+    setSyncOffset(ms) {
+      syncOffsetMs = Number.isFinite(Number(ms)) ? Math.max(-1500, Math.min(1500, Number(ms))) : 0;
+      speech.setSyncOffset?.(syncOffsetMs);
+    },
+    getSyncOffset: () => syncOffsetMs,
     completePracticeStep,
     traceSvgStrokes,
     setLesson,
@@ -670,6 +741,12 @@ export function createShowMdRuntime({
     setPitch: (value) => speech.setPitch(value),
     listVoices: () => speech.listVoices(),
     isMuted: () => speech.isMuted(),
+    // The speech cloud of the flying presenter: the subtitles. Hidden, it stays out of the way of the lesson.
+    setSubtitles: (on) => {
+      state.subtitles = on !== false;
+      cursor.setSubtitles?.(state.subtitles);
+      emitState();
+    },
     getDiagnostics: () => [...diagnostics],
     getState: () => ({ ...state, completedSteps: [...state.completedSteps] }),
     resolveTarget: resolveAnyTarget,

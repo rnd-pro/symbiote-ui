@@ -29,6 +29,7 @@ export class AgentShowChat extends Symbiote {
     this.addEventListener('chat-workspace-action', this._onAction);
     this.addEventListener('chat-workspace-embeds-ready', this._onEmbedsReady);
     this.addEventListener('chat-show-close-request', this._onShowClose);
+    this._playerHost?.addEventListener('chat-show-close-request', this._onShowClose);
     this._renderMessages(this._conversation.messageItems);
   }
 
@@ -40,6 +41,7 @@ export class AgentShowChat extends Symbiote {
     this.removeEventListener('chat-workspace-action', this._onAction);
     this.removeEventListener('chat-workspace-embeds-ready', this._onEmbedsReady);
     this.removeEventListener('chat-show-close-request', this._onShowClose);
+    this._playerHost?.removeEventListener('chat-show-close-request', this._onShowClose);
     this._abort?.abort();
     super.disconnectedCallback?.();
   }
@@ -102,6 +104,10 @@ export class AgentShowChat extends Symbiote {
   }
 
   setPlayerHost(host = null) {
+    if (this._playerHost !== host) {
+      this._playerHost?.removeEventListener('chat-show-close-request', this._onShowClose);
+      host?.addEventListener('chat-show-close-request', this._onShowClose);
+    }
     this._playerHost = host || null;
     this._syncPlayerRegion();
     return this;

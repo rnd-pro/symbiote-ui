@@ -58,6 +58,7 @@ export class AgentDockShell extends Symbiote {
     this.addEventListener('panel-close', this._onPanelClose);
     this.addEventListener('chat-workspace-close', this._onPanelClose);
     this.addEventListener('chat-show-layout-request', this._onShowLayoutRequest);
+    this._staticShowHost?.addEventListener('chat-show-layout-request', this._onShowLayoutRequest);
     this.addEventListener('agent-show-embed-close', this._onShowEmbedClose);
     this.ref.layout?.addEventListener('layout-ui-panel-open', this._onLayoutUiPanelOpen);
     this.ref.layout?.addEventListener('layout-ui-panel-close', this._onLayoutUiPanelClose);
@@ -74,6 +75,7 @@ export class AgentDockShell extends Symbiote {
     this.removeEventListener('panel-close', this._onPanelClose);
     this.removeEventListener('chat-workspace-close', this._onPanelClose);
     this.removeEventListener('chat-show-layout-request', this._onShowLayoutRequest);
+    this._staticShowHost?.removeEventListener('chat-show-layout-request', this._onShowLayoutRequest);
     this.removeEventListener('agent-show-embed-close', this._onShowEmbedClose);
     this.ref.layout?.removeEventListener('layout-ui-panel-open', this._onLayoutUiPanelOpen);
     this.ref.layout?.removeEventListener('layout-ui-panel-close', this._onLayoutUiPanelClose);
@@ -83,6 +85,57 @@ export class AgentDockShell extends Symbiote {
 
   getChat() {
     return this.ref.layout?.querySelector?.('agent-show-chat') || null;
+  }
+
+  getStaticShowHost() {
+    return this._staticShowHost || null;
+  }
+
+  setStaticShowHost(host = null) {
+    let previous = this._staticShowHost;
+    if (previous !== host) {
+      previous?.removeEventListener('chat-show-layout-request', this._onShowLayoutRequest);
+      host?.addEventListener('chat-show-layout-request', this._onShowLayoutRequest);
+    }
+    if (previous && !host) {
+      let player = this.getChat()?.getShowPlayer?.() || null;
+      previous.removeAttribute('expanded');
+      player?.removeAttribute('static-show-expanded');
+      this.getChat()?.setPlayerHost?.(null);
+      this._staticShowHost = null;
+      if (player && this._staticShowReturnPlacement === 'panel') {
+        player.requestLayoutPlacement?.('panel');
+      }
+      this._staticShowReturnPlacement = null;
+      return this;
+    }
+    this._staticShowHost = host || null;
+    if (!host) return this;
+    this._mountStaticShowPlayer();
+    return this;
+  }
+
+  _mountStaticShowPlayer() {
+    let host = this._staticShowHost;
+    let chat = this.getChat();
+    let player = chat?.getShowPlayer?.() || null;
+    if (!host?.isConnected || !chat || !player) return false;
+    host.hidden = false;
+    if (!this._staticShowReturnPlacement) {
+      this._staticShowReturnPlacement = player.hasAttribute('panel-layout') ? 'panel' : 'inline';
+    }
+    if (this._showPanelId) {
+      this._showPanelMobileMode = false;
+      this.ref.layout?.closeUiPanel?.('agent-show-panel');
+    }
+    chat.setPlayerHost(host);
+    player.setLayoutPlacement?.('inline');
+    player.setResizable?.(false);
+    player.setShowSettings?.(false);
+    player.setShowClose?.(true);
+    player.setShowLayoutAction?.(false);
+    emit(this, 'agent-show-layout-change', { placement: 'static', player });
+    return true;
   }
 
   setAgentProvider(provider) {
@@ -187,6 +240,7 @@ export class AgentDockShell extends Symbiote {
       title: 'Workspace',
       icon: 'dashboard',
       component: 'section',
+      mobilePanelContainer: true,
       attributes: { 'data-agent-dock-main-host': '' },
       behavior: {
         importance: 100,
@@ -414,6 +468,14 @@ export class AgentDockShell extends Symbiote {
 
   _onShowLayoutRequest = (event) => {
     if (!event.detail || event.target?.localName !== 'chat-show-player') return;
+    if (this._staticShowHost) {
+      event.preventDefault();
+      let expanded = event.detail.placement === 'panel';
+      this._staticShowHost.toggleAttribute('expanded', expanded);
+      event.target.toggleAttribute('static-show-expanded', expanded);
+      this._mountStaticShowPlayer();
+      return;
+    }
     if (event.detail.placement === 'inline') {
       this.ref.layout?.closeUiPanel?.('agent-show-panel');
       return;
@@ -472,6 +534,7 @@ export class AgentDockShell extends Symbiote {
   };
 
   _onShowEmbedClose = () => {
+    this._staticShowHost?.removeAttribute('expanded');
     if (this._showPanelId) this.ref.layout?.closeUiPanel?.('agent-show-panel');
   };
 

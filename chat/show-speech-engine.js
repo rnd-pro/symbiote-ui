@@ -312,7 +312,28 @@ export function createSpeechEngine({
     setTimeout(notifyVoices, 250);
   }
 
-  let computePositionMs = (run) => {
+  // Between two word events the position is only an estimate, and a new event moves it to the word's start. The estimate
+  // follows that target smoothly (a time constant of ~90 ms) and never goes back inside a sentence, so the mouth and
+  // the caption do not jump or step back at every event.
+  const SMOOTH_TAU_MS = 90;
+  // `timeMs` is the clock the estimate runs on (wall time minus paused time), so a pause freezes the smoothing too.
+  let smoothEstimate = (run, target, timeMs) => {
+    let t = timeMs;
+    if (run.smoothSentence !== run.sentenceIndex || run.smoothAt === undefined) {
+      run.smoothSentence = run.sentenceIndex;
+      run.smoothValue = target;
+      run.smoothAt = t;
+      return target;
+    }
+    let dt = Math.max(0, t - run.smoothAt);
+    run.smoothAt = t;
+    let k = 1 - Math.exp(-dt / SMOOTH_TAU_MS);
+    let next = run.smoothValue + (target - run.smoothValue) * k;
+    run.smoothValue = Math.max(run.smoothValue, next);
+    return run.smoothValue;
+  };
+
+  let computeRawPositionMs = (run) => {
     if (!run || run.cancelled) return 0;
     if (run.audio && run.aligned) {
       // Real word times and the media clock: nothing is estimated.
@@ -341,12 +362,19 @@ export function createSpeechEngine({
       let cap = nextWord && run.anchor.word + 1 <= span.lastWord
         ? nextWord.startMs + 60
         : span.endMs + 120;
-      return Math.min(cap, run.anchor.est + elapsed / run.pace.scale);
+      return smoothEstimate(run, Math.min(cap, run.anchor.est + elapsed / run.pace.scale), until - run.heldMs);
     }
 
     let elapsed = Math.max(0, until - run.sentenceStartedAt - run.heldMs);
-    return Math.min(span.endMs + 120, span.startMs + elapsed / run.pace.scale);
+    return smoothEstimate(run, Math.min(span.endMs + 120, span.startMs + elapsed / run.pace.scale), until - run.heldMs);
   };
+
+  // The picture is shifted against the sound by one number (ms): positive = it comes later than the sound (the sound is
+  // heard first), negative = earlier. The mouth, the caption and everything that reads the clock follow it.
+  let syncOffsetMs = 0;
+  let computePositionMs = (run) => Math.max(0, computeRawPositionMs(run) - syncOffsetMs);
+  // With a positive offset the picture does not start before the sound: it waits until its own time has come.
+  let pictureStarted = (run) => syncOffsetMs <= 0 || computeRawPositionMs(run) >= syncOffsetMs;
 
   let renderCaption = (run, activeIndex) => {
     if (!captionEl || !run) return;
@@ -458,7 +486,7 @@ export function createSpeechEngine({
     if (!activeRun || activeRun.cancelled) return null;
     let positionMs = computePositionMs(activeRun);
     return {
-      playing: Boolean(!activeRun.paused && !activeRun.ended && activeRun.physicallySpeaking),
+      playing: Boolean(!activeRun.paused && !activeRun.ended && activeRun.physicallySpeaking && pictureStarted(activeRun)),
       positionMs: Math.max(0, positionMs),
       words: activeRun.words,
     };
@@ -696,7 +724,9 @@ export function createSpeechEngine({
       let tick = () => {
         if (run.cancelled || run.ended) return;
         let posMs = computePositionMs(run);
-        if (run.physicallySpeaking && !run.paused) {
+        if (run.physicallySpeaking && !run.paused && !pictureStarted(run)) {
+          renderCaption(run, -1);
+        } else if (run.physicallySpeaking && !run.paused) {
           let activeIdx = 0;
           for (let i = 0; i < run.words.length; i++) {
             if (run.words[i].startMs <= posMs) activeIdx = i;
@@ -772,6 +802,11 @@ export function createSpeechEngine({
     stop,
     setPaused,
     getClock,
+    /** Shifts the picture against the sound, in ms: positive = later than the sound, negative = earlier. */
+    setSyncOffset(ms) {
+      syncOffsetMs = Number.isFinite(Number(ms)) ? Math.max(-1500, Math.min(1500, Number(ms))) : 0;
+    },
+    getSyncOffset: () => syncOffsetMs,
     getVoiceInfo: () => describeVoice(getActiveVoice()),
     isFallbackLocalVoice: () => isFallbackLocalVoice(getActiveVoice()),
     listVoices: listMatchingVoices,

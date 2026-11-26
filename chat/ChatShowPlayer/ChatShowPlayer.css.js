@@ -3,6 +3,7 @@ chat-show-player {
   box-sizing: border-box;
   position: relative;
   display: grid;
+  align-content: start;
   grid-template-rows: auto minmax(0, auto) auto auto auto auto;
   gap: var(--sn-chat-show-player-gap, var(--sn-space-sm));
   max-inline-size: 100%;
@@ -128,6 +129,7 @@ chat-show-player {
     position: relative;
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
     gap: var(--sn-space-sm);
     inline-size: 100%;
     min-block-size: 0;
@@ -166,6 +168,7 @@ chat-show-player {
     }
 
     .chat-show-row-text {
+      min-inline-size: 0;
       display: -webkit-box;
       overflow: hidden;
       -webkit-box-orient: vertical;
@@ -184,6 +187,12 @@ chat-show-player {
   /* Explicit compact host mode (attribute kept by the mobile footer host). */
   &[compact-caption] .chat-show-caption {
     display: none !important;
+  }
+
+  &[compact-caption] .chat-show-row-text {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .chat-show-caption-viewport {
