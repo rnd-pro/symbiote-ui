@@ -31,8 +31,9 @@ function makeDom(html = '<!doctype html><html><body></body></html>') {
     contain: '',
   });
   window.matchMedia = () => ({ matches: true });
-  window.requestAnimationFrame = () => 0;
-  window.cancelAnimationFrame = () => {};
+  // Frames run on a timer so that animation loops (speech clock, presenter) finish, as they do in a browser.
+  window.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 16);
+  window.cancelAnimationFrame = (id) => clearTimeout(id);
   return window;
 }
 
