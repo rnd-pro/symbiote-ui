@@ -99,3 +99,65 @@ test('the pitch of the voice can be raised for a tutor and is given to every utt
   engine.stop();
   assert.deepEqual(pitches, [1, 1.35, 2]);
 });
+
+test('the picture is shifted against the sound: later waits for its time, earlier is ahead, zero is together', async () => {
+  await withAudio(async (engine, audio) => {
+    audio.onplaying();
+    audio.currentTime = 0.2;
+    engine.setSyncOffset(300);
+    let later = engine.getClock();
+    assert.equal(later.playing, false, 'a later picture has not started yet');
+    audio.currentTime = 0.5;
+    later = engine.getClock();
+    assert.equal(later.playing, true);
+    assert.equal(later.positionMs, 200, 'it is 300 ms behind the sound');
+    engine.setSyncOffset(-250);
+    let earlier = engine.getClock();
+    assert.equal(earlier.positionMs, 750, 'it is 250 ms ahead of the sound');
+    engine.setSyncOffset(0);
+    assert.equal(engine.getClock().positionMs, 500);
+    engine.setSyncOffset(99999);
+    assert.equal(engine.getSyncOffset(), 1500, 'the shift is limited');
+  });
+});
+
+class FakeUtterance { constructor(text) { this.text = text; } }
+
+test('inside a sentence the clock follows word events smoothly and never goes back', async () => {
+  let t = 0;
+  let current = null;
+  let synth = {
+    speaking: false,
+    getVoices: () => [{ name: 'Test', lang: 'ru-RU', localService: true }],
+    addEventListener() {},
+    cancel() {},
+    pause() {},
+    resume() {},
+    speak(utterance) { current = utterance; },
+  };
+  let engine = createSpeechEngine({ captionEl: null, lang: 'ru-RU', synth, UtteranceCtor: FakeUtterance, now: () => t });
+  let promise = engine.speak('раз два три четыре пять шесть семь', {});
+  for (let i = 0; i < 50 && !current; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.ok(current, 'the engine spoke the sentence');
+  current.onstart?.();
+  let positions = [];
+  let step = (ms) => { t += ms; positions.push(engine.getClock()?.positionMs ?? 0); };
+  // Word events arrive late and unevenly: the estimate is behind, then ahead, and every event moves the target.
+  let text = 'раз два три четыре пять шесть семь';
+  let starts = [];
+  let at = 0;
+  text.split(' ').forEach((word) => { starts.push(at); at += word.length + 1; });
+  let events = [[0, 0], [380, 1], [900, 2], [1100, 3], [1900, 4], [2050, 5], [2900, 6]];
+  let clockTime = 0;
+  for (let [when, index] of events) {
+    while (clockTime < when) { step(20); clockTime += 20; }
+    current.onboundary?.({ name: 'word', charIndex: starts[index] });
+  }
+  for (let i = 0; i < 20; i += 1) step(20);
+  let backward = positions.filter((value, i) => i > 0 && value < positions[i - 1] - 0.001);
+  let maxJump = Math.max(...positions.map((value, i) => (i > 0 ? value - positions[i - 1] : 0)));
+  assert.equal(backward.length, 0, `the position went back ${backward.length} times`);
+  assert.ok(maxJump < 120, `the position jumped by ${Math.round(maxJump)} ms in one 20 ms step`);
+  engine.stop();
+  await promise.catch(() => {});
+});

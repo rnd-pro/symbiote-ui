@@ -108,8 +108,10 @@ const TRACE_SAMPLE_MS = 150;
 // periodic state sample, so a bug in the motion can be read back afterwards.
 export default function createPresenterRig(overlay, resolvePlayer, {
   avatarSrc = '', onTrace = null, speechClock = null, mask: maskName = DEFAULT_MASK, onMaskChange = null,
-  isPaused = null, subtitles = true,
+  isPaused = null, subtitles = true, isWaiting = null,
 } = {}) {
+  // While the lesson waits for the learner (the visor is up by then) a timer counts how long the robot has waited.
+  let waitingNow = () => typeof isWaiting === 'function' && Boolean(isWaiting());
   // The speech cloud is the subtitles: it hides on pause and can be switched off.
   let subtitlesOn = subtitles !== false;
   let trace = (type, data) => { if (typeof onTrace === 'function') onTrace(type, data); };
@@ -134,8 +136,21 @@ export default function createPresenterRig(overlay, resolvePlayer, {
   // The photo is its own layer, so it can fade out under the face mask and let the page show through.
   let photo = doc.createElement('span');
   photo.style.cssText = `position:absolute;inset:0;border-radius:50%;pointer-events:none;
-    background:#22251f ${avatarSrc ? `url("${avatarSrc}")` : ''} 50% 50% / 120% no-repeat;transition:opacity .25s`;
+    background:#22251f ${avatarSrc ? `url("${avatarSrc}")` : ''} 50% 50% / 120% no-repeat;transition:opacity .25s;
+    /* The waiting timer takes the place of the photo: this layer is what the lifted visor reveals. */
+    display:grid;place-items:center;color:#fff;font:800 ${BODY_RADIUS * 0.5}px/1 var(--sn-font, system-ui, sans-serif);
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6)`;
   body.appendChild(photo);
+  // The waiting dial on the face the lifted visor reveals: hour marks round the rim and the time waited in the middle.
+  let faceTicks = doc.createElement('span');
+  faceTicks.style.cssText = `position:absolute;inset:3px;border-radius:50%;pointer-events:none;display:none;opacity:.9;
+    background:repeating-conic-gradient(from -1.4deg, #fff 0 2.8deg, transparent 2.8deg 30deg);
+    -webkit-mask:radial-gradient(circle closest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+    mask:radial-gradient(circle closest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))`;
+  let faceText = doc.createElement('span');
+  faceText.style.cssText = 'position:relative';
+  photo.appendChild(faceTicks);
+  photo.appendChild(faceText);
   let mask = doc.createElement('span');
   mask.setAttribute('data-rig-mask', 'up');
   mask.style.cssText = `position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none`;
@@ -220,6 +235,7 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     return puff;
   });
   overlay.appendChild(cloud);
+  let timerState = { since: 0, text: '' };
   // The cloud replaces the player's own caption: it is removed from the layout
   // for as long as the rig exists (the words stay in the DOM for readSpeech).
   let captionStyle = doc.createElement('style');
@@ -275,10 +291,15 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     : { matches: false };
 
   let now = () => win.performance.now();
-  let viewport = () => ({
-    width: win.innerWidth || doc.documentElement.clientWidth,
-    height: win.innerHeight || doc.documentElement.clientHeight,
-  });
+  // The body stays inside the layer it is drawn in: a host can end that layer above its own controls (a lesson panel),
+  // and the body then keeps clear of them. Without a shorter layer the whole window is the room.
+  let viewport = () => {
+    let layerHeight = overlay?.getBoundingClientRect?.().height || 0;
+    return {
+      width: win.innerWidth || doc.documentElement.clientWidth,
+      height: layerHeight > 0 ? Math.min(layerHeight, win.innerHeight || Infinity) : (win.innerHeight || doc.documentElement.clientHeight),
+    };
+  };
   let restPoint = () => {
     let rect = resolvePlayer()?.getBoundingClientRect();
     return rect?.width > 0 && rect?.height > 0
@@ -788,6 +809,25 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     return w > 0 && h > 0 ? w * h : 0;
   };
 
+  // While the lesson waits for the learner the face layer is a dial: hour marks and the time waited (m:ss), counted from
+  // the moment the visor starts to lift, so the dial is there when the face is revealed. The lift itself is the
+  // faceplate's own; while the visor is down the face is hidden and the count starts over.
+  let updateFaceTimer = (time) => {
+    let waiting = waitingNow() && !maskState.on && !docked && scale > 0.5;
+    if (waiting && !timerState.since) timerState.since = time;
+    if (!waiting) timerState.since = 0;
+    let text = '';
+    if (waiting) {
+      let seconds = Math.max(0, Math.floor((time - timerState.since) / 1000));
+      text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+    if (text !== timerState.text) {
+      timerState.text = text;
+      faceText.textContent = text;
+      faceTicks.style.display = waiting ? 'block' : 'none';
+    }
+  };
+
   let placeCloud = (time, dt, shown, anchor) => {
     let goalScale = shown ? 1 : 0;
     cloudState.scale = media.matches ? goalScale
@@ -820,31 +860,37 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     let otherY = wantBelow ? above : below;
     // The preferred spot first, then the other places round the body: the cloud
     // takes the first one that leaves the marked area uncovered.
+    // A wide cloud near the screen edge is pushed back onto the body by the clamp,
+    // so the spots above and below the body are tried too, the centred one included.
+    let centreX = view.width / 2;
     let candidates = [
       { x: anchor.x + sideAway * width * 0.28, y: preferredY },
       { x: anchor.x - sideAway * width * 0.28, y: preferredY },
+      { x: centreX, y: preferredY },
       { x: anchor.x + sideAway * near, y: anchor.y - height * 0.2 },
       { x: anchor.x - sideAway * near, y: anchor.y - height * 0.2 },
       { x: anchor.x + sideAway * width * 0.28, y: otherY },
       { x: anchor.x - sideAway * width * 0.28, y: otherY },
+      { x: centreX, y: otherY },
     ].map((c) => ({ x: fitX(c.x), y: fitY(c.y) }));
-    let zones = focusZones(time);
+    // The cloud never covers what is marked, nor the robot's own body.
+    let bodyR = BODY_RADIUS * Math.max(scale, 0.02) + 6;
+    let body = { left: anchor.x - bodyR, right: anchor.x + bodyR, top: anchor.y - bodyR, bottom: anchor.y + bodyR };
+    let zones = [...focusZones(time), body];
     let covered = (c) => zones.reduce((sum, zone) => sum + overlapArea(c.x, c.y, width, height, zone, 8), 0);
+    // Keep the spot already in use while it stays clear, so the cloud does not hop.
+    let kept = candidates[cloudState.slot ?? 0];
     let chosen = candidates[0];
-    if (zones.length) {
-      // Keep the spot already in use while it stays clear, so the cloud does not hop.
-      let kept = candidates[cloudState.slot ?? 0];
-      if (kept && covered(kept) === 0) chosen = kept;
-      else {
-        let best = null;
-        candidates.forEach((c, index) => {
-          let area = covered(c);
-          if (!best || area < best.area - 1) best = { c, index, area };
-        });
-        chosen = best.c;
-        cloudState.slot = best.index;
-      }
-    } else cloudState.slot = 0;
+    if (kept && covered(kept) === 0) chosen = kept;
+    else {
+      let best = null;
+      candidates.forEach((c, index) => {
+        let area = covered(c);
+        if (!best || area < best.area - 1) best = { c, index, area };
+      });
+      chosen = best.c;
+      cloudState.slot = best.index;
+    }
     let targetX = chosen.x;
     let targetY = chosen.y;
     if (!cloudState.ready || media.matches) {
@@ -855,6 +901,33 @@ export default function createPresenterRig(overlay, resolvePlayer, {
       let follow = 1 - Math.exp(-dt / 0.22);
       cloudState.x += (targetX - cloudState.x) * follow;
       cloudState.y += (targetY - cloudState.y) * follow;
+    }
+    // The lagging cloud slides out of the robot's body along the ray from its centre,
+    // so it never covers the robot and never jumps.
+    // Its size eases too: a text change that resizes the cloud must not shove it.
+    if (!cloudState.reachReady || media.matches) {
+      cloudState.reachW = width;
+      cloudState.reachH = height;
+      cloudState.reachReady = true;
+    } else {
+      let grow = 1 - Math.exp(-dt / 0.22);
+      cloudState.reachW += (width - cloudState.reachW) * grow;
+      cloudState.reachH += (height - cloudState.reachH) * grow;
+    }
+    let halfBody = bodyR;
+    let vx = cloudState.x - anchor.x;
+    let vy = cloudState.y - anchor.y;
+    let reachX = halfBody + cloudState.reachW / 2 + 8;
+    let reachY = halfBody + cloudState.reachH / 2 + 8;
+    if (Math.abs(vx) < reachX && Math.abs(vy) < reachY) {
+      let k = Infinity;
+      if (Math.abs(vx) > 1e-6) k = Math.min(k, reachX / Math.abs(vx));
+      if (Math.abs(vy) > 1e-6) k = Math.min(k, reachY / Math.abs(vy));
+      if (k === Infinity) cloudState.y = anchor.y - reachY;
+      else {
+        cloudState.x = anchor.x + vx * k;
+        cloudState.y = anchor.y + vy * k;
+      }
     }
     let wobble = media.matches ? 0 : Math.sin(time / 480) * 2.2;
     let squash = media.matches ? 0 : Math.sin(time / 700) * 0.012;
@@ -1039,6 +1112,7 @@ export default function createPresenterRig(overlay, resolvePlayer, {
     updateMouth(time, dt, talking);
     updateBeads(time, dt);
     placeCloud(time, dt, talking && subtitlesOn && !(typeof isPaused === 'function' && isPaused()), { x: pos.x + drift, y: pos.y + bob });
+    updateFaceTimer(time);
     // An action that ended without a planned return still draws the arm in.
     // (Never while a selection frame is still on screen: the claw that made
     // it stays on it until the show clears the frame.)
