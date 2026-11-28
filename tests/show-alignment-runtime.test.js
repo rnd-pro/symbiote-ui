@@ -251,8 +251,9 @@ test('browser seam fires attention from recognized media time and restores acros
     cursor: {
       clear: () => {},
       clearAccumulatedAnnotations: () => {},
-      presentAnnotationFrame: (_target, annotation) => {
-        presented.push(`marker:${annotation.marker}`);
+      presentAnnotationFrame: (_target, annotation, frame = {}) => {
+        // The admission plan is a dry run: only the drawn frame presents the marker.
+        if (!frame.planOnly) presented.push(`marker:${annotation.marker}`);
         return { presented: true, name: annotation.marker };
       },
       presentFocusFrame: (target) => {
