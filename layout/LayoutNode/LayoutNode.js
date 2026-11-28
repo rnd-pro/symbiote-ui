@@ -186,6 +186,8 @@ export class LayoutNode extends Symbiote {
     onTypeClick: (e) => this._showTypeMenu(e),
     onPanelMenuToggle: () => this._togglePanelMenu(),
     onCollapseClick: () => this._toggleCollapse(),
+    onRailPrevious: () => this.#navigateRail(-1),
+    onRailNext: () => this.#navigateRail(1),
     onExpandClick: () => this._toggleCollapse(),
     onFullscreenClick: () => this._toggleFullscreen(),
     onHeaderCloseClick: () => this._closePanel(),
@@ -657,7 +659,8 @@ export class LayoutNode extends Symbiote {
 
   _togglePanelMenu() {
     if (this.$.panelChrome === false || this.$['^panelChrome'] === false) return;
-    if (this.$.isCollapsed || !this.$.hasPanelMenuActions) return;
+    if ((this.$.isCollapsed && !this.hasAttribute('mobile-panel-rail-item'))
+      || !this.$.hasPanelMenuActions) return;
     this.$.isPanelMenuOpen = !this.$.isPanelMenuOpen;
     this.$.panelMenuIcon = this.$.isPanelMenuOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down';
     this._schedulePanelMenuActionStateSync();
@@ -921,6 +924,12 @@ export class LayoutNode extends Symbiote {
     return isFirst ? 'expand_less' : 'expand_more';
   }
 
+  #navigateRail(direction) {
+    let layout = this.closest('panel-layout');
+    let rail = layout?.closest('panel-layout[mobile-panel-rail-enabled]');
+    rail?.scrollToAdjacentPanel(this.$.nodeId, direction, { layout });
+  }
+
   _toggleCollapse() {
     if (this.$.panelChrome === false || this.$['^panelChrome'] === false) return;
     if (this.$.layoutCollapsePolicy === 'never') return;
@@ -963,7 +972,7 @@ export class LayoutNode extends Symbiote {
   _toggleFullscreen() {
     if (this.$.panelChrome === false || this.$['^panelChrome'] === false) return;
 
-    if (this.$.isCollapsed) return;
+    if (this.$.isCollapsed && !this.hasAttribute('mobile-panel-rail-item')) return;
 
     this.dispatchEvent(
       new CustomEvent('panel-fullscreen', {

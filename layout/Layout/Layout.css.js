@@ -48,7 +48,7 @@ export let styles = css`
       overflow-x: auto;
       ${themedScrollFadeInlineStyles}
 
-      .layout-root {
+      > .layout-root {
         min-width: var(--sn-layout-overflow-inline-size, 960px);
       }
     }
@@ -61,7 +61,7 @@ export let styles = css`
       overflow-y: auto;
       ${themedScrollFadeBlockStyles}
 
-      .layout-root {
+      > .layout-root {
         min-height: var(--sn-layout-overflow-block-size, 720px);
       }
     }
@@ -74,7 +74,7 @@ export let styles = css`
       overflow: auto;
       ${themedScrollFadeBlockStyles}
 
-      .layout-root {
+      > .layout-root {
         min-width: var(--sn-layout-overflow-inline-size, 960px);
         min-height: var(--sn-layout-overflow-block-size, 720px);
       }
@@ -179,6 +179,7 @@ export let styles = css`
         height: auto !important;
         min-width: 0;
         min-height: 0;
+        flex: initial !important;
         overflow: visible;
       }
 
@@ -726,6 +727,188 @@ export let styles = css`
       overflow-y: hidden;
       scrollbar-width: none;
     }
+
+  .mobile-panel-rail {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    &[mobile-panel-rail-enabled] {
+      display: block;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      /* The row's panels arrive as the host mounts them, and a page layout
+         contributes its slides inline-start of the dock's own panel. Chrome's
+         scroll anchoring compensated for that insertion by pushing the row to
+         its end, so a freshly opened page showed the last panel. The library
+         keeps the current slide aligned itself, so the browser must not. */
+      overflow-anchor: none;
+      overscroll-behavior-inline: contain;
+      overscroll-behavior-block: none;
+      scroll-snap-type: inline mandatory;
+      scroll-padding-inline: 0;
+      touch-action: pan-x pan-y pinch-zoom;
+
+      > .layout-root {
+        display: flex;
+        width: calc(var(--sn-mobile-panel-rail-slide-size, 100%) * var(--sn-mobile-panel-rail-count, 1));
+        min-width: 100%;
+        height: 100%;
+        min-height: 0;
+        padding: 0;
+        background: transparent;
+      }
+
+      layout-node[mobile-panel-rail-excluded][node-type='panel'] {
+        display: none !important;
+      }
+
+      layout-node[mobile-panel-rail-item][node-type='panel'] {
+        box-sizing: border-box;
+        display: flex !important;
+        touch-action: pan-x pan-y pinch-zoom;
+        position: absolute !important;
+        inset-block: 0 !important;
+        inset-inline-start: calc(var(--sn-mobile-panel-rail-index, 0) * var(--sn-mobile-panel-rail-slide-size, 100%)) !important;
+        flex: none !important;
+        width: var(--sn-mobile-panel-rail-slide-size, 100%) !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        transform: none !important;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+      }
+
+      layout-node[node-type='panel'][mobile-panel-container] {
+        display: contents !important;
+      }
+
+      layout-node[mobile-panel-rail-item][node-type='panel'][collapsed] {
+        flex: 0 0 var(--sn-mobile-panel-rail-slide-size, 100%) !important;
+        width: var(--sn-mobile-panel-rail-slide-size, 100%) !important;
+        height: 100% !important;
+
+        > .panel-view > .panel-header {
+          display: grid !important;
+          width: 100% !important;
+          height: auto !important;
+          min-height: var(--sn-layout-header-block-size, 31px) !important;
+          max-height: none !important;
+        }
+
+        > .panel-view > .panel-content {
+          display: flex !important;
+          width: 100% !important;
+          height: auto !important;
+          min-height: 0 !important;
+        }
+      }
+
+      layout-node[mobile-panel-rail-item][node-type='panel']:not([mobile-panel-container]) > .panel-view {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      layout-node[mobile-panel-rail-item][node-type='panel']:not([mobile-panel-container]) > .panel-view > .panel-content {
+        display: flex !important;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .layout-drawer-backdrop {
+        display: none !important;
+      }
+    }
+
+    &[mobile-panel-rail-child] {
+      display: block !important;
+      position: static !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: visible !important;
+
+      > .layout-root {
+        display: contents !important;
+        width: 0 !important;
+        height: 0 !important;
+        padding: 0 !important;
+        background: transparent;
+      }
+
+      layout-node[mobile-panel-rail-excluded][node-type='panel'] {
+        display: none !important;
+      }
+
+      layout-node[mobile-panel-rail-item][node-type='panel'] {
+        box-sizing: border-box;
+        display: flex !important;
+        touch-action: pan-x pan-y pinch-zoom;
+        position: absolute !important;
+        inset-block: 0 !important;
+        inset-inline-start: calc(var(--sn-mobile-panel-rail-index, 0) * var(--sn-mobile-panel-rail-slide-size, 100%)) !important;
+        flex: none !important;
+        width: var(--sn-mobile-panel-rail-slide-size, 100%) !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+      }
+
+      .layout-drawer-backdrop {
+        display: none !important;
+      }
+    }
+
+    /* A rail slide is a touch surface in the same way a drawer is: the panel
+       fills the viewport and a thumb hits its header controls. Those guarantees
+       were built for the drawer projection, so the rail asks for the identical
+       values from the same theme tokens instead of shipping a smaller target. */
+    &[mobile-panel-rail-enabled],
+    &[mobile-panel-rail-child] {
+      layout-node[mobile-panel-rail-item][node-type='panel'] {
+        --sn-tree-toggle-width: var(--sn-tree-toggle-touch-width, 24px);
+
+        /* A pressable box may only grow into the gap the header actually lays
+           its controls out with. On the desktop grid that gap is 2px, so a 44px
+           request degraded to 26px silently; a touch surface widens it to the
+           room the requested target needs. */
+        --header-effective-gap: max(
+          var(--sn-layout-header-gap, 2px),
+          calc(var(--sn-layout-header-button-hit-size, 44px) - var(--sn-layout-header-button-min-block-size, 24px))
+        );
+
+        > .panel-view > .panel-header,
+        > .panel-view > .panel-header .panel-actions {
+          overflow: visible;
+        }
+
+        /* Panel content paints below the header and covers the lower half of a
+           grown target; the target itself is transparent, so this changes what
+           a tap can reach, never what is painted. */
+        .header-btn {
+          z-index: 1;
+        }
+      }
+
+      /* A panel inside the row owns its vertical scroll, but a component that
+         contains overscroll on BOTH axes also swallowed the inline swipe: from
+         the Details panel a thumb could not get back to Portfolio, because the
+         code block's scroller consumed the gesture at its own edge instead of
+         handing it to the row. Inline chaining is what the row is for; the
+         block-axis containment a component still needs is left alone. */
+      layout-node[mobile-panel-rail-item] * {
+        overscroll-behavior-inline: auto;
+      }
+    }
+  }
 
     .fullscreen-tab {
       display: flex;

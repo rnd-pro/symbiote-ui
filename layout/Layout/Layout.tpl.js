@@ -2,6 +2,7 @@ import { html } from '@symbiotejs/symbiote';
 
 export let template = html`
   <div class="layout-root" ref="root"></div>
+  <nav class="mobile-panel-rail" ref="mobilePanelRail" aria-label="Panel navigation" hidden></nav>
   <button
     class="layout-drawer-backdrop"
     type="button"

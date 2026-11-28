@@ -30,6 +30,61 @@ export let styles = css`
       border-radius: var(--sn-frame-radius, 0);
     }
 
+    /* Rail geometry only exists below the rail's own breakpoint, so the flattening
+       that makes a slide out of a split or a nested container is gated the same way:
+       an attribute set at the wrong width must not dissolve the desktop split. */
+    @media (max-width: 760px) {
+      &[mobile-panel-rail-item][node-type='panel'] > .panel-view > .panel-header :is(.type-btn, .fullscreen-btn) {
+        display: none;
+      }
+
+      &[mobile-panel-rail-item][node-type='split'] {
+        display: contents !important;
+        position: static !important;
+
+        .split-view,
+        .split-first,
+        .split-second {
+          display: contents !important;
+        }
+
+        .split-resizer {
+          display: none !important;
+        }
+      }
+
+      &[mobile-panel-container][node-type='panel'] {
+        display: contents !important;
+        position: static !important;
+
+        > .panel-view,
+        > .panel-view > .panel-content,
+        > .panel-view > .panel-content > panel-layout[mobile-panel-rail-child] {
+          display: contents !important;
+        }
+
+        > .panel-view > .panel-header {
+          display: none !important;
+        }
+      }
+      &[mobile-panel-rail-item] > .panel-view > .panel-header .rail-heading {
+        display: flex;
+        grid-column: 1;
+        align-items: center;
+        gap: var(--header-effective-gap, var(--sn-layout-header-gap, 2px));
+        min-inline-size: 0;
+      }
+
+      &[mobile-panel-rail-item] .rail-panel-title {
+        display: block;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--sn-layout-header-title-size, var(--sn-layout-header-button-size));
+      }
+    }
+
     /* A collapsed rail that sits flush against a layout boundary flattens only that
        edge's two joints; a rail between panels keeps every joint at the frame radius. */
     &[collapse-flat-edge='bottom'] {
@@ -192,6 +247,26 @@ export let styles = css`
       .material-symbols-outlined + .material-symbols-outlined {
         margin-left: calc(var(--sn-layout-header-gap, 2px) * -1);
         opacity: 0.68;
+      }
+    }
+
+    .rail-heading,
+    .rail-panel-title,
+    .rail-previous-btn,
+    .rail-next-btn {
+      display: none;
+    }
+
+    &[mobile-panel-rail-item][mobile-panel-rail-both-directions] {
+      .rail-previous-btn {
+        flex-shrink: 0;
+      }
+      .rail-previous-btn,
+      .rail-next-btn {
+        display: flex;
+      }
+      .collapse-btn {
+        display: none;
       }
     }
 
@@ -390,7 +465,7 @@ export let styles = css`
     }
 
     /* Collapsed state - vertical (bottom/top panels) */
-    &[collapsed][collapse-dir='vertical'] {
+    &[collapsed]:not([mobile-panel-rail-item])[collapse-dir='vertical'] {
       flex: 0 0 auto !important;
       /* fill the cross-axis: the split slot wrapper is a row, so flex-basis:auto would
          otherwise shrink the rail to its content width (a 2px sliver) */
@@ -465,7 +540,7 @@ export let styles = css`
     }
 
     /* Collapsed state - horizontal (side panels) */
-    &[collapsed][collapse-dir='horizontal'] {
+    &[collapsed]:not([mobile-panel-rail-item])[collapse-dir='horizontal'] {
       width: var(--sn-layout-collapsed-horizontal-size, 32px) !important;
       min-width: var(--sn-layout-collapsed-horizontal-size, 32px) !important;
       max-width: var(--sn-layout-collapsed-horizontal-size, 32px) !important;

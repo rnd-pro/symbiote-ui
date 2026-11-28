@@ -272,12 +272,12 @@ test('layout node panel header adapts without overlapping actions', async () => 
   assert.match(styles, /@container layout-panel \(max-width: 360px\) \{[\s\S]*?\.panel-title \{[\s\S]*?display: none;/);
   assert.match(styles, /@container layout-panel \(max-width: 260px\) \{[\s\S]*?\.dropdown-arrow \{[\s\S]*?display: none;/);
   assert.match(styles, /@container layout-panel \(max-width: 220px\) \{[\s\S]*?\.fullscreen-btn \{[\s\S]*?display: none;/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='vertical'\]\s*\{[\s\S]*?\.panel-actions\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?block-size:\s*100%;/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='vertical'\]\s*\{[\s\S]*?\.collapse-btn\s*\{[\s\S]*?inset:\s*0;[\s\S]*?inline-size:\s*100%;[\s\S]*?block-size:\s*100%;/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.panel-actions\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?block-size:\s*100%;/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.collapse-btn\s*\{[\s\S]*?inline-size:\s*100%;[\s\S]*?block-size:\s*100%;/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.type-btn\s*\{[\s\S]*?block-size:\s*var\(--sn-layout-header-block-size,/);
-  assert.match(styles, /&\[collapsed\]\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.panel-icon\s*\{[\s\S]*?font-size:\s*var\(--sn-layout-header-icon-size,\s*16px\);/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='vertical'\]\s*\{[\s\S]*?\.panel-actions\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?block-size:\s*100%;/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='vertical'\]\s*\{[\s\S]*?\.collapse-btn\s*\{[\s\S]*?inset:\s*0;[\s\S]*?inline-size:\s*100%;[\s\S]*?block-size:\s*100%;/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.panel-actions\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?block-size:\s*100%;/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.collapse-btn\s*\{[\s\S]*?inline-size:\s*100%;[\s\S]*?block-size:\s*100%;/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.type-btn\s*\{[\s\S]*?block-size:\s*var\(--sn-layout-header-block-size,/);
+  assert.match(styles, /&\[collapsed\]:not\(\[mobile-panel-rail-item\]\)\[collapse-dir='horizontal'\]\s*\{[\s\S]*?\.panel-icon\s*\{[\s\S]*?font-size:\s*var\(--sn-layout-header-icon-size,\s*16px\);/);
   let menuBlock = styles.slice(styles.indexOf('    .panel-menu-toggle {'), styles.indexOf('    .panel-actions {'));
   assert.doesNotMatch(menuBlock, /position: absolute;/);
 });

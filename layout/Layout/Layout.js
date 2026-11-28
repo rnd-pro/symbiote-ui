@@ -296,6 +296,10 @@ function scheduleLayoutPeerGroupRefresh(group) {
 }
 
 export class Layout extends Symbiote {
+  #initialRailTimer = null;
+  #initialRailComplete = false;
+  #animateInitialRail = false;
+  #initialRailSignature = '';
   static isoMode = true;
 
   init$ = {
@@ -347,6 +351,17 @@ export class Layout extends Symbiote {
 
 
     onDrawerBackdropClick: () => this.closeDrawer(),
+    onMobilePanelRailClick: (event) => {
+      let button = event.target.closest?.('[data-mobile-panel-id]');
+      if (!button) return;
+      let entry = this._mobilePanelEntries?.find((item) => item.key === button.dataset.mobilePanelId);
+      if (entry) this.scrollToPanel(entry.id, { layout: entry.layout });
+    },
+    onMobilePanelRailScroll: () => this._scheduleMobilePanelRailSelection(),
+    // Only a thumb or a key on this row may decide where the reader is; the
+    // library scrolls the row itself when panels arrive, and that must not be
+    // mistaken for a choice the reader made.
+    onMobilePanelRailIntent: () => { this._mobilePanelRailIntent = true; },
   };
 
   connectedCallback() {
@@ -355,6 +370,350 @@ export class Layout extends Symbiote {
     this._connectLayoutLifecycle();
     this._syncPeerGroupRegistration();
     this._scheduleConnectedLayoutRefresh();
+    this._syncMobilePanelRail();
+    this.addEventListener('scroll', this.$.onMobilePanelRailScroll, { passive: true });
+    this.addEventListener('scrollend', this._settleMobilePanelRailSelection);
+    this.addEventListener('pointerdown', this.$.onMobilePanelRailIntent, { capture: true, passive: true });
+    this.addEventListener('keydown', this.$.onMobilePanelRailIntent, { capture: true });
+    this.addEventListener('layout-change', this._scheduleMobilePanelRailSync);
+    this.addEventListener('layout-ui-panel-open', this._scheduleMobilePanelRailSync);
+    this.addEventListener('layout-ui-panel-close', this._scheduleMobilePanelRailSync);
+  }
+
+  setMobilePanelRail(enabled, {
+    label = 'Panel navigation', target = null, initialPanelType = null,
+    animateInitialPanel = false,
+  } = {}) {
+    this.#animateInitialRail = animateInitialPanel;
+    this._mobilePanelRailInitialType = initialPanelType;
+    this._mobilePanelRailEnabled = Boolean(enabled);
+    this._mobilePanelRailTarget = target;
+    this.ref.mobilePanelRail?.setAttribute('aria-label', label);
+    this.toggleAttribute('mobile-panel-rail-enabled', this._mobilePanelRailEnabled);
+    this._syncMobilePanelRail();
+    this._syncMobilePanelRailSize();
+  }
+
+  _scheduleMobilePanelRailSync() {
+    if (this._mobilePanelRailSyncFrame) return;
+    let schedule = globalThis.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
+    this._mobilePanelRailSyncFrame = schedule(() => {
+      this._mobilePanelRailSyncFrame = 0;
+      this._syncMobilePanelRail();
+    });
+  }
+
+  // A responsive projection lands later than the call that re-enables the rail:
+  // the host restores the workspace panel on a following frame, so a collection
+  // taken at enable time can keep a one-button navigation until the next resize.
+  _observeMobilePanelRailPanels() {
+    if (typeof MutationObserver === 'undefined') return;
+    if (!this._mobilePanelRailEnabled) {
+      this._mobilePanelRailPanelObserver?.disconnect();
+      this._mobilePanelRailPanelObserver = null;
+      return;
+    }
+    this._mobilePanelRailPanelObserver ||= new MutationObserver((records) => {
+      if (this.#mobilePanelRailPanelMutation(records)) this._scheduleMobilePanelRailSync();
+    });
+    this._mobilePanelRailPanelObserver.observe(this, { childList: true, subtree: true });
+  }
+
+  // Only panel-bearing insertions matter; chat text and media churn must not
+  // re-collect the rail on every DOM write.
+  #mobilePanelRailPanelMutation(records) {
+    for (let record of records) {
+      for (let node of [...record.addedNodes, ...record.removedNodes]) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches?.('layout-node, panel-layout')) return true;
+        if (node.querySelector?.('layout-node, panel-layout')) return true;
+      }
+    }
+    return false;
+  }
+
+  scrollToPanel(panelId, { layout = this } = {}) {
+    let entry = this._mobilePanelEntries?.find((item) => item.id === panelId && item.layout === layout);
+    if (!entry?.node || !this._mobilePanelRailEnabled || typeof this.scrollTo !== 'function') return false;
+    // Asking for a panel by id is an intent: a tree change that follows must
+    // keep the reader there instead of reopening the row on the first panel.
+    this._mobilePanelRailChosen = true;
+    this._scrollToRailEntry(entry);
+    return true;
+  }
+
+  scrollToAdjacentPanel(panelId, direction, { layout = this } = {}) {
+    let entries = this._mobilePanelEntries || [];
+    let index = entries.findIndex((entry) => entry.id === panelId && entry.layout === layout);
+    let neighbor = index >= 0 ? entries[index + Math.sign(direction)] : null;
+    return neighbor ? this.scrollToPanel(neighbor.id, { layout: neighbor.layout }) : false;
+  }
+
+  _scrollToRailEntry(entry, { behavior = 'smooth' } = {}) {
+    let railRect = this.getBoundingClientRect();
+    let panelRect = entry.node.getBoundingClientRect();
+    let left = this.scrollLeft + panelRect.left - railRect.left;
+    let reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this.scrollTo({ left, behavior: reducedMotion ? 'instant' : behavior });
+    this._setMobilePanelRailActive(entry.key);
+  }
+
+  _setMobilePanelRailActive(key) {
+    for (let button of this.ref.mobilePanelRail?.querySelectorAll('[data-mobile-panel-id]') || []) {
+      if (button.dataset.mobilePanelId === key) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    this._mobilePanelRailActiveKey = key;
+  }
+
+  _syncMobilePanelRail() {
+    let rail = this.ref.mobilePanelRail;
+    if (!rail) return;
+    // A layout that sits inside someone else's row has no row of its own: its
+    // panels are collected by that owner, and a second button group would be a
+    // second, disagreeing source of "which panel is current".
+    if (this.hasAttribute('mobile-panel-rail-child')) {
+      rail.hidden = true;
+      return;
+    }
+    if (this._mobilePanelRailEnabled && this._isFullscreenActive()) {
+      this._endCompositionFullscreen();
+      this._exitLocalFullscreen();
+      this._scheduleMobilePanelRailSync();
+      return;
+    }
+    rail.hidden = !this._mobilePanelRailEnabled;
+    this._observeMobilePanelRailPanels();
+    if (this._mobilePanelRailTarget?.append && rail.parentElement !== this._mobilePanelRailTarget) {
+      this._mobilePanelRailTarget.append(rail);
+    }
+    if (!this._mobilePanelRailEnabled) {
+      let selectedKey = rail.querySelector('[aria-current="page"]')?.dataset.mobilePanelId;
+      if (selectedKey) this._mobilePanelRailActiveKey = selectedKey;
+      for (let layout of this._mobilePanelRailLayouts || [this]) {
+        layout.style.removeProperty('--sn-mobile-panel-rail-count');
+        for (let node of layout.querySelectorAll('layout-node')) {
+          node.removeAttribute('mobile-panel-rail-item');
+          node.removeAttribute('mobile-panel-rail-both-directions');
+          node.removeAttribute('mobile-panel-container');
+          node.removeAttribute('mobile-panel-rail-excluded');
+          node.style.removeProperty('--sn-mobile-panel-rail-index');
+        }
+        let listener = this._mobilePanelRailTreeListeners?.get(layout);
+        if (listener) layout.removeEventListener('layout-change', listener);
+      }
+      this._mobilePanelRailLayouts = new Set();
+      this._mobilePanelRailTreeListeners = new Map();
+      this._mobilePanelEntries = [];
+      rail.replaceChildren();
+      return;
+    }
+    // A host mounts panels progressively — the dock's own panel is in the row
+    // long before the page layout contributes its panels — so the panel that
+    // happened to be first in the earliest collection is not the one the reader
+    // chose. Until an explicit navigation or a settled scroll says otherwise,
+    // the row opens on the first panel of the current tree.
+    let previousKey = this._mobilePanelRailChosen
+      ? (rail.querySelector('[aria-current="page"]')?.dataset.mobilePanelId || this._mobilePanelRailActiveKey)
+      : null;
+    let previousIndex = Math.max(0, this._mobilePanelEntries?.findIndex((item) => item.key === previousKey) ?? 0);
+    let entries = this._collectMobilePanelEntries(this);
+    this._mobilePanelEntries = entries;
+    for (let layout of this._mobilePanelRailLayouts || []) {
+      layout.style.setProperty('--sn-mobile-panel-rail-count', String(entries.length));
+    }
+    entries.forEach((entry, index) => {
+      entry.node.style.setProperty('--sn-mobile-panel-rail-index', String(index));
+      entry.node.toggleAttribute('mobile-panel-rail-both-directions',
+        index > 0 && index < entries.length - 1);
+    });
+    let buttons = new Map(Array.from(rail.children, (button) => [button.dataset.mobilePanelId, button]));
+    for (let entry of entries) {
+      let button = buttons.get(entry.key) || document.createElement('button');
+      buttons.delete(entry.key);
+      button.type = 'button';
+      button.dataset.mobilePanelId = entry.key;
+      button.textContent = entry.title;
+      if (!button.hasAttribute('data-mobile-panel-bound')) {
+        button.setAttribute('data-mobile-panel-bound', '');
+        button.addEventListener('click', this.$.onMobilePanelRailClick);
+      }
+      rail.append(button);
+    }
+    for (let obsolete of buttons.values()) obsolete.remove();
+    let active = entries.some((entry) => entry.key === previousKey)
+      ? previousKey
+      : (!this._mobilePanelRailChosen
+        && !this.#animateInitialRail
+        && entries.find((entry) => entry.panelType === this._mobilePanelRailInitialType)?.key)
+        || entries[Math.min(previousIndex, entries.length - 1)]?.key;
+    if (active) this._setMobilePanelRailActive(active);
+    this._syncMobilePanelRailSize();
+    let activeEntry = entries.find((entry) => entry.key === active);
+    if (activeEntry && this.#animateInitialRail && !this._mobilePanelRailChosen
+      && !this._mobilePanelRailIntent) {
+      this._scrollToRailEntry(activeEntry, { behavior: 'instant' });
+    }
+    // A thumb or a key already on the row owns where it goes: re-anchoring while
+    // the reader is mid-gesture would snap them back to the slide they left.
+    if (activeEntry && !this._mobilePanelRailIntent && typeof this.scrollTo === 'function') {
+      let schedule = globalThis.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
+      schedule(() => {
+        if (this._mobilePanelRailEnabled && activeEntry.node.isConnected
+          && this._mobilePanelRailActiveKey === activeEntry.key) {
+          this._scrollToRailEntry(activeEntry, {
+            behavior: this.#animateInitialRail && !this._mobilePanelRailChosen
+              ? 'instant' : 'smooth',
+          });
+        }
+      });
+    }
+    this.#scheduleInitialRailTransition();
+  }
+
+  #scheduleInitialRailTransition() {
+    if (!this.#animateInitialRail || this.#initialRailComplete
+      || this.clientWidth <= 0) return;
+    let target = this._mobilePanelEntries?.find(
+      (entry) => entry.panelType === this._mobilePanelRailInitialType,
+    );
+    if (!target) return;
+    let signature = this._mobilePanelEntries.map((entry) => entry.key).join('|');
+    if (this.#initialRailTimer && signature === this.#initialRailSignature) return;
+    clearTimeout(this.#initialRailTimer);
+    this.#initialRailSignature = signature;
+    let reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this.#initialRailTimer = setTimeout(() => {
+      this.#initialRailTimer = null;
+      if (!this.isConnected || !this._mobilePanelRailEnabled) return;
+      this.#initialRailComplete = true;
+      if (this._mobilePanelRailIntent || this._mobilePanelRailChosen) return;
+      this.scrollToPanel(target.id, { layout: target.layout });
+    }, reduced ? 0 : 300);
+  }
+
+  _collectMobilePanelEntries(layout, entries = [], visited = new Set()) {
+    if (!layout || visited.has(layout) || !layout.$?.layoutTree) return entries;
+    visited.add(layout);
+    this._mobilePanelRailLayouts ||= new Set();
+    this._mobilePanelRailLayouts.add(layout);
+    if (layout !== this) {
+      this._mobilePanelRailTreeListeners ||= new Map();
+      if (!this._mobilePanelRailTreeListeners.has(layout)) {
+        let listener = () => this._scheduleMobilePanelRailSync();
+        this._mobilePanelRailTreeListeners.set(layout, listener);
+        layout.addEventListener('layout-change', listener);
+      }
+    }
+    let mobileProjection = LayoutTree.resolveMobileDrawerLayout(layout.$.layoutTree, {
+      fallbackBehavior: layout._getRootBehavior(),
+      resolvePanelBehavior: (panel, branchBehavior) => {
+        let typeBehavior = layout.$.panelTypes[panel.panelType]?.behavior || {};
+        return LayoutTree.getNodeBehavior(
+          panel,
+          LayoutTree.normalizeLayoutBehavior(typeBehavior, branchBehavior),
+        );
+      },
+    });
+    let swipeControlById = new Map(mobileProjection.panels.map((panel) => [panel.id, panel.swipeControl]));
+    let layoutNodes = Array.from(layout.querySelectorAll('layout-node'))
+      .filter((candidate) => candidate.closest('panel-layout') === layout);
+    for (let candidate of layoutNodes) {
+      candidate.setAttribute('mobile-panel-rail-item', '');
+      candidate.removeAttribute('mobile-panel-container');
+      candidate.removeAttribute('mobile-panel-rail-excluded');
+      candidate.style.removeProperty('--sn-mobile-panel-rail-index');
+    }
+    for (let panel of LayoutTree.collectPanels(layout.$.layoutTree)) {
+      let node = layoutNodes.find((candidate) => candidate.$?.nodeId === panel.id);
+      if (!node) continue;
+      let config = layout.$.panelTypes[panel.panelType] || {};
+      let nestedLayout = config.mobilePanelContainer
+        ? node.querySelector('panel-layout[mobile-panel-rail-child]')
+        : null;
+      if (nestedLayout) {
+        node.setAttribute('mobile-panel-container', '');
+        nestedLayout.setAttribute('mobile-panel-rail-child', '');
+        this._collectMobilePanelEntries(nestedLayout, entries, visited);
+        continue;
+      }
+      if (swipeControlById.get(panel.id) === 'none') {
+        node.removeAttribute('mobile-panel-rail-item');
+        node.setAttribute('mobile-panel-rail-excluded', '');
+        node.style.removeProperty('--sn-mobile-panel-rail-index');
+        continue;
+      }
+      this._mobilePanelRailOwnerKeys ||= new WeakMap();
+      let ownerKey = this._mobilePanelRailOwnerKeys.get(layout);
+      if (!ownerKey) {
+        this._mobilePanelRailOwnerCounter = (this._mobilePanelRailOwnerCounter || 0) + 1;
+        ownerKey = `layout-${this._mobilePanelRailOwnerCounter}`;
+        this._mobilePanelRailOwnerKeys.set(layout, ownerKey);
+      }
+      let key = `${ownerKey}:${panel.id}`;
+      entries.push({
+        key,
+        id: panel.id,
+        panelType: panel.panelType,
+        layout,
+        node,
+        title: config.title || panel.panelType,
+      });
+    }
+    return entries;
+  }
+
+  _syncMobilePanelRailSize() {
+    if (!this._mobilePanelRailEnabled) return;
+    let size = this.clientWidth;
+    if (size <= 0 || size === this._mobilePanelRailSize) return;
+    this._mobilePanelRailSize = size;
+    this.style.setProperty('--sn-mobile-panel-rail-slide-size', `${size}px`);
+    let key = this.ref.mobilePanelRail?.querySelector('[aria-current="page"]')?.dataset.mobilePanelId;
+    let entry = this._mobilePanelEntries?.find((item) => item.key === key);
+    if (!entry) return;
+    let schedule = globalThis.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
+    schedule(() => {
+      if (!entry.node.isConnected || !this._mobilePanelRailEnabled
+        || this._mobilePanelRailActiveKey !== entry.key) return;
+      let railRect = this.getBoundingClientRect();
+      let panelRect = entry.node.getBoundingClientRect();
+      this.scrollTo({
+        left: this.scrollLeft + panelRect.left - railRect.left,
+        behavior: 'instant',
+      });
+    });
+  }
+
+  _scheduleMobilePanelRailSelection() {
+    if (!this._mobilePanelRailEnabled) return;
+    clearTimeout(this._mobilePanelRailTimer);
+    this._mobilePanelRailTimer = setTimeout(this._settleMobilePanelRailSelection, 140);
+  }
+
+  _settleMobilePanelRailSelection = () => {
+    if (!this._mobilePanelRailEnabled || !this._mobilePanelEntries?.length) {
+      // The row is gone, so a thumb that was on it can no longer decide
+      // anything; a pending intent must not credit a later library scroll.
+      this._mobilePanelRailIntent = false;
+      return;
+    }
+    let rail = this.getBoundingClientRect();
+    let center = rail.left + rail.width / 2;
+    let nearest = this._mobilePanelEntries
+      .map((entry) => ({
+        entry,
+        rect: entry.node.getBoundingClientRect(),
+      }))
+      .filter(({ rect }) => rect.width > 0 && rect.right > rail.left && rect.left < rail.right)
+      .sort((a, b) => Math.abs(a.rect.left + a.rect.width / 2 - center)
+        - Math.abs(b.rect.left + b.rect.width / 2 - center))[0]?.entry;
+    if (!nearest) return;
+    // Landing somewhere else after a thumb is a decision; landing somewhere
+    // else because the library re-anchored the row is not.
+    if (this._mobilePanelRailIntent) this._mobilePanelRailChosen = true;
+    this._mobilePanelRailIntent = false;
+    this._setMobilePanelRailActive(nearest.key);
   }
   registerPanelType(name, config) {
     ensureMaterialSymbols([config.icon || 'dashboard']);
@@ -403,12 +762,14 @@ export class Layout extends Symbiote {
 
     this._resizeFallback = () => {
       this._cancelDrawerGestureOnGeometryChange();
+      this._syncMobilePanelRailSize();
       this._scheduleResponsiveLayout();
       scheduleLayoutPeerGroupRefresh(this._layoutPeerGroup);
     };
     if (typeof ResizeObserver !== 'undefined') {
       this._resizeObserver = new ResizeObserver(() => {
         this._cancelDrawerGestureOnGeometryChange();
+        this._syncMobilePanelRailSize();
         this._scheduleResponsiveLayout();
         scheduleLayoutPeerGroupRefresh(this._layoutPeerGroup);
       });
@@ -488,6 +849,21 @@ export class Layout extends Symbiote {
   }
 
   disconnectedCallback() {
+    clearTimeout(this.#initialRailTimer);
+    this.#initialRailTimer = null;
+    this.removeEventListener('scroll', this.$.onMobilePanelRailScroll);
+    this.removeEventListener('scrollend', this._settleMobilePanelRailSelection);
+    this.removeEventListener('layout-change', this._scheduleMobilePanelRailSync);
+    this.removeEventListener('layout-ui-panel-open', this._scheduleMobilePanelRailSync);
+    this.removeEventListener('layout-ui-panel-close', this._scheduleMobilePanelRailSync);
+    clearTimeout(this._mobilePanelRailTimer);
+    this._mobilePanelRailPanelObserver?.disconnect();
+    this._mobilePanelRailPanelObserver = null;
+    if (this._mobilePanelRailSyncFrame) {
+      let cancel = globalThis.cancelAnimationFrame || clearTimeout;
+      cancel(this._mobilePanelRailSyncFrame);
+      this._mobilePanelRailSyncFrame = 0;
+    }
     this._endCompositionFullscreen();
     NATIVE_RAIL_LAYOUTS.delete(this);
     this._unregisterPeerGroup();
@@ -524,6 +900,12 @@ export class Layout extends Symbiote {
       this._endCompositionFullscreen();
       this._renderRoot();
       this._scheduleResponsiveLayout();
+      this._scheduleMobilePanelRailSync();
+      this.dispatchEvent(new CustomEvent('layout-change', {
+        bubbles: true,
+        composed: true,
+        detail: { layout: this, layoutTree: this.$.layoutTree },
+      }));
 
       if (this.$.fullscreenPanelId) {
 
@@ -2142,6 +2524,16 @@ export class Layout extends Symbiote {
   _onPanelCollapseToggle(e) {
     if (this.$.panelChrome === false) return;
     let { panelId, collapsed } = e.detail;
+    let rail = this.closest('panel-layout[mobile-panel-rail-enabled]');
+    let entries = rail?._mobilePanelEntries || [];
+    let index = entries.findIndex((entry) => entry.layout === this && entry.id === panelId);
+    if (index >= 0) {
+      e.stopPropagation();
+      e.preventDefault?.();
+      let neighbor = entries[index > 0 ? index - 1 : index + 1];
+      if (neighbor) rail.scrollToPanel(neighbor.id, { layout: neighbor.layout });
+      return;
+    }
     if (this._ignoreNextRailCollapseToggle === panelId) {
       this._ignoreNextRailCollapseToggle = '';
       e.preventDefault?.();

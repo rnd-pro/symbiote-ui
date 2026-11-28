@@ -11,7 +11,7 @@ import {
 } from '../chat/agent-show.js';
 import { SHOW_RUNTIME_CONTRACT } from '../manifest/show-runtime-catalog.js';
 import { DEFAULT_PROVIDER_THEME } from '../themes/default-provider.js';
-import { findPanelByType } from '../layout/LayoutTree.js';
+import { createPanel, createSplit, findPanelByType } from '../layout/LayoutTree.js';
 import { CHAT_SHOW_PLAYER_CONTRACT } from '../chat/show-player-contract.js';
 import { getComponent } from '../manifest/component-registry.js';
 import { createTranslator } from '../locale/index.js';
@@ -574,6 +574,92 @@ test('agent-dock-shell preserves the native vertical Show split on mobile', asyn
   let preservedPanel = findPanelByType(layout.$.layoutTree, 'agent-show-panel', { uiInvoked: true });
   assert.ok(preservedPanel && !preservedPanel.collapsed, 'closing chat keeps the native Show panel open');
   assert.equal(shell.querySelector('[data-agent-show-panel-host] > chat-show-player'), player, 'closing chat preserves the live player');
+  shell.remove();
+});
+
+test('mobile panel rail discovers nested panels in order and keeps the Show player static', async () => {
+  installDom();
+  await import('../chat/show-chat.js');
+
+  let shell = document.createElement('agent-dock-shell');
+  shell.innerHTML = '<panel-layout slot="main" mobile-panel-rail-child></panel-layout>';
+  document.body.append(shell);
+  await settle();
+  let nested = shell.querySelector('panel-layout[mobile-panel-rail-child]');
+  nested.registerPanelType('mobile-extra', { title: 'Extra' });
+  nested.registerPanelType('mobile-hidden', { title: 'Hidden', behavior: { swipeControl: 'none' } });
+  nested.setLayout(createSplit(
+    'vertical',
+    createPanel('mobile-hidden', {}, { swipeControl: 'none' }),
+    createPanel('mobile-extra'),
+  ));
+  await settle();
+  let chat = shell.getChat();
+
+  let target = document.createElement('div');
+  document.body.append(target);
+  let outer = shell.ref.layout;
+  outer.setMobilePanelRail(true, { target, label: 'Workspace panels' });
+  await settle();
+
+  let labels = () => Array.from(target.querySelectorAll('.mobile-panel-rail button'), (button) => button.textContent);
+  assert.deepEqual(labels(), ['Extra', 'Agent'], 'the rail traverses nested layouts in depth-first panel order');
+  let hiddenPanel = findPanelByType(nested.$.layoutTree, 'mobile-hidden');
+  let hiddenNode = Array.from(nested.querySelectorAll('layout-node'))
+    .find((node) => node.$?.nodeId === hiddenPanel.id);
+  assert.equal(hiddenNode.hasAttribute('mobile-panel-rail-excluded'), true,
+    'panels opted out of mobile swiping stay out of the rail and its slide hit areas');
+  assert.equal(hiddenNode.hasAttribute('mobile-panel-rail-item'), false);
+  assert.equal(outer.ref.mobilePanelRail.getAttribute('aria-label'), 'Workspace panels');
+  outer.scrollTo = () => {};
+  target.querySelector('[data-mobile-panel-id]:last-child').click();
+  nested.registerPanelType('mobile-before', { title: 'Before' });
+  nested.setLayout(createSplit('horizontal', createPanel('mobile-before'), nested.$.layoutTree));
+  await settle();
+  assert.deepEqual(labels(), ['Before', 'Extra', 'Agent'], 'new nested panels retain depth-first order');
+  assert.equal(
+    target.querySelector('[aria-current="page"]')?.textContent,
+    'Agent',
+    'the selected panel stays selected when its index shifts',
+  );
+
+  outer.setMobilePanelRail(false);
+  await settle();
+  assert.equal(nested.hasAttribute('mobile-panel-rail-child'), true,
+    'disabling the rail preserves the declared nested layout boundary');
+  outer.setMobilePanelRail(true, { target, label: 'Workspace panels' });
+  await settle();
+  assert.deepEqual(labels(), ['Before', 'Extra', 'Agent'],
+    're-enabling the rail rediscovers nested panels in their current order');
+  assert.equal(hiddenNode.hasAttribute('mobile-panel-rail-excluded'), true,
+    'a preceding opt-out panel stays excluded after later panels are processed');
+
+  nested.closeUiPanel('mobile-extra');
+  await settle();
+  assert.deepEqual(labels(), ['Before', 'Extra', 'Agent'], 'closing keeps a registered panel in the navigation sequence');
+  assert.equal(target.querySelector('[aria-current="page"]')?.textContent, 'Agent');
+
+  shell.setMessages([{ role: 'agent', parts: [{ type: 'embed', key: 'static-show' }] }]);
+  shell.setShow('static-show', {
+    timeline: { turns: [{ persona: 'guide', text: 'Static player' }] },
+    controller: { index: 0, isPlaying: false, play() {}, toggle() {}, prev() {}, next() {}, stop() {}, preview() {} },
+  });
+  await settle();
+  let host = document.createElement('div');
+  document.body.append(host);
+  shell.setStaticShowHost(host);
+  let player = chat.getShowPlayer();
+  player.dispatchEvent(new CustomEvent('chat-show-layout-request', {
+    bubbles: true,
+    composed: true,
+    detail: { placement: 'panel' },
+  }));
+  await settle();
+  assert.equal(host.querySelector('chat-show-player'), player, 'mobile layout keeps the same player in its static host');
+  assert.equal(player.hasAttribute('panel-layout'), false, 'static mobile Show does not add another panel to the rail');
+  shell.setStaticShowHost(null);
+  await settle();
+  assert.equal(shell.querySelector('.agent-show-player-region > chat-show-player'), player, 'leaving mobile layout restores that player to the dock');
   shell.remove();
 });
 

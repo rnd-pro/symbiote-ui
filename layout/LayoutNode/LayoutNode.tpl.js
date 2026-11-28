@@ -3,6 +3,13 @@ import { html } from '@symbiotejs/symbiote';
 export let template = html`
   <div class="panel-view" ${{ '@hidden': '!isPanel' }}>
     <div class="panel-header" ${{ '@hidden': '!panelChrome' }}>
+      <div class="rail-heading">
+        <button class="header-btn rail-previous-btn" aria-label="Previous panel"
+          ${{ onclick: 'onRailPrevious' }}>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+        <span class="rail-panel-title" ${{ textContent: 'panelTitle', title: 'panelTitle' }}></span>
+      </div>
       <button class="header-btn type-btn" ${{ onclick: 'onTypeClick' }}>
         <span class="material-symbols-outlined panel-icon" aria-hidden="true" ${{ textContent: 'panelIcon' }}></span>
         <span class="panel-title" ${{ textContent: 'panelTitle' }}></span>
@@ -17,6 +24,10 @@ export let template = html`
         <span class="material-symbols-outlined" aria-hidden="true" ${{ textContent: 'panelMenuIcon' }}></span>
       </button>
       <div class="panel-actions">
+        <button class="header-btn rail-next-btn" aria-label="Next panel"
+          ${{ onclick: 'onRailNext' }}>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
         <button
           class="header-btn collapse-btn"
           ${{ onclick: 'onCollapseClick', '@hidden': '!canCollapse', title: 'collapseTitle', '@aria-label': 'collapseTitle' }}

@@ -52,7 +52,8 @@ test('generated provider CSS mirrors the hit and touch tokens', () => {
 
 test('header control hit area expands outside the visual box but stays gap-clamped', () => {
   const css = read('../layout/LayoutNode/LayoutNode.css.js');
-  const hitRule = css.slice(css.indexOf('.header-btn'), css.indexOf('.type-btn'));
+  // Anchor on the rule openings: a `.type-btn` selector inside a media query may precede the header rule.
+  const hitRule = css.slice(css.indexOf('.header-btn {'), css.indexOf('.type-btn {'));
   assert.match(hitRule, /::before/, 'the target is realised by a pseudo-element, not by padding');
   assert.match(hitRule, /--sn-layout-header-button-hit-size/,
     'the target size comes from the theme, not a literal');
