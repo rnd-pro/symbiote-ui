@@ -47271,6 +47271,12 @@
          "type": {
           "text": "string"
          }
+        },
+        {
+         "name": "register",
+         "type": {
+          "text": "string"
+         }
         }
        ]
       },
@@ -47531,6 +47537,10 @@
          {
           "name": "targetSelector",
           "type": "string"
+         },
+         {
+          "name": "register",
+          "type": "string"
          }
         ]
        },
@@ -47669,6 +47679,7 @@
           "properties": {
            "themeVariant": {
             "enum": [
+             "default",
              "modern",
              "classic"
             ]
@@ -47897,6 +47908,10 @@
           {
            "name": "state",
            "type": "object"
+          },
+          {
+           "name": "register",
+           "type": "string"
           }
          ]
         },
@@ -47997,6 +48012,7 @@
            "properties": {
             "themeVariant": {
              "enum": [
+              "default",
               "modern",
               "classic"
              ]
@@ -48255,6 +48271,12 @@
          "type": {
           "text": "string"
          }
+        },
+        {
+         "name": "register",
+         "type": {
+          "text": "string"
+         }
         }
        ]
       },
@@ -48459,6 +48481,10 @@
          {
           "name": "targetSelector",
           "type": "string"
+         },
+         {
+          "name": "register",
+          "type": "string"
          }
         ]
        },
@@ -48592,6 +48618,7 @@
           "properties": {
            "themeVariant": {
             "enum": [
+             "default",
              "modern",
              "classic"
             ]
@@ -48743,6 +48770,10 @@
           {
            "name": "state",
            "type": "object"
+          },
+          {
+           "name": "register",
+           "type": "string"
           }
          ]
         },
@@ -48824,6 +48855,7 @@
            "properties": {
             "themeVariant": {
              "enum": [
+              "default",
               "modern",
               "classic"
              ]

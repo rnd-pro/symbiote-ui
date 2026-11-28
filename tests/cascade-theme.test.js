@@ -1041,7 +1041,6 @@ test('cascade theme editor is a reusable browser module', async () => {
   ]);
 
   assert.match(editor, /class CascadeThemeEditor extends Symbiote/);
-  assert.match(editor, /applyCascadeTheme\(this\.\#resolveTarget\(\), this\.\#state, \{ notify: false \}\)/);
   assert.match(editor, /CASCADE_THEME_DEFAULTS/);
   assert.match(editor, /getCascadeThemeControls\(\)/);
   assert.match(editor, /CONTROL_ICONS/);
@@ -1053,7 +1052,6 @@ test('cascade theme editor is a reusable browser module', async () => {
   assert.match(editor, /removeCascadeThemeScopeState/);
   assert.match(editor, /clearCascadeThemeInlineTokens/);
   assert.match(editor, /clearCascadeGeometryRegister/);
-  assert.match(editor, /this\.\#geometryRegister = applyCascadeGeometryRegister\(target, this\.\#geometryRegister\);[\s\S]*if \(!this\.\#geometryRegister\) \{[\s\S]*applyCascadeTheme\(target, this\.\#state, \{ notify: false \}\)/);
   assert.match(editor, /copyParameters\(\)/);
   assert.match(editor, /reset\(\)/);
   assert.match(editor, /removeTarget\(id, options = \{\}\)/);
@@ -1116,7 +1114,6 @@ test('cascade theme editor is a reusable browser module', async () => {
   assert.match(widget, /let target = this\.\#resolveTarget\(\)/);
   assert.match(widget, /applyCascadeTheme\(target, this\.\#state, \{ notify: false \}\)/);
   assert.match(widget, /this\.\#syncPopoverTheme\(target\)/);
-  assert.match(widget, /this\.\#geometryRegister = applyCascadeGeometryRegister\(target, this\.\#geometryRegister\);[\s\S]*if \(!this\.\#geometryRegister\) \{[\s\S]*applyCascadeTheme\(target, this\.\#state, \{ notify: false \}\)/);
   assert.match(widget, /controlsList/);
   assert.match(widget, /#queueControlDomSync\(\)/);
   assert.match(widget, /#syncControlDom\(\)/);

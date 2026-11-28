@@ -1,10 +1,13 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { observeCascadeThemeControl } from '../cascade-theme-control-sync.js';
+import { cascadeThemeControlValue, cascadeThemeStateValueFromControl } from '../cascade-theme-controls.js';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import {
   applyCascadeGeometryRegister,
   applyCascadeTheme,
   applyCascadeThemeBundle,
   CASCADE_THEME_DEFAULTS,
+  clearCascadeGeometryRegister,
   getCascadeThemeControls,
   isCascadeThemeBundle,
   normalizeCascadeGeometryRegister,
@@ -77,9 +80,12 @@ export class CascadeThemeWidget extends Symbiote {
   #ready = false;
   #switching = false;
   #controlSyncFrame = 0;
+  #stopThemeSync = null;
   #controlInputHandler = (event) => this.#handleControlInput(event);
 
   init$ = {
+    hasDefaultVariant: false,
+    variantDefaultActive: 'false',
     isOpen: false,
     ariaExpanded: 'false',
     triggerTitle: 'Theme quick controls',
@@ -118,7 +124,11 @@ export class CascadeThemeWidget extends Symbiote {
     onVariantPick: (event) => {
       let themeVariant = event.currentTarget?.dataset?.themeVariant;
       if (!themeVariant) return;
-      this.#state = resolveCascadeThemeVariantState(themeVariant);
+      this.#geometryRegister = '';
+      persistCascadeThemeScopeRegister({ storageKey: this.storageKey }, '');
+      this.#state = themeVariant === 'default'
+        ? normalizeCascadeThemeOptions({ ...this.defaultState, themeVariant })
+        : resolveCascadeThemeVariantState(themeVariant);
       this.#apply('variant');
     },
     onTabShapePick: (event) => {
@@ -145,6 +155,9 @@ export class CascadeThemeWidget extends Symbiote {
     onReset: () => {
       this.reset();
     },
+    onClose: () => {
+      this.#setOpen(false);
+    },
     onOpenFull: () => {
       this.#setOpen(false);
       this.dispatchEvent(new CustomEvent('cascade-theme-open-full', {
@@ -155,14 +168,36 @@ export class CascadeThemeWidget extends Symbiote {
     },
   };
 
-    onClose: () => {
-      this.#setOpen(false);
-    },
   initCallback() {
     ensureMaterialSymbols(ICONS);
   }
 
+  connectedCallback() {
+    super.connectedCallback?.();
+    this.#stopThemeSync?.();
+    this.#stopThemeSync = observeCascadeThemeControl(this, (change) => {
+      if (!this.#ready) return;
+      if (change.state) {
+        this.#state = change.state;
+        this.#syncControls();
+        this.#syncPopoverTheme();
+      }
+      if (Object.hasOwn(change, 'register')) {
+        this.#geometryRegister = change.register;
+        this.#syncRegisterButtons();
+      }
+    });
+    if (this.#ready) {
+      this.#bindControlEvents();
+      this.#loadStoredState();
+      this.#syncControls();
+      this.#syncRegisterButtons();
+    }
+  }
+
   disconnectedCallback() {
+    this.#stopThemeSync?.();
+    this.#stopThemeSync = null;
     this.#setOpen(false);
     this.ref.controls?.removeEventListener?.('input', this.#controlInputHandler);
     if (this.#controlSyncFrame && typeof cancelAnimationFrame === 'function') {
@@ -571,10 +606,13 @@ export class CascadeThemeWidget extends Symbiote {
 
   #apply(source) {
     let target = this.#resolveTarget();
+    clearCascadeGeometryRegister(target);
     let theme = applyCascadeTheme(target, this.#state, { notify: false });
+    if (this.#geometryRegister) applyCascadeGeometryRegister(target, this.#geometryRegister);
     this.#state = theme.state;
     this.#persistState();
     this.#syncControls();
+    this.#syncRegisterButtons();
     this.#syncPopoverTheme(target);
     this.dispatchEvent(new CustomEvent('cascade-theme-change', {
       bubbles: true,
@@ -582,6 +620,7 @@ export class CascadeThemeWidget extends Symbiote {
       detail: {
         source,
         state: this.state,
+        register: this.#geometryRegister || 'default',
         theme,
         storageKey: this.storageKey,
         targetSelector: this.targetSelector,
@@ -594,6 +633,8 @@ export class CascadeThemeWidget extends Symbiote {
   // controlsList. Reactive bindings survive the popover portal move, so this keeps
   // the inline host DOM and the document-mounted popover in sync from one place.
   #syncControls() {
+    this.$.hasDefaultVariant = this.hasAttribute('default-state');
+    this.$.variantDefaultActive = String(this.#state.themeVariant === 'default');
     this.$.modeDarkActive = String(this.#state.mode === 'dark');
     this.$.modeLightActive = String(this.#state.mode === 'light');
     this.$.variantModernActive = String(this.#state.themeVariant === 'modern');
@@ -624,7 +665,14 @@ export class CascadeThemeWidget extends Symbiote {
     if (!input || !this.ref.controls?.contains?.(input)) return;
     let name = input.dataset.themeControl;
     if (!name) return;
-    this.#state = normalizeCascadeThemeOptions({ ...this.#state, [name]: Number(input.value) });
+    if (['density', 'radius'].includes(name) && this.#geometryRegister) {
+      this.#geometryRegister = '';
+      persistCascadeThemeScopeRegister({ storageKey: this.storageKey }, '');
+    }
+    this.#state = normalizeCascadeThemeOptions({
+      ...this.#state,
+      [name]: cascadeThemeStateValueFromControl(name, Number(input.value), this.#state),
+    });
     this.#apply('input');
   }
 
@@ -642,7 +690,7 @@ export class CascadeThemeWidget extends Symbiote {
     let root = this.ref.popover || this;
     if (!root?.querySelector) return;
     for (let control of this.#controls) {
-      let value = this.#state[control.name] ?? control.default;
+      let value = cascadeThemeControlValue(control.name, this.#state, control.default);
       let text = String(value);
       let selector = `[data-theme-control="${control.name}"]`;
       let input = root.querySelector(`input${selector}`);
@@ -673,15 +721,8 @@ export class CascadeThemeWidget extends Symbiote {
   // the step ladder and every density-scaled semantic token shift together — the
   // same knobs the density slider drives. Empty register reverts to root.
   #applyGeometryRegister(source) {
-    let target = this.#resolveTarget();
-    if (!target?.style) return;
-    this.#geometryRegister = applyCascadeGeometryRegister(target, this.#geometryRegister);
-    if (!this.#geometryRegister) {
-      let theme = applyCascadeTheme(target, this.#state, { notify: false });
-      this.#state = theme.state;
-      this.#syncControls();
-      this.#syncPopoverTheme(target);
-    }
+    this.#geometryRegister = normalizeCascadeGeometryRegister(this.#geometryRegister);
+    this.#apply(source);
     persistCascadeThemeScopeRegister({ storageKey: this.storageKey }, this.#geometryRegister);
     this.dispatchEvent(new CustomEvent('cascade-geometry-register-change', {
       bubbles: true,

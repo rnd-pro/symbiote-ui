@@ -1240,15 +1240,10 @@ export function createCascadeTheme(options = {}) {
   let tabRadiusScale = state.tabRadius / CASCADE_THEME_TAB_RADIUS_BASE;
   let cellRadiusScale = state.cellRadius / CASCADE_THEME_CELL_RADIUS_BASE;
   let composerRadiusScale = state.composerRadius / 100;
-  // frameRadius is a 0-200 dial referenced to 100 = the provider baseline (panels round
-  // 12px * radius-scale). At the default (100) the emitted frame
-  // tokens equal the provider's, so existing layouts are unchanged; 0 flattens, 200 doubles.
   let frameFactor = state.frameRadius / 100;
   let frameGapPx = state.frameGap;
-  let frameRadiusCss = `calc(12px * var(--sn-theme-radius-scale, 1) * ${frameFactor.toFixed(3)})`;
-  // padding only grows once panels round BEYOND the provider baseline, so default panels
-  // keep their original (zero) content inset.
-  let frameInsetCss = `calc(max(0px, ${frameRadiusCss} - 12px) * 0.7)`;
+  let frameRadiusCss = `calc(var(--sn-step-6) * ${frameFactor.toFixed(3)})`;
+  let frameInsetCss = `calc(max(0px, ${frameRadiusCss} - var(--sn-step-6)) * 0.7)`;
   let tabIsEar = state.tabShape === 'ear' || state.tabShape === 'classic-ear';
   let tabIsClassicEar = state.tabShape === 'classic-ear';
   let tabRadiusCss = `calc(8px * var(--sn-theme-density, 1) * ${tabRadiusScale.toFixed(3)})`;

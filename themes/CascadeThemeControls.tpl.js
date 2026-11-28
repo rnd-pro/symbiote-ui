@@ -17,9 +17,10 @@ export function cascadeThemeModeControls({ className, darkPressed, lightPressed 
   `;
 }
 
-export function cascadeThemeVariantControls({ className, modernPressed, classicPressed }) {
+export function cascadeThemeVariantControls({ className, modernPressed, classicPressed, defaultPressed }) {
   return html`
     <div class="${className}" aria-label="Theme variant">
+      <button type="button" data-theme-variant="default" ${{ onclick: 'onVariantPick', '@aria-pressed': defaultPressed, '@hidden': '!hasDefaultVariant' }}>Default</button>
       <button type="button" data-theme-variant="modern" ${{ onclick: 'onVariantPick', '@aria-pressed': modernPressed }}>Modern</button>
       <button type="button" data-theme-variant="classic" ${{ onclick: 'onVariantPick', '@aria-pressed': classicPressed }}>Classic</button>
     </div>

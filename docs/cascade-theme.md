@@ -330,3 +330,25 @@ clipboard fallback, localization, and creation/removal of the dialog element.
 cascade in `element.ownerDocument`. Adoption is idempotent per document, so
 theme tokens resolve in iframes and other same-origin document realms without a
 separate global-style preload.
+
+### Paired control state
+
+A widget and editor using the same resolved target and storage key synchronize
+state and geometry register through Cascade events. Peer updates render controls
+without reapplying the theme, persisting again, or emitting an echo. Disconnected
+controls remove their listeners and reload persisted state when reconnected.
+
+Active geometry registers are reapplied after unrelated theme edits. Editing
+Density or Radius selects Default and applies the explicit value. Frame radius
+is independent of the general radius, including when general radius is zero.
+The theme-change event includes the current register (`default` when none).
+
+### Host default selection
+
+Controls with a declared `default-state` expose a Default choice alongside
+Classic and Modern. It applies that state with `themeVariant: 'default'`; the
+host may attach its own skin to this family. The library contains no host brand
+values. Classic remains the library default, Modern uses its native preset, and
+choosing any family clears an active geometry-register preview. Mode/input edits
+retain the selected family. The family is normalized and persisted with the
+other parameters, including share/import payloads.

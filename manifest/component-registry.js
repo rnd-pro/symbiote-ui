@@ -618,7 +618,7 @@ const WEBMCP_TOOLS = {
         type: 'object',
         additionalProperties: false,
         properties: {
-          themeVariant: { enum: ['modern', 'classic'] },
+          themeVariant: { enum: ['default', 'modern', 'classic'] },
           tabShape: { enum: ['frame', 'ear', 'classic-ear'] },
           mode: { enum: ['dark', 'light'] },
           brightness: { type: 'number', minimum: 0, maximum: 100 },
@@ -663,7 +663,7 @@ const WEBMCP_TOOLS = {
         type: 'object',
         additionalProperties: false,
         properties: {
-          themeVariant: { enum: ['modern', 'classic'] },
+          themeVariant: { enum: ['default', 'modern', 'classic'] },
           tabShape: { enum: ['frame', 'ear', 'classic-ear'] },
           mode: { enum: ['dark', 'light'] },
           brightness: { type: 'number', minimum: 0, maximum: 100 },
@@ -3342,7 +3342,7 @@ export let COMPONENTS = [
         { name: 'shareTheme', type: 'function', description: 'Emits a product-neutral cascade-theme-share-request intent. The host owns URL, history, clipboard, and localization policy.' },
       ],
       events: [
-        { name: 'cascade-theme-change', description: 'Emits after quick theme parameters are applied.', detail: [{ name: 'state', type: 'object' }, { name: 'targetSelector', type: 'string' }] },
+        { name: 'cascade-theme-change', description: 'Emits after quick theme parameters are applied.', detail: [{ name: 'state', type: 'object' }, { name: 'targetSelector', type: 'string' }, { name: 'register', type: 'string' }] },
         { name: 'cascade-theme-target-change', description: 'Emits after the active cascade theme target changes.', detail: [{ name: 'targetSelector', type: 'string' }, { name: 'storageKey', type: 'string' }] },
         { name: 'cascade-geometry-register-change', description: 'Emits after the active geometry register changes.', detail: [{ name: 'source', type: 'string' }, { name: 'register', type: 'string' }, { name: 'targetSelector', type: 'string' }] },
         { name: 'cascade-theme-copy', description: 'Emits after the copy action succeeds.', detail: [{ name: 'text', type: 'string' }] },
@@ -3410,7 +3410,7 @@ export let COMPONENTS = [
         { name: 'shareTheme', type: 'function', description: 'Emits a product-neutral cascade-theme-share-request intent. The host owns URL, history, clipboard, and localization policy.' },
       ],
       events: [
-        { name: 'cascade-theme-change', description: 'Emits after theme parameters are applied.', detail: [{ name: 'state', type: 'object' }, { name: 'targetSelector', type: 'string' }] },
+        { name: 'cascade-theme-change', description: 'Emits after theme parameters are applied.', detail: [{ name: 'state', type: 'object' }, { name: 'targetSelector', type: 'string' }, { name: 'register', type: 'string' }] },
         { name: 'cascade-theme-target-change', description: 'Emits after the active cascade theme target changes or the eyedropper adds a picked target.', detail: [{ name: 'targetSelector', type: 'string' }, { name: 'storageKey', type: 'string' }, { name: 'picked', type: 'boolean' }] },
         { name: 'cascade-theme-apply-all', description: 'Emits after the active theme is applied to every configured target.', detail: [{ name: 'state', type: 'object' }, { name: 'targets', type: 'array' }] },
         { name: 'cascade-theme-locale-change', description: 'Emits after the optional locale controls change language.', detail: [{ name: 'locale', type: 'string' }, { name: 'source', type: 'string' }] },

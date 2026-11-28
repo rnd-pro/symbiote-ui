@@ -55,7 +55,7 @@ export default html`
 
     ${cascadeThemeModeControls({ className: 'cte-mode', darkPressed: 'modeDark', lightPressed: 'modeLight' })}
 
-    ${cascadeThemeVariantControls({ className: 'cte-mode cte-variant', modernPressed: 'variantModern', classicPressed: 'variantClassic' })}
+    ${cascadeThemeVariantControls({ defaultPressed: 'variantDefault', className: 'cte-mode cte-variant', modernPressed: 'variantModern', classicPressed: 'variantClassic' })}
 
     ${cascadeThemeTabShapeControls({
       className: 'cte-mode cte-tab-shape',

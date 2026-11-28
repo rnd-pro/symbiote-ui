@@ -1,4 +1,4 @@
-export const CASCADE_THEME_VARIANTS = Object.freeze(['modern', 'classic']);
+export const CASCADE_THEME_VARIANTS = Object.freeze(['default', 'modern', 'classic']);
 export const CASCADE_THEME_TAB_SHAPES = Object.freeze(['frame', 'ear', 'classic-ear']);
 
 export const CASCADE_THEME_CONTROL_LIST = Object.freeze([
@@ -7,9 +7,9 @@ export const CASCADE_THEME_CONTROL_LIST = Object.freeze([
     type: 'enum',
     values: CASCADE_THEME_VARIANTS,
     default: 'classic',
-    labels: { modern: 'Modern', classic: 'Classic' },
+    labels: { default: 'Default', modern: 'Modern', classic: 'Classic' },
     icon: 'palette',
-    description: 'Top-level visual theme family. Classic is the library default; Modern keeps the framed cascade direction.',
+    description: 'Top-level visual theme family. Default uses the host default-state when declared. Classic is the library default; Modern keeps the framed cascade direction.',
   },
   {
     name: 'tabShape',
@@ -35,7 +35,7 @@ export const CASCADE_THEME_CONTROL_LIST = Object.freeze([
     max: 100,
     default: 0,
     icon: 'brightness_6',
-    description: 'Global neutral brightness control. Dark mode moves surfaces upward; light mode moves them downward.',
+    description: 'Global neutral brightness control: a higher slider value is brighter in both modes. Light mode stores the value inverted (it moves surfaces downward from white), which the slider hides.',
   },
   {
     name: 'contrast',
@@ -236,6 +236,7 @@ export const CASCADE_THEME_DEFAULTS = Object.freeze(Object.fromEntries(
  * via their specific storage state (e.g. default-state attribute).
  */
 export const CASCADE_THEME_VARIANT_PRESETS = Object.freeze({
+  default: Object.freeze({ ...CASCADE_THEME_DEFAULTS, themeVariant: 'default' }),
   modern: Object.freeze({
     ...CASCADE_THEME_DEFAULTS,
     themeVariant: 'modern',
@@ -247,3 +248,30 @@ export const CASCADE_THEME_VARIANT_PRESETS = Object.freeze({
     tabShape: 'classic-ear',
   }),
 });
+
+
+/**
+ * The slider value a control shows for a theme state. Brightness is stored as
+ * the distance surfaces move from the mode's extreme (light mode moves them
+ * down from white), so light mode shows the inverse: a higher slider value is
+ * always a brighter page.
+ * @param {string} name
+ * @param {{ mode?: string } & Record<string, any>} state
+ * @param {number} [fallback]
+ * @returns {number}
+ */
+export function cascadeThemeControlValue(name, state, fallback) {
+  let value = state?.[name] ?? fallback;
+  return name === 'brightness' && state?.mode === 'light' && Number.isFinite(value) ? 100 - value : value;
+}
+
+/**
+ * The inverse of {@link cascadeThemeControlValue}: the state value for a slider value.
+ * @param {string} name
+ * @param {number} controlValue
+ * @param {{ mode?: string }} state
+ * @returns {number}
+ */
+export function cascadeThemeStateValueFromControl(name, controlValue, state) {
+  return name === 'brightness' && state?.mode === 'light' ? 100 - controlValue : controlValue;
+}

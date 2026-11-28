@@ -1,3 +1,4 @@
+import { CASCADE_THEME_DEFAULTS } from '../themes/cascade-theme.js';
 import { acquireCurrentTestFileLock } from './test-lock.js';
 await acquireCurrentTestFileLock(import.meta.url);
 
@@ -347,4 +348,87 @@ test('provider metadata exposes the share boundary and hydrate-only import dialo
   assert.equal(dialogDeclaration.contract.ssr.jsdaRenderable, false);
   assert.deepEqual(dialogDeclaration.members.map(({ name }) => name), ['decoded', ...expectedMethods]);
   assert.deepEqual(dialogDeclaration.contract.themeAliases, []);
+});
+
+
+test('paired theme controls share scope state without reapplying or crossing scopes', async () => {
+  let widget = document.createElement('cascade-theme-widget');
+  let editor = document.createElement('cascade-theme-editor');
+  let isolated = document.createElement('cascade-theme-editor');
+  let target = document.createElement('section');
+  target.id = 'isolated-theme-scope';
+  isolated.setAttribute('storage-key', 'test:isolated-theme-scope');
+  isolated.setAttribute('target-selector', '#isolated-theme-scope');
+  editor.setAttribute('target-selector', 'html');
+  document.body.append(widget, editor, target, isolated);
+  await nextRenderTick();
+  let isolatedBefore = isolated.state;
+  let changes = 0;
+  let onChange = () => { changes += 1; };
+  document.addEventListener('cascade-theme-change', onChange);
+  try {
+    widget.setState({ ...widget.state, brightness: 67, mode: 'light', hue: 32 });
+    await nextRenderTick();
+    assert.deepEqual(editor.state, widget.state);
+    assert.deepEqual(isolated.state, isolatedBefore);
+    editor.setState({ ...editor.state, contrast: 37 });
+    await nextRenderTick();
+    assert.deepEqual(widget.state, editor.state);
+    assert.equal(widget.state.brightness, 67);
+    assert.equal(changes, 2, 'observers update controls without an apply/emit loop');
+    editor.geometryRegister = 'tool';
+    await nextRenderTick();
+    let shared;
+    widget.addEventListener('cascade-theme-share-request', (event) => { shared = event.detail; });
+    widget.shareTheme();
+    assert.equal(shared.register, 'tool');
+    editor.setState({ ...editor.state, contrast: 42 });
+    assert.equal(document.documentElement.style.getPropertyValue('--sn-theme-density'), '0.75');
+    widget.setState({ ...widget.state, register: 'spacious' });
+    await nextRenderTick();
+    assert.equal(editor.geometryRegister, 'spacious');
+    assert.equal(isolated.geometryRegister, '');
+    let densityInput = editor.querySelector('[data-theme-control="density"]');
+    densityInput.value = '140';
+    densityInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextRenderTick();
+    assert.equal(editor.geometryRegister, '');
+    assert.equal(widget.state.density, 140);
+    assert.equal(document.documentElement.style.getPropertyValue('--sn-theme-density'), '1.40');
+    widget.shareTheme();
+    assert.equal(shared.register, '');
+    let beforeDisconnect = editor.state;
+    editor.remove();
+    await nextRenderTick();
+    widget.setState({ ...widget.state, brightness: 21 });
+    assert.deepEqual(editor.state, beforeDisconnect);
+    document.body.append(editor);
+    await nextRenderTick();
+    assert.equal(editor.state.brightness, 21);
+    let brightnessInput = editor.querySelector('[data-theme-control="brightness"]');
+    brightnessInput.value = '44';
+    brightnessInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextRenderTick();
+    // The widget is in light mode, where the slider is inverted (higher = brighter).
+    assert.equal(widget.state.brightness, 56, 'reconnected controls still accept edits');
+    let hostDefault = { ...widget.state, themeVariant: 'default', hue: 12, brightness: 18 };
+    widget.setAttribute('default-state', JSON.stringify(hostDefault));
+    editor.setAttribute('default-state', JSON.stringify(hostDefault));
+    editor.querySelector('[data-theme-variant="default"]').click();
+    await nextRenderTick();
+    assert.equal(widget.state.themeVariant, 'default');
+    assert.equal(widget.state.hue, 12);
+    editor.geometryRegister = 'spacious';
+    widget.querySelector('[data-theme-variant="classic"]').click();
+    await nextRenderTick();
+    assert.deepEqual(widget.state, CASCADE_THEME_DEFAULTS);
+    assert.equal(editor.geometryRegister, '');
+
+  } finally {
+    document.removeEventListener('cascade-theme-change', onChange);
+    widget.remove();
+    editor.remove();
+    isolated.remove();
+    target.remove();
+  }
 });

@@ -54,7 +54,7 @@ export default html`
       labelClassName: 'ctw-target-label',
     })}
     ${cascadeThemeModeControls({ className: 'ctw-mode', darkPressed: 'modeDarkActive', lightPressed: 'modeLightActive' })}
-    ${cascadeThemeVariantControls({ className: 'ctw-mode ctw-variant', modernPressed: 'variantModernActive', classicPressed: 'variantClassicActive' })}
+    ${cascadeThemeVariantControls({ defaultPressed: 'variantDefaultActive', className: 'ctw-mode ctw-variant', modernPressed: 'variantModernActive', classicPressed: 'variantClassicActive' })}
     ${cascadeThemeTabShapeControls({
       className: 'ctw-mode ctw-tab-shape',
       framePressed: 'tabShapeFrameActive',
