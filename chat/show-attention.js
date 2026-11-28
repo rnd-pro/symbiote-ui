@@ -2,6 +2,9 @@ import { createPresenterTextSelectionAnimation } from './presenter-text-selectio
 import { normalizePresenterSeed } from './presenter-kinematics.js';
 
 export const SHOW_TRANSIENT_ATTENTION_MODES = Object.freeze(['frame', 'native-selection', 'click']);
+
+// The shortest travel a fitted gesture keeps: below this the cursor would jump instead of moving.
+const MIN_FITTED_APPROACH_MS = 400;
 export const SHOW_ATTENTION_ADMISSION_VERSION = 'show-attention-admission-v2';
 export const SHOW_ATTENTION_MILESTONE_VERSION = 'show-attention-milestone-v2';
 export const SHOW_ATTENTION_TERMINAL_VERSION = 'show-attention-terminal-v2';
@@ -1028,6 +1031,10 @@ export class ShowAttentionController {
       }
       if (planReceipt?.presented && this.cursor?.planApproach) {
         let approach = this.cursor.planApproach(target, planReceipt);
+        // The approach is fitted into the authored slot like the action is: a travel that cannot keep its natural
+        // speed is time-compressed (never cut), down to a minimum that still reads as a movement.
+        let approachDurationMs = approach.durationMs;
+        let approachScale = 1;
         let actionRender = render;
         let actionDuration = receiptDuration(planReceipt);
         let holdDuration = 1000;
@@ -1043,7 +1050,7 @@ export class ShowAttentionController {
         let homePlan = this.cursor.planHomeReturn?.(target, returnOriginReceipt) || { durationMs: 0 };
         let returnDuration = Math.max(0, Number(homePlan.durationMs) || 0);
         let hasHomeReturn = returnDuration > 0;
-        let returnStartsAt = approach.durationMs + actionAndHoldDuration;
+        let returnStartsAt = approachDurationMs + actionAndHoldDuration;
         let totalDuration = returnStartsAt + returnDuration;
         let paceFactor = 1;
         let budgetMs = Number(request.budgetMs);
@@ -1052,7 +1059,22 @@ export class ShowAttentionController {
         // that slot, so the provider must be able to fit the hold into it.
         let fitBudgetMs = Number.isFinite(budgetMs) ? budgetMs : Number(request.holdBudgetMs);
         let pacedSelection = mode === 'frame' || mode === 'native-selection';
+        // Set when the travel cannot fit the slot even compressed beside the action: the window would overrun the
+        // engine deadline, so the gesture is refused at admission instead of running past it.
+        let travelOverrunMs = null;
         if (Number.isFinite(fitBudgetMs) && Number.isFinite(actionDuration) && actionDuration > 0) {
+          if (approach.durationMs + actionDuration > fitBudgetMs) {
+            let fittedApproachMs = Math.max(
+              Math.min(approach.durationMs, MIN_FITTED_APPROACH_MS),
+              fitBudgetMs - actionDuration,
+            );
+            if (fittedApproachMs + actionDuration > fitBudgetMs) {
+              travelOverrunMs = fittedApproachMs + actionDuration;
+            } else {
+              approachDurationMs = fittedApproachMs;
+              approachScale = approach.durationMs / fittedApproachMs;
+            }
+          }
           if (pacedSelection) {
             // The authored slot carries the approach, the action and the
             // post-action legibility hold. The hold keeps its full second
@@ -1061,9 +1083,9 @@ export class ShowAttentionController {
             // its natural speed instead of being compressed.
             holdDuration = Math.max(
               0,
-              Math.min(holdDuration, fitBudgetMs - approach.durationMs - actionDuration),
+              Math.min(holdDuration, fitBudgetMs - approachDurationMs - actionDuration),
             );
-            let roomForAction = fitBudgetMs - approach.durationMs - holdDuration;
+            let roomForAction = fitBudgetMs - approachDurationMs - holdDuration;
             if (roomForAction >= actionDuration) {
               pacedActionDuration = roomForAction;
               paceFactor = pacedActionDuration / actionDuration;
@@ -1074,11 +1096,11 @@ export class ShowAttentionController {
             // inside the authored slot (the engine deadline is measured on it).
             holdDuration = Math.max(
               0,
-              fitBudgetMs - approach.durationMs - actionDuration - returnDuration,
+              fitBudgetMs - approachDurationMs - actionDuration - returnDuration,
             );
           }
           actionAndHoldDuration = pacedActionDuration + holdDuration;
-          returnStartsAt = approach.durationMs + actionAndHoldDuration;
+          returnStartsAt = approachDurationMs + actionAndHoldDuration;
           totalDuration = returnStartsAt + returnDuration;
           gestureWindowMs = returnStartsAt;
         }
@@ -1108,13 +1130,13 @@ export class ShowAttentionController {
         let lastActionReceipt = planReceipt;
         render = (elapsedMs) => {
           if (elapsedMs < releaseStartsAt) returnStarted = false;
-          if (elapsedMs < approach.durationMs) {
+          if (elapsedMs < approachDurationMs) {
             actionCompleted = false;
-            approach.render(elapsedMs);
+            approach.render(Math.min(approach.durationMs, elapsedMs * approachScale));
             return { ...planReceipt, durationMs: totalDuration, progress: elapsedMs / totalDuration };
           }
           approach.render(approach.durationMs);
-          let actionElapsedMs = elapsedMs - approach.durationMs;
+          let actionElapsedMs = elapsedMs - approachDurationMs;
           let naturalActionElapsedMs = actionElapsedMs / paceFactor;
           if (naturalActionElapsedMs < actionDuration) {
             actionCompleted = false;
@@ -1174,7 +1196,7 @@ export class ShowAttentionController {
         let phasedRender = render;
         render = (elapsedMs) => {
           let result = phasedRender(elapsedMs);
-          let closed = elapsedMs >= approach.durationMs && elapsedMs < releaseStartsAt;
+          let closed = elapsedMs >= approachDurationMs && elapsedMs < releaseStartsAt;
           this.cursor?.holdGrip?.(closed);
           this.cursor?.setGrip?.(closed);
           return result;
@@ -1189,7 +1211,9 @@ export class ShowAttentionController {
           durationMs: totalDuration,
           // Admission compares the action slot to the authored budget; travel
           // and hold are infrastructure and must not make a cue inadmissible.
-          plannedDurationMs: pacedActionDuration,
+          // Admission compares the action slot to the budget; the travel is fitted into the slot, and it counts only
+          // when even the shortest fitted travel cannot sit beside the action.
+          plannedDurationMs: travelOverrunMs ?? pacedActionDuration,
           progress: 0,
         };
       }

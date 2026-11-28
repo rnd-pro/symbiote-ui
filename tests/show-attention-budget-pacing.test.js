@@ -443,3 +443,53 @@ test('native selection return uses final endpoint and retains cleanup after back
   assert.equal((await attention.whenSettled()).status, 'cancelled');
   attention.dispose();
 });
+
+test('a long travel is time-compressed to fit the slot beside the action, and settles inside the window', () => {
+  let scheduler = createFrameScheduler();
+  let target = animatedTarget(scheduler.view, 'frame');
+  // The travel alone is 1500ms; the slot is 1200ms and the action 400ms. The travel is fitted to 800ms, so the
+  // gesture is admitted and its settled terminal lands inside the authored slot.
+  let { cursor } = createPacingCursor({ approachMs: 1500, actionDurationMs: 400, returnMs: 0 });
+  let attention = new ShowAttentionController({ cursor, resolveTarget: () => target });
+  let admissions = [];
+  let milestones = [];
+  attention.present({
+    mode: 'frame',
+    targetId: 'frame',
+    budgetMs: 1200,
+    onAdmission: (a) => admissions.push(a),
+    onMilestone: (receipt) => milestones.push({ milestone: receipt.milestone, at: scheduler.now }),
+  });
+  assert.equal(admissions[0].status, 'admitted');
+  assert.equal(admissions[0].budget.plannedDurationMs, 400);
+  // The first frame is the gesture origin (elapsed 0 at step 1000).
+  scheduler.step(1000);
+  scheduler.step(2199);
+  assert.equal(milestones.some(({ milestone }) => milestone === 'settled'), false, 'not settled before the slot ends');
+  scheduler.step(2200);
+  assert.ok(
+    milestones.some(({ milestone }) => milestone === 'settled'),
+    'the settled terminal fires when the authored slot (1200ms) ends',
+  );
+  attention.dispose();
+});
+
+test('a travel that cannot sit beside the action even at its minimum is refused at admission', () => {
+  let scheduler = createFrameScheduler();
+  let target = animatedTarget(scheduler.view, 'frame');
+  // Shortest fitted travel 400ms + action 400ms = 800ms cannot fit a 700ms slot: refused, nothing presented.
+  let { cursor } = createPacingCursor({ approachMs: 2000, actionDurationMs: 400, returnMs: 0 });
+  let attention = new ShowAttentionController({ cursor, resolveTarget: () => target });
+  let admissions = [];
+  let handle = attention.present({
+    mode: 'frame',
+    targetId: 'frame',
+    budgetMs: 700,
+    onAdmission: (a) => admissions.push(a),
+  });
+  assert.equal(admissions[0].status, 'rejected');
+  assert.equal(admissions[0].reason.code, 'budget-exceeded');
+  assert.equal(admissions[0].budget.plannedDurationMs, 800);
+  assert.equal(handle.presented, false);
+  attention.dispose();
+});
