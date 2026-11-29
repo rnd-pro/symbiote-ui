@@ -87,3 +87,22 @@ test('v1 parser rejects a malformed comment and an unknown policy', () => {
   const badPolicy = parseShowMdV1(scene(['Слово <!-- @show a.b policy:sometimes -->дальше.']));
   assert.ok(badPolicy.errors.some((error) => /unknown policy "sometimes"/u.test(error.message)));
 });
+
+test('v1 parser returns key:value refinements as options and keeps as: and policy: apart', () => {
+  const result = parseShowMdV1(scene([
+    'Слово <!-- @do media/x/ims/gallery click frames:1,2,3 safe:five-frame policy:optional -->дальше'
+      + ' <!-- @mark a.b as:underline series:s1 -->ещё.',
+  ]));
+  assert.deepEqual(result.errors, []);
+  const [click, mark] = result.scene.anchors;
+  assert.equal(click.argument, 'click');
+  assert.equal(click.policy, 'optional');
+  assert.deepEqual(click.options, { frames: '1,2,3', safe: 'five-frame' });
+  assert.equal(mark.argument, 'as:underline');
+  assert.deepEqual(mark.options, { series: 's1' });
+
+  const asOther = parseShowMdV1(scene(['Слово <!-- @mark a.b as:bold -->дальше.']));
+  assert.ok(asOther.errors.some((error) => /argument must be as:underline/u.test(error.message)));
+  const repeated = parseShowMdV1(scene(['Слово <!-- @mark a.b series:a series:b -->дальше.']));
+  assert.ok(repeated.errors.some((error) => /repeats series:/u.test(error.message)));
+});

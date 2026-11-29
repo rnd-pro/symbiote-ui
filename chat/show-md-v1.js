@@ -4,8 +4,11 @@
  * One `.show.md` file is one scene. Its frontmatter declares `showmd: v1`. Commands sit inside the narration, at the
  * word they belong to:
  *
- *   `<!-- @intent target [argument] [policy:required|optional] -->`   point cue, anchored on the next spoken word
- *   `<!-- @select target [as:underline] -->phrase<!-- /select -->`      range cue, anchored on the phrase
+ *   `<!-- @intent target [argument] [key:value ...] [policy:required|optional] -->`   point cue, on the next word
+ *   `<!-- @select target [as:underline] [key:value ...] -->phrase<!-- /select -->`      range cue, on the phrase
+ *
+ * `key:value` tokens other than `policy:` and `as:` are refinements (`safe:`, `frames:`, `marker:` and so on). They
+ * are returned as `options`; which keys an intent accepts is the caller's to check.
  *
  * This module is syntax only. It returns the spoken words, the cue anchors and the errors with file line numbers.
  * Target resolution, media modes, action names and the gesture budget belong to the caller, because they depend on
@@ -20,6 +23,7 @@ export const SHOWMD_V1_UNDERLINE = 'as:underline';
 
 const SCENE_HEADING_RE = /^##\s+\[([^\]|]+?)\s*(?:\|([^\]]*))?\]\s*(.*)$/u;
 const COMMENT_RE = /<!--([\s\S]*?)-->/gu;
+const OPTION_RE = /^([a-z][a-zA-Z-]*):(\S+)$/u;
 
 /**
  * @typedef {{ line: number, message: string }} ShowMdV1Error
@@ -28,6 +32,7 @@ const COMMENT_RE = /<!--([\s\S]*?)-->/gu;
  *   target: string,
  *   argument: string | undefined,
  *   policy: string | undefined,
+ *   options: Record<string, string>,
  *   wordIndex: number,
  *   endWordIndex: number | null,
  *   line: number,
@@ -260,13 +265,34 @@ function handleCommand(body, lineNo, state, errors) {
     errors.push({ line: lineNo, message: `@${intent} needs a target` });
     return;
   }
-  const policyTokens = rest.filter((token) => token.startsWith('policy:'));
-  const positional = rest.filter((token) => !token.startsWith('policy:'));
-  if (positional.length > 1 || policyTokens.length > 1) {
-    errors.push({ line: lineNo, message: `@${intent} takes at most one argument and one policy:` });
+  let policy;
+  const positional = [];
+  const options = {};
+  for (const token of rest) {
+    const option = OPTION_RE.exec(token);
+    if (!option || option[1] === 'as') {
+      positional.push(token);
+      continue;
+    }
+    const [, key, value] = option;
+    if (key === 'policy') {
+      if (policy !== undefined) {
+        errors.push({ line: lineNo, message: `@${intent} takes at most one policy:` });
+        return;
+      }
+      policy = value;
+      continue;
+    }
+    if (Object.hasOwn(options, key)) {
+      errors.push({ line: lineNo, message: `@${intent} repeats ${key}:` });
+      return;
+    }
+    options[key] = value;
+  }
+  if (positional.length > 1) {
+    errors.push({ line: lineNo, message: `@${intent} takes at most one argument` });
     return;
   }
-  const policy = policyTokens[0] ? policyTokens[0].slice('policy:'.length) : undefined;
   if (policy !== undefined && !SHOWMD_V1_POLICIES.includes(policy)) {
     errors.push({ line: lineNo, message: `unknown policy "${policy}"` });
     return;
@@ -282,6 +308,7 @@ function handleCommand(body, lineNo, state, errors) {
     target,
     argument,
     policy,
+    options,
     wordIndex: scene.words.length,
     endWordIndex: null,
     line: lineNo,
