@@ -8,7 +8,8 @@
  *   `<!-- @select target [as:underline] [key:value ...] -->phrase<!-- /select -->`      range cue, on the phrase
  *
  * `key:value` tokens other than `policy:` and `as:` are refinements (`safe:`, `frames:`, `marker:` and so on). They
- * are returned as `options`; which keys an intent accepts is the caller's to check.
+ * are returned as `options`; a value with spaces is quoted (`text:"two words"`). Which keys an intent accepts is the
+ * caller's to check.
  *
  * This module is syntax only. It returns the spoken words, the cue anchors and the errors with file line numbers.
  * Target resolution, media modes, action names and the gesture budget belong to the caller, because they depend on
@@ -23,7 +24,8 @@ export const SHOWMD_V1_UNDERLINE = 'as:underline';
 
 const SCENE_HEADING_RE = /^##\s+\[([^\]|]+?)\s*(?:\|([^\]]*))?\]\s*(.*)$/u;
 const COMMENT_RE = /<!--([\s\S]*?)-->/gu;
-const OPTION_RE = /^([a-z][a-zA-Z-]*):(\S+)$/u;
+const OPTION_RE = /^([a-z][a-zA-Z-]*):(?:"([^"]+)"|([^"\s]\S*))$/u;
+const TOKEN_RE = /[a-z][a-zA-Z-]*:"[^"]*"|\S+/gu;
 
 /**
  * @typedef {{ line: number, message: string }} ShowMdV1Error
@@ -255,7 +257,7 @@ function handleCommand(body, lineNo, state, errors) {
     errors.push({ line: lineNo, message: `malformed comment "<!-- ${body} -->": expected @intent or /select` });
     return;
   }
-  const parts = body.slice(1).split(/\s+/u).filter(Boolean);
+  const parts = body.slice(1).match(TOKEN_RE) || [];
   const [intent, target, ...rest] = parts;
   if (!SHOWMD_V1_INTENTS.includes(intent)) {
     errors.push({ line: lineNo, message: `unknown intent "@${intent || ''}"` });
@@ -274,7 +276,8 @@ function handleCommand(body, lineNo, state, errors) {
       positional.push(token);
       continue;
     }
-    const [, key, value] = option;
+    const [, key, quotedValue, plainValue] = option;
+    const value = quotedValue ?? plainValue;
     if (key === 'policy') {
       if (policy !== undefined) {
         errors.push({ line: lineNo, message: `@${intent} takes at most one policy:` });

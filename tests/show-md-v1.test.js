@@ -103,6 +103,11 @@ test('v1 parser returns key:value refinements as options and keeps as: and polic
 
   const asOther = parseShowMdV1(scene(['Слово <!-- @mark a.b as:bold -->дальше.']));
   assert.ok(asOther.errors.some((error) => /argument must be as:underline/u.test(error.message)));
+  const quoted = parseShowMdV1(scene(['Слово <!-- @select a.b text:"две фразы" -->дальше<!-- /select -->.']));
+  assert.deepEqual(quoted.errors, []);
+  assert.deepEqual(quoted.scene.anchors[0].options, { text: 'две фразы' });
+  const unclosed = parseShowMdV1(scene(['Слово <!-- @mark a.b text:"без -->дальше.']));
+  assert.ok(unclosed.errors.length > 0);
   const repeated = parseShowMdV1(scene(['Слово <!-- @mark a.b series:a series:b -->дальше.']));
   assert.ok(repeated.errors.some((error) => /repeats series:/u.test(error.message)));
 });
