@@ -44,7 +44,7 @@ import { VoiceRuntime } from '../chat/voice-runtime.js';
 import { createDialogueStage } from '../chat/dialogue-stage.js';
 import { buildAlternatingTimeline, playDialogueTimeline } from '../chat/dialogue-timeline.js';
 import { createDialoguePlayer } from '../chat/dialogue-player.js';
-import { createPresenterCursor, playCursorScenario } from '../chat/presenter-cursor.js';
+import { createPresenterCursor, playCursorScenario } from 'robla/player/visual';
 import {
   defaultSendCommandPhrases,
   defaultVoiceActionCommandPhrases,

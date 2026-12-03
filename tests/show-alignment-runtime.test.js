@@ -10,7 +10,7 @@ import {
   createShowAlignedCueSchedule,
   resolveShowAudioAnchor,
   validateShowAlignedSequence,
-} from '../chat/show-runtime.js';
+} from 'robla/player/visual';
 
 function alignedSequence() {
   return {

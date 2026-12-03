@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "required": ["version", "type", "sequence", "timestampMs", "directive"],
   "properties": {
-    "version": { "const": "symbiote-show-v1" },
+    "version": { "enum": ["symbiote-show-v1", "robla-show-v1"] },
     "type": {
       "enum": [
         "show:speech",
@@ -64,7 +64,7 @@
       "type": "object",
       "required": ["version", "type"],
       "properties": {
-        "version": { "const": "symbiote-show-v1" },
+        "version": { "enum": ["symbiote-show-v1", "robla-show-v1"] },
         "id": { "type": "string", "minLength": 1 },
         "type": {
           "enum": ["speech", "footnote", "status", "actions", "branch-enter", "branch-return", "resume", "attention", "media"]

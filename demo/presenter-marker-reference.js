@@ -1,7 +1,7 @@
 import {
   PRESENTER_MARKER_CATALOG,
   createPresenterMarkerGeometry,
-} from '../chat/presenter-marker-geometry.js';
+} from 'robla/player/visual';
 
 export const PRESENTER_MARKER_REFERENCE_SEEDS = Object.freeze([
   'reference-alpha',

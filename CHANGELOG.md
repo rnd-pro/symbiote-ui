@@ -2,6 +2,26 @@
 
 All notable changes to `symbiote-ui` will be documented in this file.
 
+## [Unreleased]
+
+### Removed
+
+- The presenter visuals and show helpers moved to `robla/player/visual` and are
+  deleted here: `chat/presenter-cursor.js`, `presenter-hose`, `presenter-rig`,
+  `presenter-rig-masks`, `presenter-rig-route`, `presenter-kinematics`,
+  `presenter-gesture-policy`, `presenter-marker-geometry`, `presenter-text-selection`,
+  and the `show-*` modules (attention, action-lifecycle, alignment, audio, contracts,
+  interaction, media, readiness, scroll, soundscape, soundscape-cues, soundscape-score,
+  state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
+  Import them from `robla/player/visual` instead.
+
+### Changed
+
+- `chat/show-runtime` keeps the ShowMD runtime (parser, resolver, speech/stroke/voice
+  engines and `show-md-runtime`); the runtime imports the presenter helpers from robla.
+- `symbiote-ui` depends on `robla`.
+- The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
+
 ## [0.3.0-alpha.71] - 2026-08-02
 
 ### Fixed

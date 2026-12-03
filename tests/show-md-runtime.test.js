@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 import {
   DEFAULT_MASK,
   MASK_ORDER,
-} from '../chat/presenter-rig-masks.js';
+} from 'robla/player/visual';
 import {
   createShowMdRuntime,
   createSpeechEngine,

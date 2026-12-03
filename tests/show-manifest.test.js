@@ -9,9 +9,9 @@ import {
   getShowRuntimeContract,
   getUiSchema,
 } from '../manifest/index.js';
-import { createShowEvent } from '../chat/show-contracts.js';
-import * as showRuntime from '../chat/show-runtime.js';
-import { PRESENTER_INK_DRAW_SPEED_PX_PER_MS } from '../chat/presenter-cursor.js';
+import { createShowEvent } from 'robla/player/visual';
+import * as robla from 'robla/player/visual';
+import { PRESENTER_INK_DRAW_SPEED_PX_PER_MS } from 'robla/player/visual';
 
 test('Show manifest, schema catalog, and JSON file expose one synchronized public contract', async () => {
   let fileSchema = JSON.parse(await readFile(new URL('../schemas/show-event-v1.json', import.meta.url), 'utf8'));
@@ -19,11 +19,11 @@ test('Show manifest, schema catalog, and JSON file expose one synchronized publi
   assert.deepEqual(getUiSchema('show-event-v1'), fileSchema);
   assert.equal(getShowRuntimeContract(), SHOW_RUNTIME_CONTRACT);
   assert.equal(SHOW_RUNTIME_CONTRACT.specifier, 'symbiote-ui/chat/show-runtime');
-  assert.equal(showRuntime.SHOW_ATTENTION_ADMISSION_VERSION, 'show-attention-admission-v2');
-  assert.equal(showRuntime.SHOW_ATTENTION_MILESTONE_VERSION, 'show-attention-milestone-v2');
-  assert.equal(showRuntime.SHOW_ATTENTION_TERMINAL_VERSION, 'show-attention-terminal-v2');
-  assert.equal(showRuntime.SHOW_ATTENTION_PROVIDER_VERSION, 'show-attention-provider-v1');
-  assert.equal(typeof showRuntime.createShowAttentionAdmission, 'function');
+  assert.equal(robla.SHOW_ATTENTION_ADMISSION_VERSION, 'show-attention-admission-v2');
+  assert.equal(robla.SHOW_ATTENTION_MILESTONE_VERSION, 'show-attention-milestone-v2');
+  assert.equal(robla.SHOW_ATTENTION_TERMINAL_VERSION, 'show-attention-terminal-v2');
+  assert.equal(robla.SHOW_ATTENTION_PROVIDER_VERSION, 'show-attention-provider-v1');
+  assert.equal(typeof robla.createShowAttentionAdmission, 'function');
   assert.deepEqual(SHOW_RUNTIME_CONTRACT.markerAliases, { ovals: 'multi-oval' });
   assert.ok(SHOW_RUNTIME_CONTRACT.markerShapes.includes('underline'));
   assert.ok(SHOW_RUNTIME_CONTRACT.markerShapes.includes('box'));

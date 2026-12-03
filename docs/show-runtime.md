@@ -99,7 +99,7 @@ import {
   resolveShowAudioAnchor,
   waitForShowDomReadiness,
   waitForShowVisualSettlement,
-} from 'symbiote-ui/chat/show-runtime';
+} from 'robla/player/visual';
 ```
 
 Resolve product targets in the consumer and pass elements or adapters into the controllers. The producer/consumer handshake is: produce and validate `workspace-aligned-sequence-v3`, supply generic Show cues with canonical anchors, create the schedule, then route `onCue({ cue })` to attention/media/state adapters. The attention adapter must forward the schedule's media time explicitly; it must never replace it with wall or animation time:

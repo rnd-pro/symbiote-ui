@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PRESENTER_MARKER_CATALOG } from '../chat/presenter-marker-geometry.js';
+import { PRESENTER_MARKER_CATALOG } from 'robla/player/visual';
 import {
   PRESENTER_MARKER_REFERENCE_SEEDS,
   PRESENTER_MARKER_REFERENCE_TARGETS,
@@ -48,7 +48,7 @@ for (let marker of PRESENTER_MARKER_CATALOG) {
 let manifest = {
   version: 'symbiote-presenter-marker-references-v1',
   generatedBy: 'npm run references:presenter-markers',
-  productionGeometryModule: 'chat/presenter-marker-geometry.js',
+  productionGeometryModule: 'robla/src/player/visual/marker-geometry.js',
   targets: PRESENTER_MARKER_REFERENCE_TARGETS.map(({ id, label, rect }) => ({ id, label, rect })),
   seeds: [...PRESENTER_MARKER_REFERENCE_SEEDS],
   files,

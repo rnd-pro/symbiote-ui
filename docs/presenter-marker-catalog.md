@@ -2,7 +2,7 @@
 
 This document describes the reusable felt-tip geometry owned by Symbiote UI.
 It does not assign authored CV cues or edit their authored time budgets. The
-production source of truth is `chat/presenter-marker-geometry.js`; the live
+production source of truth is `robla/src/player/visual/marker-geometry.js`; the live
 presenter renderer and all reference exports consume that same module.
 
 ## Contract inventory

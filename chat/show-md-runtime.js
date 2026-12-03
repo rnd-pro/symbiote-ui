@@ -1,7 +1,11 @@
-import { createPresenterCursor } from './presenter-cursor.js';
-import { DEFAULT_MASK, MASK_ORDER, MASK_VARIANTS } from './presenter-rig-masks.js';
-import { ShowAttentionController } from './show-attention.js';
-import { scrollSpaceIntoView } from './show-scroll.js';
+import {
+  DEFAULT_MASK,
+  MASK_ORDER,
+  MASK_VARIANTS,
+  ShowAttentionController,
+  createPresenterCursor,
+  scrollSpaceIntoView,
+} from 'robla/player/visual';
 import { resolveSemanticTarget } from './show-md-resolver.js';
 import { createSpeechEngine } from './show-speech-engine.js';
 import { createStrokeEngine } from './show-stroke-engine.js';

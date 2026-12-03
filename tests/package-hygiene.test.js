@@ -167,8 +167,8 @@ test('npm pack output excludes private memory and scratch artifacts', async () =
   assert.ok(files.includes('chat/AgentDockShell/AgentDockShell.js'));
   assert.ok(files.includes('chat/AgentShowChat/AgentShowChat.js'));
   assert.ok(files.includes('chat/ChatShowPlayer/ChatShowPlayer.js'));
-  assert.ok(files.includes('chat/show-alignment.js'));
-  assert.ok(files.includes('chat/presenter-kinematics.js'));
+  assert.ok(files.includes('chat/show-md-runtime.js'));
+  assert.ok(files.includes('chat/show-runtime.js'));
   assert.ok(files.includes('chat/workspace.js'));
   assert.ok(files.includes('control/transport.js'));
   assert.ok(files.includes('ui/loadBrowserComponent.js'));
@@ -224,6 +224,11 @@ test('packed package imports from a consumer project through public entrypoints'
       'dir'
     );
     await symlink(
+      resolve(repoRoot, 'node_modules', 'robla'),
+      join(consumerDir, 'node_modules', 'robla'),
+      'dir'
+    );
+    await symlink(
       resolve(repoRoot, 'node_modules', 'linkedom'),
       join(consumerDir, 'node_modules', 'linkedom'),
       'dir'
@@ -236,6 +241,11 @@ test('packed package imports from a consumer project through public entrypoints'
     await symlink(
       resolve(repoRoot, 'node_modules', 'symbiote-engine'),
       join(tmpNodeModules, 'symbiote-engine'),
+      'dir'
+    );
+    await symlink(
+      resolve(repoRoot, 'node_modules', 'robla'),
+      join(tmpNodeModules, 'robla'),
       'dir'
     );
 
@@ -290,12 +300,7 @@ test('packed package imports from a consumer project through public entrypoints'
       if (typeof manifest.validateNodeCanvasRenderSnapshot !== 'function') throw new Error('missing NodeCanvas render snapshot validator');
       if (manifest.NODE_CANVAS_RENDER_SNAPSHOT_CONTRACT?.mismatchResolution !== 'pcb-live-reroute') throw new Error('bad NodeCanvas snapshot contract');
       if (typeof webmcp.createToolDescriptor !== 'function') throw new Error('missing webmcp helper');
-      if (showRuntime.SHOW_CONTRACT_VERSION !== 'symbiote-show-v1') throw new Error('bad show runtime contract');
-      if (typeof showRuntime.ShowSessionState !== 'function') throw new Error('missing ShowSessionState');
-      if (typeof showRuntime.ShowAlignedMediaRuntime !== 'function') throw new Error('missing ShowAlignedMediaRuntime');
-      if (typeof showRuntime.resolveShowAudioAnchor !== 'function') throw new Error('missing resolveShowAudioAnchor');
-      if (showRuntime.SHOW_ALIGNED_SEQUENCE_VERSION !== 'workspace-aligned-sequence-v3') throw new Error('bad aligned sequence version');
-      if (typeof showRuntime.ShowActionLifecycle !== 'function') throw new Error('missing ShowActionLifecycle');
+      if (typeof showRuntime.createShowMdRuntime !== 'function') throw new Error('missing createShowMdRuntime');
       if (typeof showChat.AgentShowConversation !== 'function') throw new Error('missing AgentShowConversation');
       if (typeof showChat.createScriptedAgentProvider !== 'function') throw new Error('missing scripted agent provider');
       if (showChat.AgentDockShell !== undefined || showChat.AgentShowChat !== undefined || showChat.ChatShowPlayer !== undefined) throw new Error('Show chat components loaded without DOM');

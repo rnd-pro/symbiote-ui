@@ -1,7 +1,7 @@
 import {
   PRESENTER_HAND_PROFILE_VERSION,
   createPresenterCursor,
-} from '../chat/presenter-cursor.js';
+} from 'robla/player/visual';
 
 const samples = [
   { name: 'Pointer arrow', note: 'points to a registered input before typing', annotation: { intent: 'pointer' }, className: 'input', label: 'Ask the agent…', seed: 421 },

@@ -259,8 +259,14 @@ async function createStaticServer(root = repoRoot) {
     try {
       const requestUrl = new URL(request.url || '/', 'http://127.0.0.1');
       const decodedPath = decodeURIComponent(requestUrl.pathname);
-      const filePath = path.normalize(path.join(staticRoot, decodedPath));
-      if (!filePath.startsWith(staticRoot)) {
+      // robla's presenter visuals are served from its installed package, under a fixed prefix.
+      const roblaPrefix = '/__robla/player/visual/';
+      const roblaRoot = path.join(repoRoot, 'node_modules', 'robla', 'src', 'player', 'visual');
+      const filePath = decodedPath.startsWith(roblaPrefix)
+        ? path.normalize(path.join(roblaRoot, decodedPath.slice(roblaPrefix.length)))
+        : path.normalize(path.join(staticRoot, decodedPath));
+      const allowedRoot = decodedPath.startsWith(roblaPrefix) ? roblaRoot : staticRoot;
+      if (!filePath.startsWith(allowedRoot)) {
         response.writeHead(403);
         response.end('Forbidden');
         return;
@@ -1289,7 +1295,7 @@ async function evaluateFlowScrollDragSmoke(page) {
 async function evaluateShowVisualSettlementSmoke(page) {
   const expression = String.raw`
     (async () => {
-      const { waitForShowVisualSettlement } = await import('/chat/show-readiness.js');
+      const { waitForShowVisualSettlement } = await import('/__robla/player/visual/readiness.js');
       const warnings = [];
       const errors = [];
       const originalWarn = console.warn.bind(console);
@@ -4345,8 +4351,8 @@ test('aligned runtime preserves paused branch checkpoint across real WAV native 
     logLevel: 'silent',
     stdin: {
       contents: `
-        import { ShowAlignedMediaRuntime, ShowAttentionController } from 'symbiote-ui/chat/show-runtime';
-        import { createPresenterCursor } from 'symbiote-ui/chat/presenter-cursor.js';
+        import { ShowAlignedMediaRuntime, ShowAttentionController } from 'robla/player/visual';
+        import { createPresenterCursor } from 'robla/player/visual';
         window.__ShowAlignedMediaRuntime = ShowAlignedMediaRuntime;
         window.__ShowAttentionController = ShowAttentionController;
         window.__createPresenterCursor = createPresenterCursor;
@@ -4916,7 +4922,7 @@ test('agent dock and compact Show player keep reference desktop/mobile geometry'
     stdin: {
       contents: `
         import 'symbiote-ui/chat/show-chat';
-        import { ShowActionLifecycle } from 'symbiote-ui/chat/show-runtime';
+        import { ShowActionLifecycle } from 'robla/player/visual';
         import * as LayoutTree from 'symbiote-ui/layout/LayoutTree';
         window.ShowActionLifecycle = ShowActionLifecycle;
         window.LayoutTree = LayoutTree;
@@ -5391,8 +5397,8 @@ test('Show attention animates presenter frames and persistent marker ink in real
     logLevel: 'silent',
     stdin: {
       contents: `
-        import { ShowAttentionController } from 'symbiote-ui/chat/show-runtime';
-        import { createPresenterCursor } from 'symbiote-ui/chat/presenter-cursor.js';
+        import { ShowAttentionController } from 'robla/player/visual';
+        import { createPresenterCursor } from 'robla/player/visual';
         let cursor = createPresenterCursor(document);
         window.__attentionAdmissions = [];
         window.__attentionMilestones = [];

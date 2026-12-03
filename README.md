@@ -154,7 +154,7 @@ promise.
 import {
   createPresenterCursor,
   playCursorScenario,
-} from 'symbiote-ui/chat/presenter-cursor.js';
+} from 'robla/player/visual';
 
 let cursor = createPresenterCursor(); // inert no-ops in Node; renders in the browser
 

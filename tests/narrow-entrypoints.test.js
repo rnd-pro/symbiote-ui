@@ -119,14 +119,8 @@ test('contracts/resource-tree resolves via package self-reference and stays narr
 
 test('chat/show-runtime resolves through the Node-safe narrow entrypoint', async () => {
   const module = await import('symbiote-ui/chat/show-runtime');
-  assert.equal(module.SHOW_CONTRACT_VERSION, 'symbiote-show-v1');
-  assert.equal(typeof module.ShowSessionState, 'function');
-  assert.equal(typeof module.ShowAlignedMediaRuntime, 'function');
-  assert.equal(typeof module.resolveShowAudioAnchor, 'function');
-  assert.equal(module.SHOW_ALIGNED_SEQUENCE_VERSION, 'workspace-aligned-sequence-v3');
-  assert.equal(typeof module.waitForShowDomReadiness, 'function');
-  assert.equal(typeof module.ShowActionLifecycle, 'function');
-  assert.equal(module.SHOW_ACTION_LIFECYCLE_VERSION, 'symbiote-show-action-lifecycle-v1');
+  assert.equal(typeof module.createShowMdRuntime, 'function');
+  assert.equal(typeof module.ShowMdRuntime, 'undefined', 'the runtime is exported under its factory name only');
   assert.equal(globalThis.document, undefined);
 });
 

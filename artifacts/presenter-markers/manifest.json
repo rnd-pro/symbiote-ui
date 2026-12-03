@@ -1,7 +1,7 @@
 {
   "version": "symbiote-presenter-marker-references-v1",
   "generatedBy": "npm run references:presenter-markers",
-  "productionGeometryModule": "chat/presenter-marker-geometry.js",
+  "productionGeometryModule": "robla/src/player/visual/marker-geometry.js",
   "targets": [
     {
       "id": "short",
