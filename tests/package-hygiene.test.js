@@ -167,7 +167,6 @@ test('npm pack output excludes private memory and scratch artifacts', async () =
   assert.ok(files.includes('chat/AgentDockShell/AgentDockShell.js'));
   assert.ok(files.includes('chat/AgentShowChat/AgentShowChat.js'));
   assert.ok(files.includes('chat/ChatShowPlayer/ChatShowPlayer.js'));
-  assert.ok(files.includes('chat/show-md-runtime.js'));
   assert.ok(files.includes('chat/show-runtime.js'));
   assert.ok(files.includes('chat/workspace.js'));
   assert.ok(files.includes('control/transport.js'));

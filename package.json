@@ -141,14 +141,6 @@
     "./chat/live-status.js": "./chat/live-status.js",
     "./chat/message-window.js": "./chat/message-window.js",
     "./chat/input-state.js": "./chat/input-state.js",
-    "./chat/show-md-parser.js": "./chat/show-md-parser.js",
-    "./chat/show-md-v1.js": "./chat/show-md-v1.js",
-    "./chat/show-md-resolver.js": "./chat/show-md-resolver.js",
-    "./chat/show-stroke-engine.js": "./chat/show-stroke-engine.js",
-    "./chat/show-speech-engine.js": "./chat/show-speech-engine.js",
-    "./chat/show-voice-intent.js": "./chat/show-voice-intent.js",
-    "./chat/show-voice-listener.js": "./chat/show-voice-listener.js",
-    "./chat/show-md-runtime.js": "./chat/show-md-runtime.js",
     "./chat/show-runtime": "./chat/show-runtime.js",
     "./chat/show-chat": {
       "import": "./chat/show-chat.js",
@@ -322,7 +314,7 @@
     "ssr"
   ],
   "dependencies": {
-    "robla": "https://codeload.github.com/rnd-pro/robla/tar.gz/867c340b1cfc2a61307848a73a681d721ac46d8f",
+    "robla": "https://codeload.github.com/rnd-pro/robla/tar.gz/c59f6d85156e9d0b1ba4c7a80842c121fe84c8ce",
     "symbiote-engine": "0.3.0-alpha.15"
   },
   "peerDependencies": {

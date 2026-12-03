@@ -1,6 +1,6 @@
 # Show Runtime
 
-`symbiote-ui/chat/show-runtime` is the product-neutral provider boundary for a narrated, interactive Show. It is Node-safe at import time. The library owns reusable contracts and browser adapters; the consumer owns scenario copy, articles, DOM targets, product content, navigation, transport, and persistence.
+`symbiote-ui/chat/show-runtime` is the product-neutral provider boundary for a narrated, interactive Show. It is Node-safe at import time. The library owns reusable contracts and browser adapters; the consumer owns scenario copy, articles, DOM targets, product content, navigation, transport, and persistence. The lesson parser (`parseShowMd`, `parseCourseGraph`), semantic resolver, stroke engine, `createShowMdRuntime`, speech engine and voice modules are re-exported from `robla/lesson`.
 
 ## Contract
 

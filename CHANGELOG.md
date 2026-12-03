@@ -17,8 +17,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Changed
 
-- `chat/show-runtime` keeps the ShowMD runtime (parser, resolver, speech/stroke/voice
-  engines and `show-md-runtime`); the runtime imports the presenter helpers from robla.
+- `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
+  engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
+  moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
+  `chat/show-speech-engine.js`, `chat/show-voice-*.js` and the duplicate `chat/show-md-v1.js`
+  (use `robla/parser`) are removed; import from `symbiote-ui/chat/show-runtime` or
+  `robla/lesson` / `robla/voice`.
 - `symbiote-ui` depends on `robla`.
 - The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
 
