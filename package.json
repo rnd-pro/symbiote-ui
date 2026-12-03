@@ -322,7 +322,7 @@
     "ssr"
   ],
   "dependencies": {
-    "robla": "https://codeload.github.com/rnd-pro/robla/tar.gz/867c340",
+    "robla": "https://codeload.github.com/rnd-pro/robla/tar.gz/867c340b1cfc2a61307848a73a681d721ac46d8f",
     "symbiote-engine": "0.3.0-alpha.15"
   },
   "peerDependencies": {
