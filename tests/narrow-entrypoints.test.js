@@ -182,6 +182,23 @@ test('control/segmented-control entrypoint registers the sn-segmented-control el
   }
 });
 
+for (let [subpath, tagName, className] of [
+  ['control/button', 'sn-button', 'ActionButton'],
+  ['control/slider', 'sn-slider', 'SliderControl'],
+]) {
+  test(`${subpath} entrypoint registers the ${tagName} element`, async () => {
+    installDom();
+    try {
+      const module = await import(`symbiote-ui/${subpath}`);
+      assert.ok(module[className]);
+      assert.equal(module.default, module[className]);
+      assert.ok(customElements.get(tagName));
+    } finally {
+      teardownDom();
+    }
+  });
+}
+
 test('ui/media entrypoint registers sn-media-host and built-in media providers', async () => {
   installDom();
   try {
@@ -200,6 +217,8 @@ test('consumer-visible tags advertise their narrowest public specifier in the re
 
   const expected = {
     'sn-segmented-control': 'symbiote-ui/control/segmented-control',
+    'sn-button': 'symbiote-ui/control/button',
+    'sn-slider': 'symbiote-ui/control/slider',
     'cascade-theme-widget': 'symbiote-ui/themes/CascadeThemeWidget/CascadeThemeWidget.js',
     'cascade-theme-editor': 'symbiote-ui/themes/CascadeThemeEditor/CascadeThemeEditor.js',
     'sn-theme-import-dialog': 'symbiote-ui/themes/CascadeThemeImportDialog/CascadeThemeImportDialog.js',
@@ -242,6 +261,8 @@ test('package declares media side-effect retention and narrow export subpaths', 
     './layout/LayoutTree',
     './layout/panel-layout',
     './control/segmented-control',
+    './control/button',
+    './control/slider',
   ]) {
     assert.ok(pkg.exports[subpath], `missing export subpath ${subpath}`);
   }
@@ -262,6 +283,8 @@ test('discover advertises the narrow public entrypoints', async () => {
   assert.equal(entrypoints.get('symbiote-ui/canvas/canvas-graph')?.kind, 'browser-component');
   assert.equal(entrypoints.get('symbiote-ui/layout/panel-layout')?.kind, 'browser-component');
   assert.equal(entrypoints.get('symbiote-ui/control/segmented-control')?.kind, 'browser-component');
+  assert.equal(entrypoints.get('symbiote-ui/control/button')?.kind, 'browser-component');
+  assert.equal(entrypoints.get('symbiote-ui/control/slider')?.kind, 'browser-component');
 });
 
 test('custom-elements metadata mirrors narrow specifiers for consumer-visible tags', async () => {
@@ -275,6 +298,8 @@ test('custom-elements metadata mirrors narrow specifiers for consumer-visible ta
 
   for (let tagName of [
     'sn-segmented-control',
+    'sn-button',
+    'sn-slider',
     'cascade-theme-widget',
     'cascade-theme-editor',
     'sn-theme-import-dialog',

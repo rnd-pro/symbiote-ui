@@ -12603,6 +12603,7 @@
             }
           },
           "metadata": {
+            "specifier": "symbiote-ui/control/button",
             "contract": {
               "capabilities": [
                 "control",
@@ -19631,6 +19632,7 @@
             }
           },
           "metadata": {
+            "specifier": "symbiote-ui/control/slider",
             "contract": {
               "capabilities": [
                 "form-control",

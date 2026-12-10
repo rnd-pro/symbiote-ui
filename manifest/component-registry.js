@@ -1484,6 +1484,7 @@ const EXPANDED_CATALOG_COMPONENTS = [
     tagName: 'sn-slider',
     className: 'SliderControl',
     module: 'control/Slider/Slider.js',
+    specifier: 'symbiote-ui/control/slider',
     category: 'control',
     description: 'Themeable slider control with native input semantics, track alignment, active states, and custom styling.',
     contract: {
@@ -6009,6 +6010,7 @@ export let COMPONENTS = [
     tagName: 'sn-button',
     className: 'ActionButton',
     module: 'control/Button/Button.js',
+    specifier: 'symbiote-ui/control/button',
     category: 'control',
     description: 'Generic themeable action control for buttons, icon buttons, and command rows.',
     contract: {

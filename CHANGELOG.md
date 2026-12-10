@@ -4,6 +4,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
+  (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
+
 ### Changed
 
 - Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
