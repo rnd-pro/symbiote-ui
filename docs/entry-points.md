@@ -40,6 +40,8 @@
 - `symbiote-ui/control/segmented-control` - direct browser component entrypoint that registers `sn-segmented-control`.
 - `symbiote-ui/control/transport` - Node-safe import guard and direct browser component entrypoint that exports and registers the host-driven `sn-transport` playback control when DOM globals are available.
 - `symbiote-ui/chat/workspace` - Node-safe import guard and direct browser component entrypoint that exports and registers `chat-workspace` together with its transcript, message, composer, sidebar, and animated-background dependencies when DOM globals are available.
+- `symbiote-ui/control/button` - direct browser component entrypoint that registers `sn-button`.
+- `symbiote-ui/control/slider` - direct browser component entrypoint that registers `sn-slider`.
 - `symbiote-ui/discover` - provider discovery JSON API used by the CLI.
 - `symbiote-ui/chat/voice-input-defaults.js` - Node-safe wake/send/action voice command defaults and matching helpers.
 - `symbiote-ui/chat/voice-controller.js` - browser wake listening and response speech orchestration for chat hosts.

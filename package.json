@@ -42,6 +42,14 @@
       "import": "./control/transport.js",
       "default": "./control/transport.js"
     },
+    "./control/button": {
+      "import": "./control/Button/Button.js",
+      "default": "./control/Button/Button.js"
+    },
+    "./control/slider": {
+      "import": "./control/Slider/Slider.js",
+      "default": "./control/Slider/Slider.js"
+    },
     "./board": {
       "import": "./board/index.js",
       "default": "./board/index.js"

@@ -15,6 +15,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
   state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
   Import them from `robla/player/visual` instead.
 
+### Added
+
+- Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
+  (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
+
 ### Changed
 
 - `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
