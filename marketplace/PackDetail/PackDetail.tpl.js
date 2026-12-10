@@ -1,7 +1,7 @@
 import { html } from '@symbiotejs/symbiote';
 
 export const packDetailTemplate = html`
-  <sn-card class="sn-pack-detail-surface" variant="panel">
+  <sn-card class="sn-pack-detail-surface" process-inner-html="false" variant="panel">
     <div slot="title" class="sn-pack-detail-head">
       <span class="sn-pack-detail-name" ${{ textContent: 'name' }}></span>
       <sn-badge class="sn-pack-detail-version" variant="info" ${{ textContent: 'version' }}></sn-badge>
@@ -9,7 +9,7 @@ export const packDetailTemplate = html`
 
     <p class="sn-pack-detail-description" ${{ '@hidden': '!hasDescription', textContent: 'description' }}></p>
 
-    <sn-banner class="sn-pack-detail-readiness-banner" ${{ '@hidden': '!hasReadiness' }}>
+    <sn-banner class="sn-pack-detail-readiness-banner" process-inner-html="false" ${{ '@hidden': '!hasReadiness' }}>
       <sn-status-light ${{ variant: 'readinessVariant', textContent: 'readinessLabel' }}></sn-status-light>
       <span class="sn-pack-detail-next-action" ${{ '@hidden': '!hasNextAction', textContent: 'nextActionText' }}></span>
     </sn-banner>

@@ -297,7 +297,7 @@
     "three": "0.185.1"
   },
   "devDependencies": {
-    "@symbiotejs/symbiote": "3.8.2",
+    "@symbiotejs/symbiote": "3.11.5",
     "ajv": "^8.20.0",
     "library-pages": "0.1.0-alpha.13"
   },

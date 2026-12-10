@@ -2,6 +2,15 @@
 
 All notable changes to `symbiote-ui` will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
+  templates that bind host state inside `sn-card`, `sn-badge`, `sn-tag`, `sn-banner`, `sn-button` or
+  `sn-empty-state` content mark that element `process-inner-html="false"` (pack card and detail, Kanban board,
+  chat list).
+
 ## [0.3.0-alpha.71] - 2026-08-02
 
 ### Fixed
