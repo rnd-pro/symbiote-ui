@@ -1,14 +1,14 @@
 import { html } from '@symbiotejs/symbiote';
 
 export const packCardTemplate = html`
-  <sn-card class="sn-pack-card-surface" variant="panel" interactive ${{ onclick: 'onActivate' }}>
+  <sn-card class="sn-pack-card-surface" process-inner-html="false" variant="panel" interactive ${{ onclick: 'onActivate' }}>
     <div slot="title" class="sn-pack-card-head">
       <span class="sn-pack-card-name" ${{ textContent: 'name' }}></span>
       <sn-badge class="sn-pack-card-version" variant="info" ${{ textContent: 'version' }}></sn-badge>
     </div>
 
     <div class="sn-pack-card-meta">
-      <sn-badge class="sn-pack-card-author" ${{ '@hidden': '!hasAuthor', variant: 'authorVariant' }}>
+      <sn-badge class="sn-pack-card-author" process-inner-html="false" ${{ '@hidden': '!hasAuthor', variant: 'authorVariant' }}>
         <span class="material-symbols-outlined sn-pack-card-verified" ${{ '@hidden': '!verified' }}>verified</span>
         <span ${{ textContent: 'author' }}></span>
       </sn-badge>
@@ -33,4 +33,4 @@ export const packCardTemplate = html`
   </sn-card>
 `;
 
-export const packCardTagTemplate = html`<sn-tag variant="neutral">{{label}}</sn-tag>`;
+export const packCardTagTemplate = html`<sn-tag variant="neutral" process-inner-html="false">{{label}}</sn-tag>`;

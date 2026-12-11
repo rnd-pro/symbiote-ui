@@ -109,6 +109,8 @@ test('VideoPlayer drives timeline progress from the frame clock, not timeupdate'
     presentFrame(video, { mediaTime: 3.9 });
     assert.equal(el.ref.timeDisplay.textContent, '0:02 / 0:04');
   } finally {
+    // Let the component's scheduled destruction run while the test DOM still exists.
+    await new Promise((resolve) => setTimeout(resolve, 150));
     restore();
   }
 });

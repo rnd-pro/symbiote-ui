@@ -5,7 +5,7 @@ export default html`
   <div class="chat-list-header">
     <span class="material-symbols-outlined chat-list-icon">forum</span>
     <span class="chat-list-title" ${{ textContent: 'title' }}></span>
-    <sn-button class="chat-list-new-btn" ${{ onclick: 'onNewChat' }}>
+    <sn-button class="chat-list-new-btn" process-inner-html="false" ${{ onclick: 'onNewChat' }}>
       <span class="material-symbols-outlined chat-list-new-btn-icon">add</span>
       <span ${{ textContent: 'newLabel' }}></span>
     </sn-button>
@@ -16,7 +16,7 @@ export default html`
     <sn-button class="chat-list-filter-btn" data-filter="active" ${{ onclick: 'onFilterClick', textContent: 'filterActiveLabel', '@active': 'filterActiveActive' }}></sn-button>
   </div>
   <div class="chat-list-content chat-list-items" ref="items" ${{ itemize: 'chatItems', 'item-tag': 'chat-list-item' }}></div>
-  <sn-empty-state ${{ '@hidden': '!isEmpty' }}>
+  <sn-empty-state process-inner-html="false" ${{ '@hidden': '!isEmpty' }}>
     <span class="material-symbols-outlined chat-list-empty-icon">chat_bubble_outline</span>
     <span ${{ textContent: 'emptyMessage' }}></span>
   </sn-empty-state>

@@ -318,10 +318,10 @@
     "symbiote-engine": "0.3.0-alpha.15"
   },
   "peerDependencies": {
-    "@symbiotejs/symbiote": "3.8.0-webmcp.2"
+    "@symbiotejs/symbiote": "^3.11.5"
   },
   "devDependencies": {
-    "@symbiotejs/symbiote": "3.8.0-webmcp.2",
+    "@symbiotejs/symbiote": "3.11.5",
     "ajv": "^8.20.0",
     "esbuild": "0.25.12",
     "jsda-kit": "1.6.0",
