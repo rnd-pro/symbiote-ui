@@ -7,8 +7,9 @@ configuration, paths, labels and bundle.
 ## Parts
 
 - `crates/symbiote-desktop` - a Tauri 2 plugin (Rust, not in the npm package). It supervises the application's
-  service process (start, health check, restart with a limit, stop on exit), finds programs in the login shell's
-  `PATH`, loads JSON settings, keeps the page drawing while its window is covered, and offers the page three
+  service process (start, health check, restart with a limit, stop on exit; optionally a log file and a restart
+  when the health path stops answering), finds programs in the login shell's `PATH` or in a runtime the bundle
+  carries, loads JSON settings, keeps the page drawing while its window is covered, and offers the page three
   commands: `capture_webview`, `service_status` and `service_restart`.
 - `symbiote-ui/desktop` (browser) - the page's side of those commands. Every call returns `null` in a plain browser,
   so a page works the same with and without the shell.
@@ -48,6 +49,22 @@ tauri::Builder::default()
     })
 ```
 
+`Supervisor::with_options(config, ServiceOptions { log_file, health_watch })` adds, per service:
+
+- `log_file`: the service's output after its first line, and its errors, are appended to this file instead of the
+  shell's own streams, which an app opened from the Finder does not show.
+- `health_watch: Some(HealthWatch { interval, failures })`: a service whose health path stops answering for
+  `failures` checks in a row is stopped and started again, under the same restart limit as a crash.
+
+## Bundled runtime
+
+An app that should run without its checkout or a Node.js install stages a runtime into its bundle resources
+(`"resources": { "runtime": "runtime" }` in `tauri.conf.json`), with Node.js at `runtime/node/bin/node` and the
+service's files beside it. `runtime::bundled(app, "<name>")` finds `runtime/<name>` in the bundle, and
+`runtime::node(app, configured, path)` picks the configured Node.js, then the bundled one, then the first `node` in
+the login shell's `PATH`. Development builds carry no runtime and take the fallbacks. The staging step itself
+belongs to the app, since only it knows which files its service needs.
+
 The page is served by the local service, so the capability allows the plugin for that origin only:
 
 ```json
@@ -63,7 +80,8 @@ agents can operate the page while it is in the background.
 
 ## Versioning
 
-The crate is tagged `symbiote-desktop-vX.Y.Z`, independently of the npm versions. `service_status` reports a
+The crate is tagged `symbiote-desktop-vX.Y.Z`, independently of the npm versions. 0.2.0 adds `ServiceOptions` and
+the `runtime` module; `Supervisor::new` and `ServiceConfig` are unchanged, so 0.1.0 code builds as it is. `service_status` reports a
 `protocol` number that `symbiote-ui/desktop` checks, so a page and a shell built from different versions fail
 clearly. Platform notes: snapshots and the drawing setting are macOS only for now; the supervisor's stop uses
 `kill`, so Windows needs a port.
