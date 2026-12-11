@@ -263,16 +263,16 @@ async function settleReference(win) {
   await nextReferenceFrame(win);
 }
 
-let canvas = document.getElementById('gl');
+let canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('gl'));
 let diagnosticsEl = document.getElementById('diagnostics');
 let referencePane = document.getElementById('reference');
-let referenceFrame = document.getElementById('reference-frame');
-let sourceSelect = document.getElementById('source');
-let cameraSelect = document.getElementById('camera');
-let themeSelect = document.getElementById('theme');
-let explodeInput = document.getElementById('explode');
+let referenceFrame = /** @type {HTMLIFrameElement} */ (document.getElementById('reference-frame'));
+let sourceSelect = /** @type {HTMLSelectElement} */ (document.getElementById('source'));
+let cameraSelect = /** @type {HTMLSelectElement} */ (document.getElementById('camera'));
+let themeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('theme'));
+let explodeInput = /** @type {HTMLInputElement} */ (document.getElementById('explode'));
 let explodeValue = document.getElementById('explode-value');
-let windowGapInput = document.getElementById('window-gap');
+let windowGapInput = /** @type {HTMLInputElement} */ (document.getElementById('window-gap'));
 let windowGapValue = document.getElementById('window-gap-value');
 let resetWindowsButton = document.getElementById('reset-windows');
 

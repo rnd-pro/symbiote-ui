@@ -34,12 +34,13 @@ function clampRange(value, min, max, fallback) {
  * Normalize a global tone shape applied across every preset: an optional waveform
  * override, a semitone pitch transpose, and a duration (length) scale.
  * @param {{ waveform?: string, semitones?: number, durationScale?: number }} [shape]
- * @returns {{ waveform: string, semitones: number, durationScale: number }}
+ * @returns {{ waveform: 'auto'|'sine'|'triangle'|'square'|'sawtooth', semitones: number, durationScale: number }}
  */
 export function normalizeToneShape(shape = {}) {
   let value = shape && typeof shape === 'object' ? shape : {};
+  let waveform = NOTIFICATION_SOUND_WAVEFORMS.includes(value.waveform) ? value.waveform : 'auto';
   return {
-    waveform: NOTIFICATION_SOUND_WAVEFORMS.includes(value.waveform) ? value.waveform : 'auto',
+    waveform: /** @type {'auto'|'sine'|'triangle'|'square'|'sawtooth'} */ (waveform),
     semitones: Math.round(clampRange(value.semitones, -12, 12, 0)),
     durationScale: clampRange(value.durationScale, 0.5, 2, 1),
   };
@@ -228,6 +229,8 @@ const GESTURE_EVENTS = ['pointerdown', 'keydown', 'touchstart'];
  * @property {number} [masterGain] Multiplier applied to every preset peak gain (default 1).
  * @property {boolean} [muted]     Start muted.
  * @property {() => (AudioContext | null)} [audioContextFactory] Override for tests.
+ * @property {{ waveform?: string, semitones?: number, durationScale?: number }} [toneShape]
+ *   Initial generative tone shape (waveform / pitch / length).
  */
 
 /**

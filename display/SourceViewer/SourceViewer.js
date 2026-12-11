@@ -1,5 +1,6 @@
 import Symbiote from "@symbiotejs/symbiote";
 import "../CodeBlock/CodeBlock.js";
+/** @typedef {import('../CodeBlock/CodeBlock.js').CodeBlock} CodeBlock */
 import template from "./SourceViewer.tpl.js";
 import css from "./SourceViewer.css.js";
 import { translate } from "../../locale/index.js";
@@ -246,8 +247,9 @@ export class SourceViewer extends Symbiote {
     this._syncHeaderText();
   }
 
+  /** @returns {CodeBlock|null} */
   getCodeBlock() {
-    return this.querySelector("code-block");
+    return /** @type {CodeBlock|null} */ (this.querySelector("code-block"));
   }
 
   setImageApiBase(base) {

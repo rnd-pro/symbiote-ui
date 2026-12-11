@@ -19,14 +19,28 @@ export const CANVAS_MEDIA_IMAGE_STATUS = Object.freeze({
 });
 
 /**
+ * Normalized media descriptor shape produced by
+ * `graph/media-descriptor.js#normalizeMediaDescriptor` and carried on
+ * `node.params.media`. `isMediaDescriptor` is a plain boolean check (not a
+ * TS type guard), so callers cast to this shape after it passes.
+ * @typedef {object} CanvasGraphMediaDescriptor
+ * @property {string} kind
+ * @property {string} poster
+ * @property {string} alt
+ * @property {string} [fit]
+ * @property {{ provider: string, [key: string]: unknown }} activation
+ * @property {string[]} targetIds
+ */
+
+/**
  * Return the normalized media descriptor carried by a graph node, or null when
  * the node has no activatable media.
  * @param {{ params?: { media?: unknown } }} node
- * @returns {object|null}
+ * @returns {CanvasGraphMediaDescriptor|null}
  */
 export function getCanvasGraphNodeMedia(node) {
   let media = node?.params?.media;
-  return isMediaDescriptor(media) ? media : null;
+  return isMediaDescriptor(media) ? /** @type {CanvasGraphMediaDescriptor} */ (media) : null;
 }
 
 /**
@@ -57,6 +71,7 @@ export class CanvasGraphMediaImages {
     let existing = this.#entries.get(key);
     if (existing) return existing;
 
+    /** @type {{ status: string, image: HTMLImageElement|null }} */
     let entry = { status: CANVAS_MEDIA_IMAGE_STATUS.loading, image: null };
     this.#entries.set(key, entry);
 
@@ -113,7 +128,7 @@ export function drawCanvasGraphImageFit(ctx, image, x, y, w, h, fit = 'cover') {
  * poster image was drawn, false when the caller should fall back to the icon.
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} options
- * @param {object} options.descriptor - normalized media descriptor
+ * @param {CanvasGraphMediaDescriptor} options.descriptor - normalized media descriptor
  * @param {number} options.x
  * @param {number} options.y
  * @param {number} options.radius

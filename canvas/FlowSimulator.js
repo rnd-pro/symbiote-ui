@@ -35,7 +35,7 @@ export class FlowSimulator {
   /** @type {boolean} temporarily paused by manual interaction */
   #followPaused = false;
 
-  /** @type {number|null} */
+  /** @type {ReturnType<typeof setTimeout>|null} */
   #followResumeTimer = null;
 
   /** @type {number} ms before follow resumes after manual interaction */
@@ -79,7 +79,9 @@ export class FlowSimulator {
 
     let order = this.#topologicalSort();
     let connections = this.#editor.getConnections();
-    this.#editor.emit('flowstart', { nodes: order });
+    // FlowSimulator emits app-level events not part of the core EditorEvent
+    // union (defined in core/Editor.js, outside this module's scope).
+    this.#editor.emit(/** @type {any} */ ('flowstart'), { nodes: order });
 
     try {
       for (const nodeId of order) {
@@ -87,7 +89,7 @@ export class FlowSimulator {
 
 
         this.#setNodeState(nodeId, 'processing');
-        this.#editor.emit('nodeprocessing', { nodeId });
+        this.#editor.emit(/** @type {any} */ ('nodeprocessing'), { nodeId });
 
 
         if (this.followActive && !this.#followPaused) {
@@ -96,8 +98,10 @@ export class FlowSimulator {
 
 
         let node = this.#editor.getNode(nodeId);
-        if (node?._isSubgraph && node.innerEditor) {
-          await this.#runInnerFlow(nodeId, node);
+        /** @type {import('../core/SubgraphNode.js').SubgraphNode} */
+        let subgraphNode = /** @type {any} */ (node);
+        if (subgraphNode?._isSubgraph && subgraphNode.innerEditor) {
+          await this.#runInnerFlow(nodeId, subgraphNode);
         } else {
           await this.#wait(this.speed);
         }
@@ -105,7 +109,7 @@ export class FlowSimulator {
 
 
         this.#setNodeState(nodeId, 'completed');
-        this.#editor.emit('nodecompleted', { nodeId });
+        this.#editor.emit(/** @type {any} */ ('nodecompleted'), { nodeId });
 
 
         let outgoing = connections.filter((c) => c.from === nodeId);
@@ -124,7 +128,7 @@ export class FlowSimulator {
 
 
       if (!this.#abort.signal.aborted) {
-        this.#editor.emit('flowcomplete', {});
+        this.#editor.emit(/** @type {any} */ ('flowcomplete'), {});
       }
     } finally {
       this.#running = false;

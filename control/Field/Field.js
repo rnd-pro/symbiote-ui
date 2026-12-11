@@ -6,6 +6,15 @@ import css from './Field.css.js';
 export class FormField extends Symbiote {
   static observedAttributes = ['disabled', 'required', 'readonly', 'invalid'];
 
+  /** @type {Element=} */
+  _labelEl;
+  /** @type {Element=} */
+  _hintEl;
+  /** @type {Element=} */
+  _errorEl;
+  /** @type {string=} */
+  uid;
+
   #observer = null;
 
   constructor() {
@@ -23,11 +32,12 @@ export class FormField extends Symbiote {
     this.templateProcessors.add(slotProcessor);
 
     this.templateProcessors.add((fr, fnCtx) => {
+      const self = /** @type {FormField} */ (fnCtx);
       for (const [el, slotName] of slotNames.entries()) {
         el.setAttribute('slot', slotName);
-        if (slotName === 'label') fnCtx._labelEl = el;
-        else if (slotName === 'hint') fnCtx._hintEl = el;
-        else if (slotName === 'error') fnCtx._errorEl = el;
+        if (slotName === 'label') self._labelEl = el;
+        else if (slotName === 'hint') self._hintEl = el;
+        else if (slotName === 'error') self._errorEl = el;
       }
     });
   }

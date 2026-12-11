@@ -12,8 +12,48 @@
 import { Drag } from '../interactions/Drag.js';
 import { Selector } from '../interactions/Selector.js';
 import { animateOut } from '@symbiotejs/symbiote';
-import { getShape } from '../shapes/index.js';
+import { getShape, SVGShape } from '../shapes/index.js';
 import { ensureMaterialSymbols } from '../icons/MaterialSymbols.js';
+import { SubgraphNode } from '../core/SubgraphNode.js';
+
+/**
+ * @typedef {import('../types/canvas.js').CanvasPoint} CanvasPoint
+ */
+
+/**
+ * A `<graph-node>` custom element (see node/GraphNode/GraphNode.js) as used by
+ * NodeViewManager: canvas code hangs several ad-hoc runtime properties off the
+ * GraphNode instance returned by `document.createElement('graph-node')`
+ * (resolved via the ambient `HTMLElementTagNameMap` augmentation in
+ * types/layout-misc.d.ts). These are canvas-only conventions, not part of
+ * GraphNode's own declared API.
+ * @typedef {import('../node/GraphNode/GraphNode.js').GraphNode & {
+ *   _position: CanvasPoint,
+ *   _nodeData: import('../core/Node.js').Node,
+ *   _canvas: Object,
+ *   _drag: Drag,
+ *   _dragStartPos?: CanvasPoint,
+ *   _previewCanvas?: HTMLCanvasElement,
+ *   _previewRaf?: number|null,
+ *   _cachedW?: number,
+ *   _cachedH?: number,
+ *   _innerFlowStates?: Object<string, string>,
+ *   _redrawPreview?: (() => void)|null,
+ * }} GraphNodeElement
+ */
+
+/**
+ * Drag callbacks actually supported at runtime by `Drag#initialize` (see
+ * interactions/Drag.js): its JSDoc `@param` list for `callbacks` omits
+ * `shouldStart`, even though the implementation reads and calls it. Typed
+ * locally here rather than editing that out-of-scope file.
+ * @typedef {{
+ *   shouldStart: (e: PointerEvent) => boolean,
+ *   onStart: (e: PointerEvent) => void,
+ *   onTranslate: (x: number, y: number, e: PointerEvent) => void,
+ *   onDrop: (e: PointerEvent) => void,
+ * }} NodeDragCallbacks
+ */
 
 let svgMediaClipSeq = 0;
 let svgPathBoundsCache = new Map();
@@ -107,7 +147,7 @@ function setSvgMediaClip(el, svg, shape) {
 }
 
 export class NodeViewManager {
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, GraphNodeElement>} */
   #nodeViews;
 
   /** @type {import('../core/Editor.js').NodeEditor} */
@@ -172,7 +212,7 @@ export class NodeViewManager {
 
   /**
    * @param {object} config
-   * @param {Map<string, HTMLElement>} config.nodeViews - shared Map
+   * @param {Map<string, GraphNodeElement>} config.nodeViews - shared Map
    * @param {import('../core/Editor.js').NodeEditor} config.editor
    * @param {import('../interactions/Selector.js').Selector} config.selector
    * @param {import('../interactions/SnapGrid.js').SnapGrid} config.snapGrid
@@ -186,6 +226,7 @@ export class NodeViewManager {
    * @param {function} [config.onNodeDragEnd]
    * @param {HTMLElement} config.nodesLayer
    * @param {Object} config.canvas - NodeCanvas reference for socket registration
+   * @param {function} [config.onSvgShapeReady]
    * @param {function} [config.onNodeViewReady]
    * @param {function} [config.onNodeViewRemoved]
    */
@@ -293,12 +334,11 @@ export class NodeViewManager {
   /**
    * Creates the HTMLElement for a node with its drag behavior initialized.
    * Does NOT append to the live DOM layer.
-   * @private
    * @param {import('../core/Node.js').Node} node
-   * @returns {HTMLElement}
+   * @returns {GraphNodeElement}
    */
   #createNodeElement(node) {
-    let el = document.createElement('graph-node');
+    let el = /** @type {GraphNodeElement} */ (document.createElement('graph-node'));
     el.style.position = 'absolute';
     el.style.transform = 'translate(0px, 0px)';
     el._position = { x: 0, y: 0 };
@@ -324,51 +364,55 @@ export class NodeViewManager {
     let dragStart = null;
     let dragMoved = false;
 
+    /** @type {NodeDragCallbacks} */
+    let dragCallbacks = {
+      shouldStart: (e) => {
+        if (this.#readonly && !this.#readonlyNodeDragging) return false;
+
+        let svgPath = /** @type {SVGPathElement|null} */ (el.querySelector('svg > path'));
+        if (!svgPath) return true;
+        let svg = svgPath.ownerSVGElement;
+        if (!svg) return true;
+        let rect = svg.getBoundingClientRect();
+        let vb = svg.viewBox.baseVal;
+
+        let sx = ((e.clientX - rect.left) / rect.width) * vb.width + vb.x;
+        let sy = ((e.clientY - rect.top) / rect.height) * vb.height + vb.y;
+        let pt = new DOMPoint(sx, sy);
+        return svgPath.isPointInFill(pt);
+      },
+      onStart: (e) => {
+        dragStart = { x: e.pageX, y: e.pageY };
+        dragMoved = false;
+        this.#autoSelectOnDragStart(node.id, e);
+        this.#captureDragStartPositions();
+        this.#bringToFront(node.id);
+        this.#applyLift(el);
+        this.#editor.emit(/** @type {import('../core/Editor.js').EditorEvent} */ ('nodepicked'), node);
+      },
+      onTranslate: (x, y, e) => {
+        if (!dragMoved) {
+          dragMoved = true;
+          this.#onNodeDragStart?.(node.id, el, e);
+        }
+        this.#handleGroupTranslate(node.id, el, x, y);
+      },
+      onDrop: (e) => {
+        let wasDragging = dragMoved;
+        this.#handleDrop(node.id, el, e, dragStart);
+        if (wasDragging) this.#onNodeDragEnd?.(node.id, el, e);
+        dragStart = null;
+        dragMoved = false;
+      },
+    };
+
     drag.initialize(
       el,
       {
         getPosition: () => el._position,
         getZoom: this.#getZoom,
       },
-      {
-        shouldStart: (e) => {
-          if (this.#readonly && !this.#readonlyNodeDragging) return false;
-
-          let svgPath = el.querySelector('svg > path');
-          if (!svgPath) return true;
-          let svg = svgPath.ownerSVGElement;
-          let rect = svg.getBoundingClientRect();
-          let vb = svg.viewBox.baseVal;
-
-          let sx = ((e.clientX - rect.left) / rect.width) * vb.width + vb.x;
-          let sy = ((e.clientY - rect.top) / rect.height) * vb.height + vb.y;
-          let pt = new DOMPoint(sx, sy);
-          return svgPath.isPointInFill(pt);
-        },
-        onStart: (e) => {
-          dragStart = { x: e.pageX, y: e.pageY };
-          dragMoved = false;
-          this.#autoSelectOnDragStart(node.id, e);
-          this.#captureDragStartPositions();
-          this.#bringToFront(node.id);
-          this.#applyLift(el);
-          this.#editor.emit('nodepicked', node);
-        },
-        onTranslate: (x, y, e) => {
-          if (!dragMoved) {
-            dragMoved = true;
-            this.#onNodeDragStart?.(node.id, el, e);
-          }
-          this.#handleGroupTranslate(node.id, el, x, y);
-        },
-        onDrop: (e) => {
-          let wasDragging = dragMoved;
-          this.#handleDrop(node.id, el, e, dragStart);
-          if (wasDragging) this.#onNodeDragEnd?.(node.id, el, e);
-          dragStart = null;
-          dragMoved = false;
-        },
-      }
+      dragCallbacks
     );
     el._drag = drag;
 
@@ -377,15 +421,14 @@ export class NodeViewManager {
 
   /**
    * Applies SVG shaping or subgraph previews after the element is in the live DOM.
-   * @private
    * @param {import('../core/Node.js').Node} node
-   * @param {HTMLElement} el
+   * @param {GraphNodeElement} el
    */
   #postProcessNodeView(node, el) {
 
 
-    let shape = getShape(node.shape);
-    if (shape && shape.pathData) {
+    const shape = getShape(node.shape);
+    if (shape instanceof SVGShape) {
 
 
       let vb = shape.viewBox.split(' ').map(Number);
@@ -403,7 +446,7 @@ export class NodeViewManager {
     }
 
     requestAnimationFrame(() => {
-      if (shape && shape.pathData) {
+      if (shape instanceof SVGShape) {
         let svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.classList.add('sn-node-shape-svg');
         svg.setAttribute('viewBox', shape.viewBox);
@@ -436,7 +479,7 @@ export class NodeViewManager {
         }
 
         if (this.#onSvgShapeReady) this.#onSvgShapeReady(node.id);
-      } else if (shape) {
+      } else {
 
         let size = { width: el.offsetWidth || 180, height: el.offsetHeight || 60 };
         let radius = shape.getBorderRadius(size);
@@ -447,7 +490,7 @@ export class NodeViewManager {
     });
 
 
-    if (node._isSubgraph) {
+    if (node instanceof SubgraphNode) {
       let body = el.querySelector('.sn-node-body');
       if (body) {
         let canvas = document.createElement('canvas');
@@ -501,6 +544,10 @@ export class NodeViewManager {
   }
 
 
+  /**
+   * @param {string} nodeId
+   * @param {PointerEvent} e
+   */
   #autoSelectOnDragStart(nodeId, e) {
     if (!this.#selector.isNodeSelected(nodeId)) {
       let accumulate = e.ctrlKey || e.metaKey;
@@ -516,7 +563,7 @@ export class NodeViewManager {
   #bringToFront(nodeId) {
     let el = this.#nodeViews.get(nodeId);
     if (el) {
-      el.style.zIndex = ++this.#zCounter;
+      el.style.zIndex = String(++this.#zCounter);
     }
   }
 
@@ -544,6 +591,12 @@ export class NodeViewManager {
     }
   }
 
+  /**
+   * @param {string} nodeId
+   * @param {GraphNodeElement} el
+   * @param {number} x
+   * @param {number} y
+   */
   #handleGroupTranslate(nodeId, el, x, y) {
     let finalX = x;
     let finalY = y;
@@ -576,9 +629,15 @@ export class NodeViewManager {
       this.#setNodePosition(nodeId, finalX, finalY);
     }
 
-    this.#editor.emit('nodetranslated', { id: nodeId, position: { x: finalX, y: finalY } });
+    this.#editor.emit(/** @type {import('../core/Editor.js').EditorEvent} */ ('nodetranslated'), { id: nodeId, position: { x: finalX, y: finalY } });
   }
 
+  /**
+   * @param {string} nodeId
+   * @param {GraphNodeElement} el
+   * @param {PointerEvent} e
+   * @param {{x: number, y: number}|null} dragStart
+   */
   #handleDrop(nodeId, el, e, dragStart) {
 
     if (this.#snapEnabled && !this.#snapGrid.isDynamic) {
@@ -605,12 +664,12 @@ export class NodeViewManager {
       this.#onNodeClick(nodeId, e);
     }
 
-    this.#editor.emit('nodedragged', { id: nodeId });
+    this.#editor.emit(/** @type {import('../core/Editor.js').EditorEvent} */ ('nodedragged'), { id: nodeId });
   }
 
   /**
    * Initialize subgraph preview canvas inside a graph-node
-   * @param {HTMLElement} el - graph-node element
+   * @param {GraphNodeElement} el - graph-node element
    * @param {import('../core/SubgraphNode.js').SubgraphNode} node
    * @param {HTMLCanvasElement} canvas - pre-created canvas element (already in DOM)
    */

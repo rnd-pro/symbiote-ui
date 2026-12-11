@@ -12,6 +12,18 @@ const TEXT_KEYS = {
   rejectedStatus: 'networkApproval.rejectedStatus',
 };
 
+/**
+ * @typedef {Object} NetworkApprovalText
+ * @property {string} title
+ * @property {string} heading
+ * @property {string} message
+ * @property {string} requestLabel
+ * @property {string} addressLabel
+ * @property {string} waitingStatus
+ * @property {string} approvedStatus
+ * @property {string} rejectedStatus
+ */
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;',
@@ -22,12 +34,17 @@ function escapeHtml(value) {
   })[char]);
 }
 
+/**
+ * @param {Partial<NetworkApprovalText>} [text]
+ * @param {{locale?: string, messages?: object}} [options]
+ * @returns {NetworkApprovalText}
+ */
 function serializeText(text = {}, options = {}) {
   let locale = options.locale ?? getLocalization().locale;
   let t = createTranslator({ locale, messages: options.messages });
-  let defaults = Object.fromEntries(
+  let defaults = /** @type {NetworkApprovalText} */ (Object.fromEntries(
     Object.entries(TEXT_KEYS).map(([name, key]) => [name, t(key)])
-  );
+  ));
   return { ...defaults, ...text };
 }
 
@@ -187,6 +204,9 @@ export function createNetworkApprovalCellBgScript() {
   });
 }
 
+/**
+ * @param {{text?: Partial<NetworkApprovalText>, requestId?: string, address?: string, waitEndpoint?: string, locale?: string, messages?: object}} [options]
+ */
 export function renderNetworkApprovalPage(options = {}) {
   let text = serializeText(options.text, options);
   let requestId = String(options.requestId ?? '');

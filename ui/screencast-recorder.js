@@ -59,7 +59,7 @@ function createRuntimeEvent(type, detail = {}) {
   if (typeof CustomEvent !== 'undefined') return new CustomEvent(type, { detail });
   if (typeof Event !== 'undefined') {
     let event = new Event(type);
-    event.detail = detail;
+    /** @type {*} */ (event).detail = detail;
     return event;
   }
   return { type, detail };

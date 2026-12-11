@@ -4,12 +4,12 @@ import * as LayoutTree from '../layout/LayoutTree.js';
 import {
   DEFAULT_PROVIDER_THEME,
   applyTheme,
-} from '../themes/Theme.js?v=cascade-pattern-control-1';
+} from '../themes/Theme.js';
 import {
   CASCADE_THEME_DEFAULTS,
   applyCascadeTheme,
   normalizeCascadeThemeOptions,
-} from '../themes/cascade-theme.js?v=cascade-pattern-control-1';
+} from '../themes/cascade-theme.js';
 import { createProductContextAgentView } from '../runtime/product-context.js';
 import { createProductContextToolDescriptors } from '../webmcp.js';
 import { configureMaterialSymbols } from '../icons/MaterialSymbols.js';
@@ -20,7 +20,7 @@ import '../layout/LayoutNode/LayoutNode.js';
 import '../layout/ProjectTabs/ProjectTabs.js';
 import '../canvas/NodeCanvas/NodeCanvas.js';
 import '../canvas/GraphExplorerShell/GraphExplorerShell.js';
-import '../node/GraphNode/GraphNode.js?v=cascade-demo-node-1';
+import '../node/GraphNode/GraphNode.js';
 import '../control/Button/Button.js';
 import '../display/Banner/Banner.js';
 import '../display/Badge/Badge.js';
@@ -36,10 +36,10 @@ import '../surface/Card/Card.js';
 import '../tree/TreePanel/TreePanel.js';
 import '../canvas/CanvasGraph/CanvasGraph.js';
 import '../board/KanbanBoard/KanbanBoard.js';
-import '../chat/ChatComposer/ChatComposer.js?v=voice-command-rule-icon';
-import '../chat/ChatSidebarItem/ChatSidebarItem.js?v=voice-controls-final-8';
-import '../chat/ChatSidebar/ChatSidebar.js?v=voice-controls-final-8';
-import '../chat/ChatWorkspace/ChatWorkspace.js?v=scroll-bottom-placement-1';
+import '../chat/ChatComposer/ChatComposer.js';
+import '../chat/ChatSidebarItem/ChatSidebarItem.js';
+import '../chat/ChatSidebar/ChatSidebar.js';
+import '../chat/ChatWorkspace/ChatWorkspace.js';
 import { VoiceRuntime } from '../chat/voice-runtime.js';
 import { createDialogueStage } from '../chat/dialogue-stage.js';
 import { buildAlternatingTimeline, playDialogueTimeline } from '../chat/dialogue-timeline.js';
@@ -1535,7 +1535,31 @@ CascadeDocsPanel.reg('cascade-docs-panel');
 CascadeProjectMapPanel.rootStyles = PROJECT_WORKSPACE_STYLES;
 CascadeProjectMapPanel.reg('cascade-project-map-panel');
 
+/**
+ * @typedef {object} ChatCatalogItem
+ * @property {string} id
+ * @property {string} name
+ * @property {string} cleanName
+ * @property {string} icon
+ * @property {boolean} [isActive]
+ * @property {boolean} [isExpanded]
+ * @property {string} [metaLabel]
+ * @property {string} [statusKind]
+ * @property {string} [statusIcon]
+ * @property {string} [statusTitle]
+ * @property {boolean} [composerDisabled]
+ * @property {ChatCatalogItem[]} [subChats]
+ */
+
 class CascadeChatPanel extends Symbiote {
+  /**
+   * Mock conversation transcripts keyed by chat id. Message shapes vary
+   * freely per `role` (user/agent/tool/thinking/board/...), so entries are
+   * kept as loose records rather than one rigid union.
+   * @type {Map<string, Array<Record<string, any>>>|null}
+   */
+  _mockMessagesByChat = null;
+
   initCallback() {
     this._activeChatId = 'project-graph';
     this._footerState = {
@@ -1599,7 +1623,8 @@ class CascadeChatPanel extends Symbiote {
 
   _ensureMockThreads() {
     if (this._mockMessagesByChat) return;
-    this._mockMessagesByChat = new Map([
+    /** @type {Array<[string, Array<Record<string, any>>]>} */
+    let mockThreads = [
       ['project-graph', this._initialProjectGraphMessages()],
       ['architecture-audit', [
         {
@@ -1678,7 +1703,8 @@ class CascadeChatPanel extends Symbiote {
           meta: { mode: 'plan', exitCode: 0, tools: 1, tokens: 740, cost: 0.0018, sessionId: 'demo-webmcp-contract' },
         },
       ]],
-    ]);
+    ];
+    this._mockMessagesByChat = new Map(mockThreads);
   }
 
   _initialProjectGraphMessages() {
@@ -1801,6 +1827,7 @@ class CascadeChatPanel extends Symbiote {
     ];
   }
 
+  /** @returns {ChatCatalogItem[]} */
   _mockChatCatalog() {
     return [
       {
@@ -2607,7 +2634,51 @@ const DIALOGUE_TOUR_SCRIPT = [
   { persona: 'ops', cue: 'theme', text: 'Everything is themed with the shared cascade tokens, so it matches the rest of the playground.' },
 ];
 
+/**
+ * Shape of the object returned by `createDialogueStage` (see
+ * `chat/dialogue-stage.js`), narrowed to the members this demo calls.
+ * @typedef {object} DialogueStage
+ * @property {(locale: string) => DialogueStage} setLocale
+ * @property {() => string} getLocale
+ * @property {(id: string, profile?: object) => DialogueStage} persona
+ * @property {(personaId: string, text: string, opts?: object) => Promise<void>} speak
+ * @property {(personaId?: string) => DialogueStage} cancel
+ * @property {() => DialogueStage} unlock
+ * @property {() => DialogueStage} pause
+ * @property {() => DialogueStage} resume
+ * @property {(target?: EventTarget|null) => (() => void)} installGestureUnlock
+ * @property {(personaId?: string) => boolean} isSpeaking
+ * @property {() => boolean} isSupported
+ * @property {() => DialogueStage} dispose
+ */
+
+/**
+ * Shape of the object returned by `createDialoguePlayer` (see
+ * `chat/dialogue-player.js`), narrowed to the members this demo calls.
+ * @typedef {object} DialoguePlayer
+ * @property {() => DialoguePlayer} play
+ * @property {() => DialoguePlayer} pause
+ * @property {() => DialoguePlayer} resume
+ * @property {() => DialoguePlayer} toggle
+ * @property {() => DialoguePlayer} next
+ * @property {() => DialoguePlayer} prev
+ * @property {(i: number) => DialoguePlayer} preview
+ * @property {(i: number) => DialoguePlayer} seek
+ * @property {() => DialoguePlayer} stop
+ * @property {number} index
+ * @property {number} total
+ * @property {boolean} isPlaying
+ * @property {boolean} isPaused
+ * @property {Promise<void>} done
+ */
+
 class CascadeDialogueTourPanel extends Symbiote {
+  /** @type {DialogueStage|null} */
+  _stage = null;
+
+  /** @type {DialoguePlayer|null} */
+  _player = null;
+
   init$ = {
     turns: [],
     activeIndex: -1,
@@ -2632,7 +2703,7 @@ class CascadeDialogueTourPanel extends Symbiote {
   initCallback() {
     this._cueTimer = null;
     this._crossTalkAbort = null;
-    this._stage = createDialogueStage({ locale: 'en' });
+    this._stage = /** @type {DialogueStage} */ (createDialogueStage({ locale: 'en' }));
     this._timeline = buildAlternatingTimeline(DIALOGUE_TOUR_PERSONAS, DIALOGUE_TOUR_SCRIPT);
     // Same script, but with overlap so the scheduler cross-talks the channels.
     this._crossTalkTimeline = buildAlternatingTimeline(DIALOGUE_TOUR_PERSONAS, DIALOGUE_TOUR_SCRIPT, 600);
@@ -2640,7 +2711,7 @@ class CascadeDialogueTourPanel extends Symbiote {
       this._stage.persona(id, profile);
     }
 
-    this._player = createDialoguePlayer(this._stage, this._timeline, {
+    this._player = /** @type {DialoguePlayer} */ (createDialoguePlayer(this._stage, this._timeline, {
       defaultGapMs: 220,
       onIndexChange: (index) => {
         this.$.activeIndex = index;
@@ -2649,7 +2720,7 @@ class CascadeDialogueTourPanel extends Symbiote {
       },
       onStateChange: (state) => this._applyState(state),
       onCue: (cue, turn, index) => this._flashCue(index),
-    });
+    }));
 
     this.$.turns = this._timeline.turns.map((turn, index) => this._toRow(turn, index));
     this._detachGesture = this._stage.installGestureUnlock(
@@ -3092,7 +3163,7 @@ class CascadeCursorPanel extends Symbiote {
         this._setActive(index);
         let target = PRESENTER_CURSOR_TARGETS[index];
         this.$.statusIcon = target?.icon || 'ads_click';
-        this.$.statusLabel = step.label || target?.label || 'Touring';
+        this.$.statusLabel = /** @type {{ label?: string }} */ (step).label || target?.label || 'Touring';
       },
     }).then(() => {
       if (this._abort === controller) {
@@ -4468,7 +4539,9 @@ class CascadeSpatialPanel extends Symbiote {
   initCallback() {
     this._drag = null;
     this.addEventListener('pointerdown', (event) => {
-      let node = event.target.closest?.('.spatial-node');
+      let node = /** @type {HTMLElement | null} */ (
+        /** @type {HTMLElement} */ (event.target)?.closest?.('.spatial-node')
+      );
       if (!node) return;
       event.preventDefault();
       node.setPointerCapture?.(event.pointerId);
@@ -4495,24 +4568,30 @@ class CascadeSpatialPanel extends Symbiote {
   renderCallback() {
     if (this._ready) return;
     this._ready = true;
-    [
+    /** @type {Array<[string, number, number, number]>} */
+    ([
       ['project', 0, -132, 28],
       ['runtime', 170, -46, -12],
       ['ui', 104, 116, 18],
       ['voice', -112, 118, -24],
       ['xr', -174, -40, 36],
-    ].forEach(([id, x, y, z]) => {
-      let node = this.querySelector(`[data-node="${id}"]`);
+    ]).forEach(([id, x, y, z]) => {
+      let node = /** @type {HTMLElement|null} */ (this.querySelector(`[data-node="${id}"]`));
       if (node) {
-        node.style.setProperty('--x', x);
-        node.style.setProperty('--y', y);
-        node.style.setProperty('--z', z);
+        node.style.setProperty('--x', String(x));
+        node.style.setProperty('--y', String(y));
+        node.style.setProperty('--z', String(z));
         node.style.setProperty('--scale', Math.max(0.72, 1 + z / 220).toFixed(3));
       }
     });
     this._selectNode(this.querySelector('[data-node="project"]'));
   }
 
+  /**
+   * @param {HTMLElement} node
+   * @param {number} x
+   * @param {number} y
+   */
   _setNodePosition(node, x, y) {
     let stage = this.ref.stage?.getBoundingClientRect?.();
     let maxX = Math.max(120, (stage?.width || 640) / 2 - 58);
@@ -4730,9 +4809,15 @@ CascadeSpatialPanel.rootStyles = `
 
 CascadeSpatialPanel.reg('cascade-spatial-panel');
 
-const shellMenu = document.querySelector('layout-shell-menu');
-const sidebar = document.querySelector('#lab-sidebar');
-const layout = document.querySelector('.lab-layout');
+const shellMenu = /** @type {import('../layout/LayoutShellMenu/LayoutShellMenu.js').LayoutShellMenu|null} */ (
+  document.querySelector('layout-shell-menu')
+);
+const sidebar = /** @type {import('../layout/LayoutSidebar/LayoutSidebar.js').LayoutSidebar|null} */ (
+  document.querySelector('#lab-sidebar')
+);
+const layout = /** @type {import('../layout/Layout/Layout.js').Layout} */ (
+  document.querySelector('.lab-layout')
+);
 layout.setLayoutBehavior({
   minInlineSize: 240,
   minBlockSize: 180,
@@ -4848,7 +4933,10 @@ layout.registerPanelType('agent-chat', {
     collapse: 'manual',
   },
 });
-layout.registerPanelType('theme', {
+// `attributes` is consumed at runtime by the panel host but isn't part of
+// Layout#registerPanelType's documented config JSDoc (layout/Layout/Layout.js,
+// out of scope here), so the literal is cast to bypass the excess-property check.
+layout.registerPanelType('theme', /** @type {any} */ ({
   title: 'Theme',
   icon: 'palette',
   component: 'cascade-theme-editor',
@@ -4861,7 +4949,7 @@ layout.registerPanelType('theme', {
   attributes: {
     'storage-key': CASCADE_THEME_STORAGE_KEY,
   },
-});
+}));
 layout.registerPanelType('runtime', {
   title: 'Runtime',
   icon: 'memory',
@@ -5494,7 +5582,9 @@ window.addEventListener('hashchange', () => {
   if (state.projectId) applyShowcaseView(state.projectId, state.viewId, { writeHash: false });
 });
 shellMenu?.addEventListener('click', (event) => {
-  let commandButton = event.target.closest('[data-layout-command]');
+  let commandButton = /** @type {HTMLElement | null} */ (
+    /** @type {HTMLElement} */ (event.target)?.closest?.('[data-layout-command]')
+  );
   if (!commandButton) return;
   if (commandButton.dataset.layoutCommand === 'reset') {
     applyShowcaseView(activeProjectId, activeViewByProject.get(activeProjectId));
@@ -5570,6 +5660,7 @@ function initVideoPanel(el) {
   }
 }
 
+/** @param {Element} [root] */
 function initVideoPanels(root = layout) {
   if (!root) return;
   initVideoPanel(root);
@@ -5588,8 +5679,9 @@ layout.addEventListener('playhead-change', (e) => {
   let frame = e.detail?.frame;
   if (frame == null) return;
   layout.querySelectorAll('sn-canvas-viewport').forEach((vp) => {
-    if (!vp._demoInit) return;
-    vp.setFrame(frame);
+    let panel = /** @type {import('../viewport/CanvasViewport/CanvasViewport.js').CanvasViewport & { _demoInit?: boolean }} */ (vp);
+    if (!panel._demoInit) return;
+    panel.setFrame(frame);
   });
 });
 
@@ -5597,7 +5689,7 @@ layout.addEventListener('playhead-change', (e) => {
 let videoObserver = new MutationObserver((mutations) => {
   for (let m of mutations) {
     for (let node of m.addedNodes) {
-      if (node.nodeType !== 1) continue;
+      if (!(node instanceof Element)) continue;
       initVideoPanels(node);
     }
   }

@@ -272,10 +272,16 @@ function throwIfAborted(signal) {
   if (signal?.aborted) throw abortReason(signal);
 }
 
+/**
+ * @param {number} ms
+ * @param {AbortSignal=} signal
+ * @returns {Promise<void>}
+ */
 function wait(ms, signal) {
   if (!ms) return Promise.resolve();
   if (signal?.aborted) return Promise.reject(abortReason(signal));
-  return new Promise((resolve, reject) => {
+  /** @type {Promise<void>} */
+  let promise = new Promise((resolve, reject) => {
     let onAbort = () => {
       clearTimeout(timer);
       reject(abortReason(signal));
@@ -286,6 +292,7 @@ function wait(ms, signal) {
     }, ms);
     signal?.addEventListener?.('abort', onAbort, { once: true });
   });
+  return promise;
 }
 
 function defaultFrameClockNow() {

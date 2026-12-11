@@ -25,6 +25,51 @@ import {
 } from '../chat/notification-phrases.js';
 import { normalizeLocale, SUPPORTED_LOCALES } from '../locale/index.js';
 
+/**
+ * Live phrase-bank overrides: locale -> event type -> depth -> variant strings.
+ * @typedef {Object<string, Object<string, Object<string, string[]>>>} NotificationPhraseOverrides
+ */
+
+/**
+ * The fully-normalized, bounded notification config the widget/editor consume.
+ * Always the shape returned by {@link normalizeNotificationConfig}.
+ * @typedef {object} NotificationConfig
+ * @property {boolean} enabled
+ * @property {number} soundVolume
+ * @property {number} voiceVolume
+ * @property {'auto'|'sine'|'triangle'|'square'|'sawtooth'} soundWaveform
+ * @property {number} soundPitch
+ * @property {number} soundDuration
+ * @property {boolean} soundEnabled
+ * @property {boolean} narrationEnabled
+ * @property {string} narrationDepth
+ * @property {string} locale
+ * @property {Object<string, string>} eventPresets
+ * @property {Object<string, boolean>} stageNarration
+ * @property {NotificationPhraseOverrides} phraseOverrides
+ */
+
+/**
+ * Arbitrary (e.g. persisted) settings blob accepted by
+ * {@link normalizeNotificationConfig} — every field is optional/untrusted and
+ * defensively re-validated.
+ * @typedef {object} NotificationConfigInput
+ * @property {boolean} [enabled]
+ * @property {number} [soundVolume]
+ * @property {number} [voiceVolume]
+ * @property {number} [volume] Legacy single-channel volume (seeds both channels).
+ * @property {string} [soundWaveform]
+ * @property {number} [soundPitch]
+ * @property {number} [soundDuration]
+ * @property {boolean} [soundEnabled]
+ * @property {boolean} [narrationEnabled]
+ * @property {string} [narrationDepth]
+ * @property {string} [locale]
+ * @property {Object<string, *>} [eventPresets]
+ * @property {Object<string, *>} [stageNarration]
+ * @property {*} [phraseOverrides]
+ */
+
 /** Canonical tone-preset keys (board stages), the only ones offered per event. */
 export const NOTIFICATION_PRESET_KEYS = Object.freeze(Object.keys(NOTIFICATION_TONE_PRESETS));
 
@@ -103,7 +148,12 @@ function normalizeLocaleSetting(value) {
     : 'auto';
 }
 
+/**
+ * @param {Object<string, *>} [value]
+ * @returns {Object<string, string>}
+ */
 function normalizeEventPresets(value) {
+  /** @type {Object<string, string>} */
   let result = {};
   for (let type of NOTIFICATION_EVENT_TYPES) {
     let candidate = value && typeof value === 'object' ? value[type] : undefined;
@@ -115,7 +165,12 @@ function normalizeEventPresets(value) {
   return result;
 }
 
+/**
+ * @param {Object<string, *>} [value]
+ * @returns {Object<string, boolean>}
+ */
 function normalizeStageNarration(value) {
+  /** @type {Object<string, boolean>} */
   let result = {};
   for (let stage of NOTIFICATION_BOARD_STAGES) {
     let candidate = value && typeof value === 'object' ? value[stage] : undefined;
@@ -129,8 +184,13 @@ function normalizeStageNarration(value) {
  * recognized locales/events/depths survive, and each variant is trimmed; empty
  * variant lists are dropped so the base phrase bank shows through.
  */
+/**
+ * @param {*} value
+ * @returns {NotificationPhraseOverrides}
+ */
 function normalizePhraseOverrides(value) {
   if (!value || typeof value !== 'object') return {};
+  /** @type {NotificationPhraseOverrides} */
   let result = {};
   for (let [localeKey, events] of Object.entries(value)) {
     let locale = normalizeLocale(localeKey, { fallback: '' });
@@ -153,9 +213,11 @@ function normalizePhraseOverrides(value) {
 /**
  * Normalize an arbitrary (e.g. persisted) settings blob into a complete, bounded
  * config. Always returns a fresh object safe to hand to the browser layer.
- * @param {object} [input]
+ * @param {NotificationConfigInput} [input]
+ * @returns {NotificationConfig}
  */
 export function normalizeNotificationConfig(input = {}) {
+  /** @type {NotificationConfigInput} */
   let value = input && typeof input === 'object' ? input : {};
   let shape = normalizeToneShape({
     waveform: value.soundWaveform,
@@ -181,7 +243,10 @@ export function normalizeNotificationConfig(input = {}) {
   };
 }
 
-/** The generative tone shape (waveform / pitch / length) the engine should apply. */
+/**
+ * The generative tone shape (waveform / pitch / length) the engine should apply.
+ * @param {NotificationConfig} [config]
+ */
 export function resolveToneShape(config) {
   return normalizeToneShape({
     waveform: config?.soundWaveform,
@@ -190,12 +255,20 @@ export function resolveToneShape(config) {
   });
 }
 
-/** Serialize a config for localStorage. Normalizes first so storage stays clean. */
+/**
+ * Serialize a config for localStorage. Normalizes first so storage stays clean.
+ * @param {NotificationConfigInput} [config]
+ * @returns {string}
+ */
 export function serializeNotificationConfig(config) {
   return JSON.stringify(normalizeNotificationConfig(config));
 }
 
-/** Parse a localStorage string back into a normalized config (defaults on junk). */
+/**
+ * Parse a localStorage string back into a normalized config (defaults on junk).
+ * @param {string|null|undefined} raw
+ * @returns {NotificationConfig}
+ */
 export function parseNotificationConfig(raw) {
   if (!raw) return normalizeNotificationConfig({});
   try {
@@ -210,7 +283,7 @@ export function parseNotificationConfig(raw) {
 /**
  * Resolve the tone-preset key the engine should play for an event type, honoring
  * the per-event override and falling back to the event default.
- * @param {object} config
+ * @param {NotificationConfig|null|undefined} config
  * @param {string} type
  * @returns {string}
  */
@@ -219,7 +292,12 @@ export function resolveEventPreset(config, type) {
   return presets[type] || DEFAULT_EVENT_PRESETS.generic;
 }
 
-/** Is narration allowed for a given board stage under the current config? */
+/**
+ * Is narration allowed for a given board stage under the current config?
+ * @param {NotificationConfig|null|undefined} config
+ * @param {string} stage
+ * @returns {boolean}
+ */
 export function isStageNarrationEnabled(config, stage) {
   if (!config?.narrationEnabled) return false;
   let stages = normalizeStageNarration(config?.stageNarration);
@@ -230,14 +308,14 @@ export function isStageNarrationEnabled(config, stage) {
 /**
  * The effective phrase variants for an event under the live config: the user's
  * override list when present, otherwise the built-in randomized bank.
- * @param {object} config
- * @param {{ type: string, locale?: string, depth?: string }} query
+ * @param {NotificationConfig|null|undefined} config
+ * @param {{ type?: string, locale?: string, depth?: string }} [query]
  * @returns {string[]}
  */
 export function resolvePhraseVariants(config, { type, locale, depth } = {}) {
   let resolvedLocale = normalizeLocale(locale, { fallback: 'en' });
   let resolvedDepth = normalizeDepth(depth ?? config?.narrationDepth);
-  let overrides = config?.phraseOverrides?.[resolvedLocale]?.[type]?.[resolvedDepth];
+  let overrides = type ? config?.phraseOverrides?.[resolvedLocale]?.[type]?.[resolvedDepth] : undefined;
   if (Array.isArray(overrides) && overrides.length > 0) return [...overrides];
   return listNarrationVariants({ type, locale: resolvedLocale, depth: resolvedDepth });
 }
@@ -246,7 +324,9 @@ export function resolvePhraseVariants(config, { type, locale, depth } = {}) {
  * Apply a phrase-bank edit immutably: returns a new config whose override layer
  * carries the cleaned variant list. An empty/whitespace list clears the override
  * so the base bank is restored for that slot.
- * @returns {object} normalized config
+ * @param {NotificationConfigInput} config
+ * @param {{ type?: string, locale?: string, depth?: string, variants?: string[] }} [edit]
+ * @returns {NotificationConfig} normalized config
  */
 export function setPhraseVariants(config, { type, locale, depth, variants } = {}) {
   let next = normalizeNotificationConfig(config);

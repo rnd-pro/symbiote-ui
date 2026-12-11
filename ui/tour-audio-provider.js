@@ -296,6 +296,12 @@ export function getTourAudioProviderSupport(options = {}) {
 }
 
 export function createTourCueAudioProvider(providerOptions = {}) {
+  /**
+   * @param {Object} [params]
+   * @param {object} [params.timeline]
+   * @param {AbortSignal} [params.signal]
+   * @param {object} [params.options]
+   */
   return async function provideTourCueAudio({ timeline, signal, options = {} } = {}) {
     if (signal?.aborted) throw abortError();
     let audioPlan = createTourCueAudioPlan(timeline, { ...options, ...providerOptions });

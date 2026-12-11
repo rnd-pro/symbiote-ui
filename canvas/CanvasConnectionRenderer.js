@@ -8,6 +8,10 @@ import {
   isConnectionMarkerOccluded,
 } from './ConnectionMarker.js';
 
+/**
+ * @typedef {import('../types/canvas.js').CanvasPoint} CanvasPoint
+ */
+
 export function shouldRenderConnectionDetail(zoom, isActive) {
   return zoom >= 0.5 || isActive;
 }
@@ -236,14 +240,14 @@ export class CanvasConnectionRenderer {
 
   /**
    * @param {Object} config
-   * @param {HTMLCanvasElement} config.canvasLayer
-   * @param {HTMLElement} config.dotLayer
-   * @param {Map<string, HTMLElement>} config.nodeViews
-   * @param {import('../core/GraphEditor.js').GraphEditor} config.editor
-   * @param {function(string, MouseEvent)} config.onConnectionClick
-   * @param {function(): number} config.getZoom
-   * @param {function(): {x: number, y: number}} config.getPan
-   * @param {function(Object)} config.onDotDrag
+   * @param {HTMLCanvasElement} [config.canvasLayer]
+   * @param {HTMLElement} [config.dotLayer]
+   * @param {Map<string, HTMLElement>} [config.nodeViews]
+   * @param {import('../core/Editor.js').NodeEditor} [config.editor]
+   * @param {(id: string, e: MouseEvent) => void} [config.onConnectionClick]
+   * @param {() => number} [config.getZoom]
+   * @param {() => CanvasPoint} [config.getPan]
+   * @param {(payload: Object) => void} [config.onDotDrag]
    */
   constructor(config = {}) {
     this.#canvasLayer = config.canvasLayer || document.createElement('canvas');

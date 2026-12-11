@@ -7,6 +7,17 @@ import {
   renderGraphPathStyleButton,
 } from '../graph-explorer.js';
 
+/**
+ * `<sn-loading-overlay>`/`<loading-overlay>` as used by this shell — a custom
+ * element exposing progress/visibility methods that are not part of the DOM
+ * `Element` interface.
+ * @typedef {HTMLElement & {
+ *   setProgress?: (pct?: number, phase?: string, sub?: string) => void,
+ *   hide?: () => void,
+ *   show?: () => void,
+ * }} GraphExplorerLoadingOverlay
+ */
+
 export class GraphExplorerShell extends Symbiote {
   init$ = {
     mode: 'structured',
@@ -77,11 +88,13 @@ export class GraphExplorerShell extends Symbiote {
     this.setAttribute('data-mode', normalized);
 
     const hideStructuredOnly = normalized === 'flat';
-    this.querySelectorAll('.graph-explorer-structured-only').forEach((element) => {
+    /** @type {NodeListOf<HTMLElement>} */
+    (this.querySelectorAll('.graph-explorer-structured-only')).forEach((element) => {
       element.hidden = hideStructuredOnly;
     });
     const hideFlatOnly = normalized !== 'flat';
-    this.querySelectorAll('.graph-explorer-flat-only').forEach((element) => {
+    /** @type {NodeListOf<HTMLElement>} */
+    (this.querySelectorAll('.graph-explorer-flat-only')).forEach((element) => {
       element.hidden = hideFlatOnly;
     });
   }
@@ -92,8 +105,13 @@ export class GraphExplorerShell extends Symbiote {
     renderGraphPathStyleButton(this.querySelector('[data-action="path-style"]'), this._pathStyle);
   }
 
+  /**
+   * @param {{ visible?: boolean, pct?: number, phase?: string, sub?: string }} [options]
+   */
   setLoading({ visible, pct = 0, phase = '', sub = '' } = {}) {
-    const loader = this.querySelector('sn-loading-overlay, loading-overlay');
+    const loader = /** @type {GraphExplorerLoadingOverlay|null} */ (
+      this.querySelector('sn-loading-overlay, loading-overlay')
+    );
     if (!loader) return;
     loader.setProgress?.(pct, phase, sub);
     if (visible === false) {

@@ -20,7 +20,7 @@
 export function createStateSync(config = {}) {
   /** @type {WebSocket|null} */
   let _ws = null
-  /** @type {number|null} */
+  /** @type {ReturnType<typeof setTimeout>|null} */
   let _reconnectTimer = null
   /** @type {number} last known version */
   let _version = 0

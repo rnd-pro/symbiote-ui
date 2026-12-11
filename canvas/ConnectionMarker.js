@@ -1,5 +1,11 @@
 import { CONNECTION_MARKER_METRICS } from '../tokens/scale.js';
 
+/**
+ * @typedef {{ type: 'rect', x: number, y: number, width: number, height: number, fill: string }
+ *   | { type: 'polygon', points: number[][], fill: string }
+ *   | { type: 'circle', x: number, y: number, radius: number, fill: string }} MarkerPrimitive
+ */
+
 const NON_MARKER_KINDS = new Set([
   'association',
   'containment',
@@ -456,12 +462,17 @@ function hasAtLeastTwoDistinctTangents(routes, D) {
 }
 
 
+/**
+ * @param {*} marker
+ * @returns {MarkerPrimitive[]}
+ */
 export function projectConnectionMarkerGeometry(marker) {
   if (!marker || marker.type === 'none') return [];
 
   if (marker.type === 'flow') {
     const width = CONNECTION_MARKER_METRICS.flowWidth;
     const height = CONNECTION_MARKER_METRICS.flowHeight;
+    /** @type {MarkerPrimitive[]} */
     const primitives = [{
       type: 'rect',
       x: -width / 2,

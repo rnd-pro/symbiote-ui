@@ -45,6 +45,14 @@ const ICONS = [
 
 const CLIP_BOUNDARY_SELECTOR = '.panel-content, .panel-view, panel-layout';
 
+/**
+ * Graph node elements carry a few dynamic layout fields set by the canvas
+ * (used as a fallback when the node isn't laid out via CSS transforms).
+ * @typedef {HTMLElement & {_cachedW?: number, _position?: {x: number, y: number}}} GraphNodeElement
+ */
+
+/** @typedef {import('../../canvas/NodeCanvas/NodeCanvas.js').NodeCanvas} NodeCanvas */
+
 export class QuickToolbar extends Symbiote {
   init$ = {
     items: ACTIONS,
@@ -58,7 +66,7 @@ export class QuickToolbar extends Symbiote {
     muteTitle: translate('toolbar.mute'),
     deleteTitle: translate('toolbar.delete'),
     onBtnClick: (/** @type {Event} */ e) => {
-      let btn = e.target.closest('[data-action]');
+      let btn = /** @type {Element|null} */ (e.target)?.closest('[data-action]');
       if (!btn) return;
       let action = btn.getAttribute('data-action');
       if (this._onAction) this._onAction(action, this._nodeId);
@@ -71,10 +79,10 @@ export class QuickToolbar extends Symbiote {
   /** @type {function|null} */
   _onAction = null;
 
-  /** @type {HTMLElement|null} */
+  /** @type {GraphNodeElement|null} */
   _nodeEl = null;
 
-  /** @type {number} */
+  /** @type {ReturnType<typeof setTimeout>|number} */
   _hideTimer = 0;
 
   /** @type {boolean} */
@@ -144,7 +152,7 @@ export class QuickToolbar extends Symbiote {
   /**
    * Show toolbar above a node
    * @param {string} nodeId
-   * @param {HTMLElement} nodeEl - The graph-node element
+   * @param {GraphNodeElement} nodeEl - The graph-node element
    * @param {{ sticky?: boolean }} [options]
    */
   show(nodeId, nodeEl, options = {}) {
@@ -156,7 +164,7 @@ export class QuickToolbar extends Symbiote {
     mountOverlayToDocument(this, themeSource);
     this.#syncTitle(nodeEl);
     this.#updateIcons(nodeEl);
-    let enterBtn = this.querySelector('[data-action="enter"]');
+    let enterBtn = /** @type {HTMLElement|null} */ (this.querySelector('[data-action="enter"]'));
     if (enterBtn) {
       enterBtn.hidden = nodeEl.getAttribute('node-type') !== 'subgraph';
     }
@@ -256,7 +264,7 @@ export class QuickToolbar extends Symbiote {
 
   /**
    * Update position to follow node movement
-   * @param {HTMLElement} nodeEl
+   * @param {GraphNodeElement} nodeEl
    */
   updatePosition(nodeEl) {
     if (!this._nodeId) return;
@@ -307,13 +315,15 @@ export class QuickToolbar extends Symbiote {
     this._documentEventsBound = false;
   }
 
+  /** @returns {Node|null} */
   #eventTarget(/** @type {Event} */ e) {
     let path = typeof e.composedPath === 'function' ? e.composedPath() : null;
-    return path?.[0] || e.target || null;
+    return /** @type {Node|null} */ (path?.[0] || e.target || null);
   }
 
+  /** @returns {NodeCanvas|null} */
   #getAnchorCanvas() {
-    return this._nodeEl?.closest?.('node-canvas') || null;
+    return /** @type {NodeCanvas|null} */ (this._nodeEl?.closest?.('node-canvas') || null);
   }
 
   #isAnchorVisible() {
@@ -355,7 +365,7 @@ export class QuickToolbar extends Symbiote {
   #forwardWheelToCanvas(e) {
     if (!this.hasAttribute('data-overlay-portal') || !this._nodeEl) return;
 
-    let canvas = this._nodeEl.closest?.('node-canvas');
+    let canvas = /** @type {NodeCanvas|null|undefined} */ (this._nodeEl.closest?.('node-canvas'));
     if (!canvas) return;
 
     e.preventDefault();
@@ -421,10 +431,10 @@ export class QuickToolbar extends Symbiote {
 
   /**
    * Position toolbar centered above a node in screen-space.
-   * @param {HTMLElement} nodeEl
+   * @param {GraphNodeElement} nodeEl
    */
   #positionAtNode(nodeEl) {
-    let toolbarEl = this.querySelector('.toolbar');
+    let toolbarEl = /** @type {HTMLElement|null} */ (this.querySelector('.toolbar'));
     let toolbarHeight = toolbarEl?.offsetHeight || (QuickToolbar.OFFSET_Y - QuickToolbar.GAP_Y);
     let nodeRect = nodeEl.getBoundingClientRect?.();
     let containerRect = this.parentElement?.getBoundingClientRect?.();
@@ -506,7 +516,7 @@ export class QuickToolbar extends Symbiote {
 
   /**
    * Match the screen-space toolbar to the visual scale of a transformed node.
-   * @param {HTMLElement} nodeEl
+   * @param {GraphNodeElement} nodeEl
    * @param {DOMRect|undefined} nodeRect
    * @returns {number}
    */
@@ -534,7 +544,7 @@ export class QuickToolbar extends Symbiote {
     this.$.nodeTitle = hasTitle ? title : '';
     this.toggleAttribute('data-has-title', hasTitle);
 
-    let titleRow = this.querySelector('.toolbar-title');
+    let titleRow = /** @type {HTMLElement|null} */ (this.querySelector('.toolbar-title'));
     let titleText = this.querySelector('.toolbar-title-text');
     if (titleText) titleText.textContent = this.$.nodeTitle;
     if (titleRow) titleRow.hidden = !hasTitle;
@@ -593,7 +603,7 @@ export class QuickToolbar extends Symbiote {
     let width = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
     if (!Number.isFinite(width)) width = 0;
 
-    let visibleItems = Array.from(actions.children).filter((item) => !item.hidden);
+    let visibleItems = /** @type {HTMLElement[]} */ (Array.from(actions.children)).filter((item) => !item.hidden);
     visibleItems.forEach((item, index) => {
       width += item.getBoundingClientRect?.().width || item.offsetWidth || 0;
       if (index > 0) width += gap;

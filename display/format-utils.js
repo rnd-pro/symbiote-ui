@@ -8,9 +8,17 @@ export function formatThousands(value) {
 }
 
 /**
+ * @typedef {Object} CompressionStats
+ * @property {number} [codeTok]
+ * @property {number} [ctxTok]
+ * @property {number} [totalTok]
+ * @property {number} [expanded]
+ */
+
+/**
  * Format compression stats for display.
  * Always shows savings vs expanded (beautified) baseline.
- * @param {object} [stats]
+ * @param {CompressionStats} [stats]
  * @param {string} [mode="full"]
  * @returns {string}
  */

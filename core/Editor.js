@@ -20,6 +20,68 @@ import { Frame } from './Frame.js';
  *           'clear'|'cleared'|'nodeselect'|'nodedeselect'} EditorEvent
  */
 
+/**
+ * @typedef {object} WorkflowPortJSON
+ * @property {string} name
+ * @property {string} [type]
+ * @property {string} [label]
+ */
+
+/**
+ * @typedef {object} WorkflowParamDriverJSON
+ * @property {string} [type]
+ * @property {*} [default]
+ * @property {string} [description]
+ * @property {string[]} [options]
+ */
+
+/**
+ * @typedef {object} WorkflowNodeJSON
+ * @property {string} id
+ * @property {string} [type]
+ * @property {string} [name]
+ * @property {string} [category]
+ * @property {string} [shape]
+ * @property {string} [icon]
+ * @property {string} [cacheMode]
+ * @property {Object<string, *>} [params]
+ * @property {{params?: Object<string, WorkflowParamDriverJSON>}} [driver]
+ * @property {WorkflowPortJSON[]} [inputs]
+ * @property {WorkflowPortJSON[]} [outputs]
+ */
+
+/**
+ * @typedef {object} WorkflowConnectionJSON
+ * @property {string} [id]
+ * @property {string} from
+ * @property {string} out
+ * @property {string} to
+ * @property {string} in
+ * @property {string} [kind]
+ * @property {'none'|'forward'|'reverse'|'both'} [direction]
+ * @property {object} [design]
+ */
+
+/**
+ * @typedef {object} WorkflowFrameJSON
+ * @property {string} [id]
+ * @property {string} [label]
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {number} [width]
+ * @property {number} [height]
+ * @property {string} [color]
+ */
+
+/**
+ * @typedef {object} WorkflowJSON
+ * @property {number} [version]
+ * @property {WorkflowNodeJSON[]} [nodes]
+ * @property {WorkflowConnectionJSON[]} [connections]
+ * @property {WorkflowFrameJSON[]} [frames]
+ * @property {{positions?: Object<string, number[]>}} [ui]
+ */
+
 export class NodeEditor {
   constructor() {
     /** @type {Map<string, import('./Node.js').Node>} */
@@ -246,7 +308,7 @@ export class NodeEditor {
    * Serialize editor state to symbiote-ui workflow JSON format.
    * Output is directly compatible with engine/Graph.fromJSON().
    * @param {Object<string, number[]>} [positions] - Node positions {nodeId: [x, y]}
-   * @returns {object} Workflow JSON
+   * @returns {WorkflowJSON} Workflow JSON
    */
   toJSON(positions = {}) {
     return {
@@ -314,7 +376,7 @@ export class NodeEditor {
    * Reconstruct editor state from symbiote-ui workflow JSON.
    * Enables round-trip: Editor → toJSON → fromJSON → Editor.
    * Also accepts output from engine/Graph.toJSON().
-   * @param {object} data - Workflow JSON
+   * @param {WorkflowJSON} data - Workflow JSON
    * @param {Object<string, number[]>} [positionsOut] - Optional object to populate with positions
    * @returns {NodeEditor} this
    */

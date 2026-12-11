@@ -12,6 +12,23 @@ import { alignNodes, distributeNodes } from '../interactions/SelectionGeometry.j
  * @module symbiote-ui/canvas/ViewportActions
  */
 
+/**
+ * A DOM node-view element gains a `_position` field at runtime (assigned in
+ * canvas/NodeViewManager.js, canvas/FrameManager.js and
+ * canvas/NodeCanvas/NodeCanvas.js) that plain HTMLElement doesn't declare.
+ * @typedef {HTMLElement & { _position?: import('../types/canvas.js').CanvasPoint }} NodeViewElement
+ */
+
+/**
+ * The picked-socket payload passed around by interactions/ConnectFlow.js
+ * (registerSocket/#pick) while a connection drag is in progress.
+ * @typedef {object} PickedSocketData
+ * @property {string} nodeId
+ * @property {'input'|'output'} side
+ * @property {string} key
+ * @property {Element} [element]
+ */
+
 export class ViewportActions {
   /** @type {import('../core/Editor.js').NodeEditor} */
   #editor;
@@ -19,7 +36,7 @@ export class ViewportActions {
   /** @type {import('../interactions/Selector.js').Selector} */
   #selector;
 
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, NodeViewElement>} */
   #nodeViews;
 
   /** @type {boolean} */
@@ -51,8 +68,12 @@ export class ViewportActions {
   }
 
   /**
-   * Keyboard handler — bind to container
-   * @param {KeyboardEvent} e
+   * Dispatch a cancelable UI-intent CustomEvent on the canvas element
+   * (distinct from the shared editor's event emitter below) so host code can
+   * veto an action (e.g. `preventDefault()` on 'sn-clipboard-copy').
+   * @param {string} eventName
+   * @param {*} detail
+   * @returns {boolean} false if a listener called preventDefault()
    */
   #dispatchIntent(eventName, detail) {
     if (!this.#canvas) return true;
@@ -63,6 +84,29 @@ export class ViewportActions {
     });
     this.#canvas.dispatchEvent(event);
     return !event.defaultPrevented;
+  }
+
+  /**
+   * Emit an event through the shared editor's event emitter.
+   *
+   * core/Editor.js's `EditorEvent` typedef only lists the graph's lifecycle
+   * events (nodecreate/noderemove/connectioncreate/etc). This app also emits
+   * many application-level UI-intent events through the same emitter
+   * (contextclone, contextadd, contextaddcomment, contextaddframe,
+   * dropinempty, nodemovetopos, autolayout, nodecollapse, nodemute, ...) —
+   * see e.g. canvas/NodeCanvas/NodeCanvas.js emitting 'contextadd' the same
+   * way. That looks like a real gap in `EditorEvent` rather than a bug at
+   * these call sites, but core/Editor.js is owned by other concurrent work,
+   * so widen the emit signature locally instead of narrowing these calls.
+   * @param {string} event
+   * @param {*} [data]
+   * @returns {boolean|undefined}
+   */
+  #emit(event, data) {
+    if (!this.#editor) return undefined;
+    /** @type {(event: string, data?: *) => boolean} */
+    let emit = this.#editor.emit.bind(this.#editor);
+    return emit(event, data);
   }
 
   /**
@@ -187,7 +231,7 @@ export class ViewportActions {
   /** Emit clone event for a node */
   cloneNode(nodeId) {
     if (!this.#editor || this.#readonly) return;
-    this.#editor.emit('contextclone', { nodeId });
+    this.#emit('contextclone', { nodeId });
   }
 
   /**
@@ -206,7 +250,7 @@ export class ViewportActions {
     if (el) {
       node[prop] ? el.setAttribute(attr, '') : el.removeAttribute(attr);
     }
-    this.#editor.emit(eventName, { nodeId, [prop]: node[prop] });
+    this.#emit(eventName, { nodeId, [prop]: node[prop] });
   }
 
   /** @param {string} nodeId */
@@ -228,7 +272,7 @@ export class ViewportActions {
   /**
    * Show context menu based on click target
    * @param {MouseEvent} e
-   * @param {HTMLElement} contextMenuEl - context-menu component
+   * @param {import('../menu/ContextMenu/ContextMenu.js').ContextMenu} contextMenuEl - context-menu component
    * @param {HTMLElement} container - canvas container for coordinate calc
    * @param {{ panX: number, panY: number, zoom: number }} transform
    */
@@ -236,8 +280,9 @@ export class ViewportActions {
     if (this.#readonly) return;
     e.preventDefault();
 
-    let target = e.target.closest('graph-node');
-    let connTarget = e.target.closest('.sn-conn-path');
+    let eventTarget = /** @type {HTMLElement|null} */ (e.target);
+    let target = eventTarget?.closest('graph-node');
+    let connTarget = eventTarget?.closest('.sn-conn-path');
     if (!contextMenuEl) return;
 
     let rect = container.getBoundingClientRect();
@@ -250,7 +295,7 @@ export class ViewportActions {
         { label: translate('context.deleteNode'), icon: 'delete', action: () => this.deleteNode(nodeId) },
         { label: translate('context.cloneNode'), icon: 'content_copy', action: () => this.cloneNode(nodeId) },
         { label: translate('context.selectAll'), icon: 'select_all', action: () => this.selectAll() },
-      ], e.target, e);
+      ], eventTarget, e);
     } else if (connTarget) {
       let connId = connTarget.getAttribute('data-conn-id');
       contextMenuEl.show(menuX, menuY, [
@@ -259,7 +304,7 @@ export class ViewportActions {
           icon: 'link_off',
           action: () => this.deleteConnection(connId),
         },
-      ], e.target, e);
+      ], eventTarget, e);
     } else {
       let graphX = (e.clientX - rect.left - transform.panX) / transform.zoom;
       let graphY = (e.clientY - rect.top - transform.panY) / transform.zoom;
@@ -267,17 +312,17 @@ export class ViewportActions {
         {
           label: translate('context.addNode'),
           icon: 'add_box',
-          action: () => this.#editor?.emit('contextadd', { x: graphX, y: graphY }),
+          action: () => this.#emit('contextadd', { x: graphX, y: graphY }),
         },
         {
           label: translate('context.addComment'),
           icon: 'sticky_note_2',
-          action: () => this.#editor?.emit('contextaddcomment', { x: graphX, y: graphY }),
+          action: () => this.#emit('contextaddcomment', { x: graphX, y: graphY }),
         },
         {
           label: translate('context.addFrame'),
           icon: 'dashboard',
-          action: () => this.#editor?.emit('contextaddframe', { x: graphX, y: graphY }),
+          action: () => this.#emit('contextaddframe', { x: graphX, y: graphY }),
         },
         { label: translate('context.paste'), icon: 'content_paste', action: () => this.#pasteNodes(graphX, graphY) },
         { label: translate('context.selectAll'), icon: 'select_all', action: () => this.selectAll() },
@@ -285,15 +330,15 @@ export class ViewportActions {
         {
           label: translate('context.autoLayout'),
           icon: 'auto_fix_high',
-          action: () => this.#editor?.emit('autolayout'),
+          action: () => this.#emit('autolayout'),
         },
-      ], e.target, e);
+      ], eventTarget, e);
     }
   }
 
   /**
    * Highlight sockets compatible with picked socket
-   * @param {object} socketData
+   * @param {PickedSocketData} socketData
    */
   highlightCompatibleSockets(socketData) {
     let node = this.#editor.getNode(socketData.nodeId);
@@ -350,7 +395,7 @@ export class ViewportActions {
    * Show port hints: highlight compatible ports on nearest side
    * @param {number} worldX - Cursor X in graph coordinates
    * @param {number} worldY - Cursor Y in graph coordinates
-   * @param {object} socketData - Picked socket data
+   * @param {PickedSocketData} socketData - Picked socket data
    * @returns {Set<string>}
    */
   updatePortHints(worldX, worldY, socketData) {
@@ -428,7 +473,7 @@ export class ViewportActions {
     let port = isOutput ? node.outputs[socketData.key] : node.inputs[socketData.key];
     let socketType = port?.socket?.type || 'any';
 
-    this.#editor.emit('dropinempty', {
+    this.#emit('dropinempty', {
       x,
       y,
       sourceNodeId: socketData.nodeId,
@@ -472,7 +517,7 @@ export class ViewportActions {
     for (const data of this.#clipboard) {
       let posX = x != null ? x : data.position.x + offset;
       let posY = y != null ? y : data.position.y + offset;
-      this.#editor.emit('contextclone', {
+      this.#emit('contextclone', {
         label: data.label,
         type: data.type,
         category: data.category,
@@ -499,7 +544,7 @@ export class ViewportActions {
     for (const nodeId of selected) {
       let el = this.#nodeViews.get(nodeId);
       if (el?._position) {
-        this.#editor.emit('nodemovetopos', {
+        this.#emit('nodemovetopos', {
           nodeId,
           x: el._position.x,
           y: avgY,
@@ -523,7 +568,7 @@ export class ViewportActions {
     for (const nodeId of selected) {
       let el = this.#nodeViews.get(nodeId);
       if (el?._position) {
-        this.#editor.emit('nodemovetopos', {
+        this.#emit('nodemovetopos', {
           nodeId,
           x: avgX,
           y: el._position.y,
@@ -547,7 +592,7 @@ export class ViewportActions {
     }
     let newPositions = alignNodes(nodePositions, nodeSizes, selected, 'left');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 
@@ -566,7 +611,7 @@ export class ViewportActions {
     }
     let newPositions = alignNodes(nodePositions, nodeSizes, selected, 'right');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 
@@ -585,7 +630,7 @@ export class ViewportActions {
     }
     let newPositions = alignNodes(nodePositions, nodeSizes, selected, 'top');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 
@@ -604,7 +649,7 @@ export class ViewportActions {
     }
     let newPositions = alignNodes(nodePositions, nodeSizes, selected, 'bottom');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 
@@ -623,7 +668,7 @@ export class ViewportActions {
     }
     let newPositions = distributeNodes(nodePositions, nodeSizes, selected, 'horizontal');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 
@@ -642,7 +687,7 @@ export class ViewportActions {
     }
     let newPositions = distributeNodes(nodePositions, nodeSizes, selected, 'vertical');
     for (const [id, pos] of Object.entries(newPositions)) {
-      this.#editor.emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
+      this.#emit('nodemovetopos', { nodeId: id, x: pos.x, y: pos.y });
     }
   }
 }

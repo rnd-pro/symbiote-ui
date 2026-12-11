@@ -1,3 +1,21 @@
+/**
+ * A graph node as consumed by canvas geometry helpers: the normalized shape
+ * from graph-model.js, plus whatever dynamic layout/visual fields
+ * (color, aScale, weight, mass, value, params.weight, state.weight, ...)
+ * force-layout and rendering code hang off of it at runtime.
+ * @typedef {import('../graph-model.js').CanvasGraphNormalizedNode} CanvasGraphNode
+ */
+
+/**
+ * @typedef {import('../../types/canvas.js').CanvasPoint} CanvasPoint
+ */
+
+/**
+ * A radial-menu action item, as configured via `CanvasGraph#setActionItems`
+ * (default set is `DEFAULT_MENU_ITEMS` in CanvasGraph.js: action, label, path).
+ * @typedef {{ action: string, label?: string, path?: string, danger?: boolean } & Record<string, any>} CanvasGraphMenuItem
+ */
+
 export const DOT_RADIUS = 6;
 export const HIT_RADIUS = 14;
 export const DEFAULT_NODE_COLOR = [120, 180, 255];
@@ -77,10 +95,20 @@ export function parseHexColor(value) {
   return parts.map((part) => parseInt(part, 16));
 }
 
+/**
+ * @param {CanvasGraphNode} [node]
+ * @param {Record<string, number[]>} [typeColors]
+ * @returns {number[]}
+ */
 export function getNodeColor(node, typeColors = {}) {
   return parseHexColor(node?.color) || typeColors[node?.type] || typeColors.data || DEFAULT_NODE_COLOR;
 }
 
+/**
+ * @param {CanvasGraphNode} node
+ * @param {number} conns
+ * @param {{ scale?: number }} [opts]
+ */
 export function getGroupOrbitMetrics(node, conns, opts = {}) {
   let hubScale = 1 + Math.min(conns, 8) * 0.1;
   let aScale = opts.scale ?? (node.aScale || 1);
@@ -93,18 +121,26 @@ export function getGroupOrbitMetrics(node, conns, opts = {}) {
   return { hubScale, baseR, childCount, innerR, spacing, orbitR };
 }
 
+/**
+ * @param {CanvasGraphNode} [node]
+ * @returns {number}
+ */
 export function getNodeWeight(node) {
   let raw = node?.weight ?? node?.mass ?? node?.value ?? node?.params?.weight ?? node?.state?.weight;
   if (!Number.isFinite(raw)) return 1;
   return Math.max(0.35, Math.min(8, raw));
 }
 
+/**
+ * @param {CanvasGraphNode} [node]
+ * @returns {number}
+ */
 export function getNodeWeightScale(node) {
   return Math.max(0.72, Math.min(1.9, Math.sqrt(getNodeWeight(node))));
 }
 
 /**
- * @param {object} node
+ * @param {CanvasGraphNode} node
  * @param {number} conns
  * @param {Object} [opts={}]
  * @param {number} [opts.scale]
@@ -120,10 +156,27 @@ export function getNodeRadius(node, conns, opts = {}) {
   return DOT_RADIUS * hubScale * aScale * getNodeWeightScale(node);
 }
 
+/**
+ * @param {CanvasGraphNode} [node]
+ * @param {number} [hitRadius]
+ * @returns {number}
+ */
 export function getNodeHitRadius(node, hitRadius = HIT_RADIUS) {
   return node?.isGroup ? hitRadius * 1.5 : hitRadius;
 }
 
+/**
+ * @param {object} options
+ * @param {number} options.clientX
+ * @param {number} options.clientY
+ * @param {DOMRect} options.canvasRect
+ * @param {CanvasGraphNode} options.node
+ * @param {CanvasPoint} options.position
+ * @param {{ A: number, E: number, F: number }} options.transform
+ * @param {number} [options.dpr]
+ * @param {number} [options.hitRadius]
+ * @returns {{ hit: boolean, screenX: number, screenY: number, screenRadius: number } | null}
+ */
 export function getCanvasNodeScreenHit(options) {
   let {
     clientX,
@@ -213,12 +266,12 @@ export function getLayerTransform(options) {
 
 /**
  * @param {object} options
- * @param {{ x: number, y: number }} options.world
- * @param {object} options.activeNode
- * @param {{ x: number, y: number }} options.activePosition
+ * @param {CanvasPoint} options.world
+ * @param {CanvasGraphNode} options.activeNode
+ * @param {CanvasPoint} options.activePosition
  * @param {number} options.connectionCount
- * @param {Array<{ action: string }>} options.menuItems
- * @returns {{ action: string } | null}
+ * @param {CanvasGraphMenuItem[]} options.menuItems
+ * @returns {CanvasGraphMenuItem | null}
  */
 export function getRadialMenuHit(options) {
   let { world, activeNode, activePosition, connectionCount, menuItems } = options;
@@ -239,6 +292,14 @@ export function getRadialMenuHit(options) {
   return null;
 }
 
+/**
+ * @param {object} options
+ * @param {CanvasGraphNode} options.activeNode
+ * @param {CanvasPoint} options.activePosition
+ * @param {number} options.connectionCount
+ * @param {CanvasGraphMenuItem[]} options.menuItems
+ * @param {number} [options.menuAnim]
+ */
 export function getRadialMenuLayout(options) {
   let {
     activeNode,

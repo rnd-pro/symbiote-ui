@@ -3,9 +3,16 @@ import { UID } from '@symbiotejs/symbiote/utils';
 import template from './Mentions.tpl.js';
 import css from './Mentions.css.js';
 
+/**
+ * @typedef {Object} MentionOption
+ * @property {string} value
+ * @property {string} label
+ */
+
 class Mentions extends Symbiote {
   static observedAttributes = ['trigger-char'];
 
+  /** @type {MentionOption[]} */
   #options = [];
   #isOpen = false;
   #focusedIndex = -1;
@@ -117,6 +124,7 @@ class Mentions extends Symbiote {
     this.setAttribute('trigger-char', String(val));
   }
 
+  /** @param {(string|MentionOption)[]} options */
   setOptions(options) {
     this.#options = options.map(opt => ({
       value: typeof opt === 'string' ? opt : opt.value,
@@ -136,8 +144,9 @@ class Mentions extends Symbiote {
     }
   }
 
+  /** @returns {HTMLTextAreaElement|HTMLInputElement|null} */
   #getInputElement() {
-    return this.querySelector('textarea, input');
+    return /** @type {HTMLTextAreaElement|HTMLInputElement|null} */ (this.querySelector('textarea, input'));
   }
 
   #parseChildren() {
@@ -221,6 +230,7 @@ class Mentions extends Symbiote {
     }
   }
 
+  /** @param {MentionOption} opt */
   #selectOption(opt) {
     const input = this.#getInputElement();
     if (!input) return;

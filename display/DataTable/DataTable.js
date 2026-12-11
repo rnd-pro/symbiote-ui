@@ -420,11 +420,11 @@ export class DataTable extends Symbiote {
     onBodyKeyDown: (event) => {
       const tbody = this.querySelector('tbody');
       if (!tbody) return;
-      const rows = Array.from(tbody.querySelectorAll('tr:not(.sn-data-table-details-row)'));
+      const rows = /** @type {HTMLElement[]} */ (Array.from(tbody.querySelectorAll('tr:not(.sn-data-table-details-row)')));
       if (rows.length === 0) return;
 
       const activeEl = document.activeElement;
-      let index = rows.indexOf(activeEl);
+      let index = rows.indexOf(/** @type {HTMLElement} */ (activeEl));
 
       switch (event.key) {
         case 'ArrowDown':
@@ -532,7 +532,7 @@ export class DataTable extends Symbiote {
       .map((row) => {
         let rowId = String(row.id);
         let id = `${prefix}:${encodeTargetSegment(rowId)}`;
-        let el = [...this.querySelectorAll('tr[data-row-id]')].find((candidate) => candidate.dataset?.rowId === rowId) || null;
+        let el = /** @type {HTMLElement[]} */ ([...this.querySelectorAll('tr[data-row-id]')]).find((candidate) => candidate.dataset?.rowId === rowId) || null;
         try { if (el) el.dataset.tourTargetId = id; } catch {}
         let title = rowTargetText(row, this.#columns, 1) || rowId;
         let summary = rowTargetText(row, this.#columns, 5) || rowId;
@@ -677,7 +677,7 @@ export class DataTable extends Symbiote {
     setTimeout(() => {
       const tbody = this.querySelector('tbody');
       if (!tbody) return;
-      const trs = Array.from(tbody.querySelectorAll('tr:not(.sn-data-table-details-row)'));
+      const trs = /** @type {HTMLElement[]} */ (Array.from(tbody.querySelectorAll('tr:not(.sn-data-table-details-row)')));
       if (trs.length > 0) {
         trs.forEach((tr) => {
           let isSelected = tr.dataset.rowId && this.#selectedRowIds.has(String(tr.dataset.rowId));

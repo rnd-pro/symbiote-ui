@@ -7,6 +7,25 @@ import {
   normalizeSourceSyntaxTheme,
 } from '../source-contract.js';
 
+/**
+ * @typedef {Object} SourceDocumentInput
+ * @property {string=} path
+ * @property {string=} id
+ * @property {string=} uri
+ * @property {string=} language
+ * @property {string=} lang
+ * @property {boolean=} readOnly
+ * @property {boolean=} readonly
+ * @property {boolean=} disabled
+ * @property {*=} saveAction
+ * @property {*=} save
+ * @property {*=} syntaxTheme
+ * @property {*=} syntaxTokens
+ * @property {string=} content
+ * @property {string=} raw
+ * @property {boolean=} dirty
+ */
+
 function emit(component, name, detail = {}) {
   component.dispatchEvent(new CustomEvent(name, {
     bubbles: true,
@@ -86,6 +105,7 @@ export class SourceEditor extends Symbiote {
     this.setDirty(Boolean(options.dirty));
   }
 
+  /** @param {SourceDocumentInput} [document] */
   setSourceDocument(document = {}) {
     let data = document && typeof document === 'object' ? document : {};
     if (data.path != null || data.id != null || data.uri != null) {

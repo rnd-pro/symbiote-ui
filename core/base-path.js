@@ -3,7 +3,7 @@ const patchFlag = Symbol.for('symbiote-ui.base-path.patch')
 
 export function getAppBasePath() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return ''
-  const baseEl = document.querySelector('base[href]')
+  const baseEl = /** @type {HTMLBaseElement|null} */ (document.querySelector('base[href]'))
   if (!baseEl) return ''
   const baseUrl = new URL(baseEl.href, window.location.href)
   if (baseUrl.origin !== window.location.origin) return ''

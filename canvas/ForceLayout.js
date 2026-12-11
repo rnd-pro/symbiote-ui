@@ -16,6 +16,148 @@
 import { normalizeForceGroups } from './graph-layout.js';
 import { computeCrystalTargets } from './CrystalLayout.js';
 
+/**
+ * Simulation parameters for the force layout. These mirror the options
+ * accepted by ForceWorker.js (main-thread fallback re-implements the same
+ * knobs) — most are plain tunable numbers, with a handful of caller-supplied
+ * extras (wellStrength/wellRepulsion for 'oil-cloud' mode, nodeWidth/
+ * nodeHeight defaults) that aren't part of FALLBACK_DEFAULT_OPTIONS.
+ * @typedef {object} ForceLayoutOptions
+ * @property {number} chargeStrength
+ * @property {number} linkDistance
+ * @property {number} linkStrength
+ * @property {number} groupDistance
+ * @property {number} groupStrength
+ * @property {number} centerStrength
+ * @property {number} centerPull
+ * @property {number} velocityDecay
+ * @property {number} collideStrength
+ * @property {number} collisionPadding
+ * @property {number} alphaDecay
+ * @property {number} alphaMin
+ * @property {number} alphaTarget
+ * @property {number} initialAlpha
+ * @property {'organic'|'spring'|'oil-cloud'|'crystal'} layoutAlgorithm
+ * @property {'center'|'top-left'} positionOrigin
+ * @property {number} contAlphaFloor
+ * @property {number} contAlphaTarget
+ * @property {number} brownian
+ * @property {number} brownianThresh
+ * @property {number} pinReheat
+ * @property {number} pinCap
+ * @property {number} resumeReheat
+ * @property {number} resumeCap
+ * @property {number} crystalStrength
+ * @property {'converge'|'continuous'} [mode]
+ * @property {number} [alphaFloor] - Legacy alias honored as a fallback for alphaMin/contAlphaFloor/contAlphaTarget
+ * @property {number} [wellStrength] - 'oil-cloud' mode: pull of members toward their cloud centroid
+ * @property {number} [wellRepulsion] - 'oil-cloud' mode: push between overlapping clouds
+ * @property {number} [nodeWidth] - Default node width when a node has no explicit `w`
+ * @property {number} [nodeHeight] - Default node height when a node has no explicit `h`
+ */
+
+/**
+ * The main-thread fallback simulation's own per-node particle — distinct
+ * from the core graph Node. Only carries the physics/rendering fields the
+ * fallback stepper needs.
+ * @typedef {object} SimNode
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} [fx] - Pinned X (present while dragged/pinned)
+ * @property {number} [fy] - Pinned Y (present while dragged/pinned)
+ * @property {number} w
+ * @property {number} h
+ * @property {number} mass
+ * @property {number} layoutParticipation - 0..1 warmup ramp for force participation
+ * @property {number} layoutWarmupTicks
+ * @property {number} layoutSizeScale - 0..1 warmup ramp for effective size
+ * @property {number} layoutSizeWarmupTicks
+ * @property {number} layoutFixedTicks - Remaining ticks the node stays pinned to layoutFixedX/Y
+ * @property {number} layoutFixedX
+ * @property {number} layoutFixedY
+ * @property {number} [crystalTargetX]
+ * @property {number} [crystalTargetY]
+ * @property {number} [crystalShell]
+ */
+
+/**
+ * A spring/link between two SimNodes in the fallback simulation. Both
+ * direct edges and synthetic group-cohesion edges (`group: true`) use
+ * this shape.
+ * @typedef {object} SimEdge
+ * @property {string} sourceId
+ * @property {string} targetId
+ * @property {number} restLength
+ * @property {number} strength
+ * @property {boolean} group
+ */
+
+/**
+ * @typedef {object} FallbackState
+ * @property {SimNode[]} nodes
+ * @property {SimEdge[]} edges
+ * @property {Map<string, SimNode>} nodeById
+ * @property {Object<string, string[]>} groups
+ * @property {ForceLayoutOptions} options
+ * @property {'converge'|'continuous'} mode
+ * @property {number} alpha
+ * @property {number} iteration
+ * @property {boolean} initialDoneSent
+ * @property {number} maxIterations
+ */
+
+/**
+ * Caller-supplied node description passed to ForceLayout#start()/updateConfig().
+ * @typedef {object} ForceLayoutInputNode
+ * @property {string} id
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {number} [mass]
+ * @property {string} [group]
+ * @property {number} [w]
+ * @property {number} [h]
+ * @property {number} [layoutParticipation]
+ * @property {number} [layoutWarmupTicks]
+ * @property {number} [layoutSizeScale]
+ * @property {number} [layoutSizeWarmupTicks]
+ * @property {number} [layoutFixedTicks]
+ */
+
+/**
+ * Caller-supplied edge description passed to ForceLayout#start().
+ * @typedef {object} ForceLayoutInputEdge
+ * @property {string} [from]
+ * @property {string} [source]
+ * @property {string} [to]
+ * @property {string} [target]
+ * @property {number} [strength]
+ * @property {number} [restLength]
+ * @property {number} [distance]
+ */
+
+/**
+ * Raw data accepted by ForceLayout#start().
+ * @typedef {object} ForceLayoutData
+ * @property {ForceLayoutInputNode[]} [nodes]
+ * @property {ForceLayoutInputEdge[]} [edges]
+ * @property {Object<string, string[]>} [groups] - { groupId: [nodeId, ...] }
+ * @property {Partial<ForceLayoutOptions>} [options]
+ */
+
+/**
+ * Normalized/defaulted form of ForceLayoutData retained by the instance for
+ * fallback/reconfiguration use.
+ * @typedef {object} RetainedLayoutData
+ * @property {ForceLayoutInputNode[]} nodes
+ * @property {ForceLayoutInputEdge[]} edges
+ * @property {Object<string, string[]>} groups
+ * @property {Partial<ForceLayoutOptions>} options
+ */
+
+/** @type {ForceLayoutOptions} */
 const FALLBACK_DEFAULT_OPTIONS = Object.freeze({
   chargeStrength: -150,
   linkDistance: 150,
@@ -72,36 +214,44 @@ function normalizePositionOrigin(value) {
   return value === 'center' ? 'center' : 'top-left';
 }
 
+/** @param {SimNode} [node] */
 function getParticipation(node) {
   return normalizeParticipation(node?.layoutParticipation);
 }
 
+/** @param {SimNode} [node] */
 function getLayoutSizeScale(node) {
   return normalizeSizeScale(node?.layoutSizeScale);
 }
 
+/** @param {SimNode} [node] */
 function getEffectiveMass(node) {
   return Math.max(0.35, normalizeMass(node?.mass) * getLayoutSizeScale(node));
 }
 
+/** @param {SimNode} [node] */
 function getCollisionParticipation(node) {
   let participation = getParticipation(node);
   if (participation <= 0.001) return 0;
   return clamp(0.18 + participation * 0.82, 0, 1);
 }
 
+/** @param {SimNode} [node] */
 function getMovementScale(node) {
   return getParticipation(node) / Math.max(1, getEffectiveMass(node));
 }
 
+/** @param {SimNode} [node] */
 function getEffectiveWidth(node) {
   return Math.max(1, finiteNumber(node?.w, 1) * getLayoutSizeScale(node));
 }
 
+/** @param {SimNode} [node] */
 function getEffectiveHeight(node) {
   return Math.max(1, finiteNumber(node?.h, 1) * getLayoutSizeScale(node));
 }
 
+/** @param {SimNode[]} nodes */
 function advanceLayoutParticipation(nodes) {
   for (const node of nodes) {
     if (node.layoutParticipation < 1) {
@@ -129,6 +279,10 @@ function fallbackJitter(id, axis) {
   return (hashUnit(`${id}:${axis}`) - 0.5) * 0.01;
 }
 
+/**
+ * @param {ForceLayoutData} [data]
+ * @returns {RetainedLayoutData}
+ */
 function retainLayoutData(data = {}) {
   return {
     ...data,
@@ -139,6 +293,11 @@ function retainLayoutData(data = {}) {
   };
 }
 
+/**
+ * @param {SimNode[]} nodes
+ * @param {ForceLayoutOptions} options
+ * @param {number} alpha
+ */
 function applyFallbackCrystalForces(nodes, options, alpha) {
   if (options.layoutAlgorithm !== 'crystal') return;
   let strength = clamp(finiteNumber(options.crystalStrength, FALLBACK_DEFAULT_OPTIONS.crystalStrength), 0.01, 0.8);
@@ -160,7 +319,14 @@ function applyFallbackCrystalForces(nodes, options, alpha) {
   }
 }
 
+/**
+ * @param {Map<string, SimNode>} nodeById
+ * @param {Object<string, string[]>} groups
+ * @param {ForceLayoutOptions} options
+ * @returns {Array<{id: string, members: SimNode[], x: number, y: number, radius: number}>}
+ */
 function getFallbackClouds(nodeById, groups, options) {
+  /** @type {Array<{id: string, members: SimNode[], x: number, y: number, radius: number}>} */
   let clouds = [];
   if (options.layoutAlgorithm !== 'oil-cloud') return clouds;
   for (const [groupId, memberIds] of Object.entries(groups || {})) {
@@ -187,6 +353,12 @@ function getFallbackClouds(nodeById, groups, options) {
   return clouds;
 }
 
+/**
+ * @param {Map<string, SimNode>} nodeById
+ * @param {Object<string, string[]>} groups
+ * @param {ForceLayoutOptions} options
+ * @param {number} alpha
+ */
 function applyFallbackCloudForces(nodeById, groups, options, alpha) {
   let clouds = getFallbackClouds(nodeById, groups, options);
   if (clouds.length === 0) return;
@@ -223,6 +395,10 @@ function applyFallbackCloudForces(nodeById, groups, options, alpha) {
   }
 }
 
+/**
+ * @param {Partial<ForceLayoutOptions>} [options]
+ * @returns {ForceLayoutOptions}
+ */
 function resolveFallbackOptions(options = {}) {
   let resolved = { ...FALLBACK_DEFAULT_OPTIONS, ...(options || {}) };
   resolved.alphaMin = finiteNumber(
@@ -255,16 +431,16 @@ export class ForceLayout {
   /** @type {boolean} */
   #running = false;
 
-  /** @type {object|null} */
+  /** @type {RetainedLayoutData|null} */
   #retainedData = null;
 
   /** @type {boolean} */
   #paused = false;
 
-  /** @type {object|null} */
+  /** @type {Object<string, {x: number, y: number}>|null} */
   #latestPositions = null;
 
-  /** @type {object|null} */
+  /** @type {{alpha?: number, energy?: number, iteration?: number, fallback?: boolean}|null} */
   #latestMeta = null;
 
   /** @type {number|null} */
@@ -276,7 +452,7 @@ export class ForceLayout {
   /** @type {{id: ReturnType<typeof setTimeout>|number, type: 'raf'|'timeout'}|null} */
   #fallbackTimer = null;
 
-  /** @type {object|null} */
+  /** @type {FallbackState|null} */
   #fallbackState = null;
 
   /** @type {Function|null} */
@@ -302,8 +478,13 @@ export class ForceLayout {
     this._workerUrl = workerUrl;
   }
 
+  /**
+   * @param {ForceLayoutData} [data]
+   * @returns {Object<string, {x: number, y: number}>}
+   */
   static createFallbackPositions(data = {}) {
     let nodes = Array.isArray(data.nodes) ? data.nodes : [];
+    /** @type {Object<string, {x: number, y: number}>} */
     let positions = {};
     if (nodes.length === 0) return positions;
 
@@ -629,15 +810,22 @@ export class ForceLayout {
     this.#retainedData = null;
   }
 
+  /**
+   * @param {ForceLayoutData} [data]
+   * @returns {FallbackState}
+   */
   #createMainThreadFallbackState(data = {}) {
     let rawNodes = Array.isArray(data.nodes) ? data.nodes : [];
     let rawEdges = Array.isArray(data.edges) ? data.edges : [];
     let options = resolveFallbackOptions(data.options || {});
+    /** @type {Record<string, {x: number, y: number, seedX: number, seedY: number, shell: number, center: boolean, layoutParentId: string|null}>} */
     let crystalTargets = options.layoutAlgorithm === 'crystal'
       ? computeCrystalTargets(rawNodes, rawEdges, data.groups || {}, options)
       : {};
     let fallbackPositions = ForceLayout.createFallbackPositions(data);
+    /** @type {SimNode[]} */
     let nodes = [];
+    /** @type {Map<string, SimNode>} */
     let nodeById = new Map();
 
     for (let index = 0; index < rawNodes.length; index++) {
@@ -652,10 +840,13 @@ export class ForceLayout {
         && Number.isFinite(crystalTarget.seedY)
         ? { x: crystalTarget.seedX, y: crystalTarget.seedY }
         : null;
+      let x = finiteNumber(rawNode.x, finiteNumber(crystalSeed?.x, finiteNumber(position.x, fallbackJitter(rawNode.id, 'x') * 100)));
+      let y = finiteNumber(rawNode.y, finiteNumber(crystalSeed?.y, finiteNumber(position.y, fallbackJitter(rawNode.id, 'y') * 100)));
+      /** @type {SimNode} */
       let node = {
         id: rawNode.id,
-        x: finiteNumber(rawNode.x, finiteNumber(crystalSeed?.x, finiteNumber(position.x, fallbackJitter(rawNode.id, 'x') * 100))),
-        y: finiteNumber(rawNode.y, finiteNumber(crystalSeed?.y, finiteNumber(position.y, fallbackJitter(rawNode.id, 'y') * 100))),
+        x,
+        y,
         vx: 0,
         vy: 0,
         w: Math.max(1, finiteNumber(rawNode.w, options.nodeWidth || 80)),
@@ -666,12 +857,12 @@ export class ForceLayout {
         layoutSizeScale: normalizeSizeScale(rawNode.layoutSizeScale),
         layoutSizeWarmupTicks: Math.max(0, finiteNumber(rawNode.layoutSizeWarmupTicks, 0)),
         layoutFixedTicks: Math.max(0, finiteNumber(rawNode.layoutFixedTicks, 0)),
+        layoutFixedX: x,
+        layoutFixedY: y,
         crystalTargetX: crystalTarget.x,
         crystalTargetY: crystalTarget.y,
         crystalShell: crystalTarget.shell,
       };
-      node.layoutFixedX = node.x;
-      node.layoutFixedY = node.y;
       nodes.push(node);
       nodeById.set(node.id, node);
     }
@@ -753,7 +944,9 @@ export class ForceLayout {
   #cancelFallbackFrame() {
     if (!this.#fallbackTimer) return;
     if (this.#fallbackTimer.type === 'raf' && typeof globalThis.cancelAnimationFrame === 'function') {
-      globalThis.cancelAnimationFrame(this.#fallbackTimer.id);
+      // 'raf' ids always come from requestAnimationFrame (always a number);
+      // only the 'timeout' branch's id can be a Node-typed Timeout.
+      globalThis.cancelAnimationFrame(/** @type {number} */ (this.#fallbackTimer.id));
     } else {
       clearTimeout(this.#fallbackTimer.id);
     }

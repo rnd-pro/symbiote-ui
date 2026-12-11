@@ -10,11 +10,36 @@
 
 import { Drag } from '../interactions/Drag.js';
 
+/**
+ * @typedef {import('../types/canvas.js').CanvasPoint} CanvasPoint
+ */
+
+/**
+ * A rendered graph-node element as used here: a DOM element with the
+ * canvas-only `_position` bookkeeping field dynamically attached by the
+ * node view manager.
+ * @typedef {HTMLElement & { _position?: CanvasPoint }} GraphNodeElement
+ */
+
+/**
+ * `<graph-frame>` custom element as created by `addView` below: a Symbiote
+ * element with canvas-only drag/resize/position bookkeeping fields
+ * dynamically attached beyond what the DOM `HTMLElement` interface declares.
+ * @typedef {HTMLElement & {
+ *   _position?: CanvasPoint,
+ *   _frameData?: import('../core/Frame.js').Frame,
+ *   _drag?: Drag,
+ *   _resizeDrag?: Drag,
+ *   $?: { label?: string, color?: string },
+ *   ref?: { resizeHandle?: HTMLElement },
+ * }} GraphFrameElement
+ */
+
 export class FrameManager {
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, GraphFrameElement>} */
   #frameViews = new Map();
 
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, GraphNodeElement>} */
   #nodeViews;
 
   /** @type {import('../core/Editor.js').NodeEditor} */
@@ -23,15 +48,15 @@ export class FrameManager {
   /** @type {import('./NodeCanvas/NodeCanvas.js').NodeCanvas} */
   #canvas;
 
-  /** @type {function} */
+  /** @type {(id: string, x: number, y: number) => void} */
   #setNodePosition;
 
   /**
    * @param {object} options
-   * @param {Map<string, HTMLElement>} options.nodeViews
+   * @param {Map<string, GraphNodeElement>} options.nodeViews
    * @param {import('../core/Editor.js').NodeEditor} options.editor
    * @param {import('./NodeCanvas/NodeCanvas.js').NodeCanvas} options.canvas
-   * @param {function(string, number, number): void} options.setNodePosition
+   * @param {(id: string, x: number, y: number) => void} options.setNodePosition
    */
   constructor({ nodeViews, editor, canvas, setNodePosition }) {
     this.#nodeViews = nodeViews;
@@ -114,7 +139,7 @@ export class FrameManager {
    * @param {import('../core/Frame.js').Frame} frame
    */
   addView(frame) {
-    let el = document.createElement('graph-frame');
+    let el = /** @type {GraphFrameElement} */ (document.createElement('graph-frame'));
     el.style.position = 'absolute';
     el.style.width = `${frame.width}px`;
     el.style.height = `${frame.height}px`;
@@ -191,11 +216,13 @@ export class FrameManager {
             getZoom: () => this.#canvas.$.zoom,
           },
           {
+            onStart: () => {},
             onTranslate: (x, y) => {
               let w = Math.max(120, x);
               let h = Math.max(80, y);
               this.setSize(frame.id, w, h);
             },
+            onDrop: () => {},
           }
         );
         el._resizeDrag = resizeDrag;

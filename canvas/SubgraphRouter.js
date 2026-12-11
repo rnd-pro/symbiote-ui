@@ -200,7 +200,7 @@ export class SubgraphRouter {
    * - `#graph/src/analysis/file.js?in=1&symbol=name` → drill into file, focus symbol
    * - `#graph/src/analysis/`                         → root, fly to analysis node
    *
-   * @param {NodeEditor} editor
+   * @param {import('../core/Editor.js').NodeEditor} editor
    */
   restoreFromHash(editor) {
     if (this.#destroyed || !this.#canvas) return;

@@ -174,6 +174,18 @@ export function createGraphExplorerViewController({
   let subscribers = new Set();
   let pendingFlatFocusCleanup = null;
 
+  /**
+   * @typedef {object} GraphExplorerFlatFocusOptions
+   * @property {boolean} [fit]
+   * @property {boolean} [drill]
+   * @property {boolean} [defer]
+   * @property {boolean} [pulse]
+   * @property {number} [pulseMs]
+   * @property {string} [select]
+   * @property {number} [zoom]
+   * @property {number} [padding]
+   */
+
   function snapshot() {
     return {
       shell: state.shell,
@@ -200,6 +212,12 @@ export function createGraphExplorerViewController({
     pendingFlatFocusCleanup = null;
   }
 
+  /**
+   * @param {string[]|string} nodeIds
+   * @param {GraphExplorerFlatFocusOptions} [options]
+   * @param {{ fit?: boolean }} [focusFlags]
+   * @returns {boolean}
+   */
   function runFlatFocus(nodeIds, options = {}, { fit = false } = {}) {
     let ids = normalizeFocusNodeIds(nodeIds);
     if (ids.length === 0 || !state.flatGraph) return false;
@@ -225,6 +243,11 @@ export function createGraphExplorerViewController({
     return focused;
   }
 
+  /**
+   * @param {string[]|string} nodeIds
+   * @param {GraphExplorerFlatFocusOptions} [options]
+   * @param {{ fit?: boolean }} [focusOptions]
+   */
   function deferFlatFocus(nodeIds, options = {}, focusOptions = {}) {
     if (!state.flatGraph?.addEventListener || options.defer === false) return;
     clearPendingFlatFocus();

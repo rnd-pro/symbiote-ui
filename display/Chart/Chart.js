@@ -2,6 +2,78 @@ import Symbiote from '@symbiotejs/symbiote';
 import template from './Chart.tpl.js';
 import css from './Chart.css.js';
 
+/**
+ * @typedef {Object} ChartAxisInput
+ * @property {string=} type
+ * @property {any[]=} data
+ * @property {number=} min
+ * @property {number=} max
+ * @property {string=} label
+ */
+
+/**
+ * @typedef {Object} ChartSeriesInput
+ * @property {string=} name
+ * @property {string=} type
+ * @property {any[]=} data
+ * @property {string=} color
+ */
+
+/**
+ * @typedef {Object} ChartThresholdInput
+ * @property {number=} value
+ * @property {string=} label
+ * @property {string=} color
+ */
+
+/**
+ * @typedef {Object} ChartSpecInput
+ * @property {string=} title
+ * @property {string=} type
+ * @property {ChartAxisInput=} xAxis
+ * @property {ChartAxisInput=} yAxis
+ * @property {ChartSeriesInput[]=} series
+ * @property {ChartThresholdInput[]=} thresholds
+ * @property {{show?: boolean, position?: string}=} legend
+ * @property {{show?: boolean}=} tooltip
+ */
+
+/**
+ * @typedef {Object} ChartAxis
+ * @property {'category'|'value'} type
+ * @property {string[]=} data
+ * @property {number=} min
+ * @property {number=} max
+ * @property {string=} label
+ */
+
+/**
+ * @typedef {Object} ChartSeries
+ * @property {string} name
+ * @property {string} type
+ * @property {number[]} data
+ * @property {string=} color
+ */
+
+/**
+ * @typedef {Object} ChartThreshold
+ * @property {number} value
+ * @property {string} label
+ * @property {string} color
+ */
+
+/**
+ * @typedef {Object} ChartSpec
+ * @property {string} title
+ * @property {string} type
+ * @property {ChartAxis} xAxis
+ * @property {ChartAxis} yAxis
+ * @property {ChartSeries[]} series
+ * @property {ChartThreshold[]} thresholds
+ * @property {{show: boolean, position: string}} legend
+ * @property {{show: boolean}} tooltip
+ */
+
 function emit(el, type, detail = {}) {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
 }
@@ -14,9 +86,15 @@ function normalizeNumber(value, fallback = 0) {
   return Number.isFinite(number) ? number : fallback;
 }
 
+/**
+ * @param {ChartAxisInput=} axis
+ * @param {'category'|'value'} [fallbackType]
+ * @returns {ChartAxis}
+ */
 function normalizeAxis(axis, fallbackType = 'value') {
   let data = axis && typeof axis === 'object' ? axis : {};
   let type = data.type === 'category' || data.type === 'value' ? data.type : fallbackType;
+  /** @type {ChartAxis} */
   let result = { type };
   if (Array.isArray(data.data)) result.data = data.data.map((item) => String(item));
   if (data.min != null) result.min = normalizeNumber(data.min);
@@ -40,11 +118,18 @@ export function normalizeChartColor(value, fallback = '') {
   return fallback;
 }
 
+/**
+ * @param {ChartSeriesInput|null|undefined} series
+ * @param {number} index
+ * @param {string} chartType
+ * @returns {ChartSeries}
+ */
 function normalizeSeries(series, index, chartType) {
   let data = series && typeof series === 'object' ? series : {};
   let fallbackType = chartType === 'mixed' ? 'line' : chartType;
   let type = SERIES_TYPES.has(data.type) ? data.type : fallbackType;
   if (!SERIES_TYPES.has(type)) type = 'bar';
+  /** @type {ChartSeries} */
   let normalized = {
     name: String(data.name || `Series ${index + 1}`),
     type,
@@ -55,6 +140,10 @@ function normalizeSeries(series, index, chartType) {
   return normalized;
 }
 
+/**
+ * @param {ChartSpecInput=} spec
+ * @returns {ChartSpec}
+ */
 export function normalizeChartSpec(spec = {}) {
   let data = spec && typeof spec === 'object' ? spec : {};
   let type = CHART_TYPES.has(data.type) ? data.type : 'bar';
@@ -95,7 +184,9 @@ export function normalizeChartSpec(spec = {}) {
 export class Chart extends Symbiote {
   static observedAttributes = ['title', 'type'];
 
-  #spec = {};
+  /** @type {ChartSpec} */
+  #spec = normalizeChartSpec();
+  /** @type {Set<string>} */
   #hiddenSeries = new Set();
   #brushStart = null;
   #brushElement = null;
@@ -107,7 +198,7 @@ export class Chart extends Symbiote {
       onPointerDown: (e) => this._handlePointerDown(e),
       onPointerMove: (e) => this._handlePointerMove(e),
       onPointerUp: (e) => this._handlePointerUp(e),
-      onDblClick: (e) => this._handleDblClick(e),
+      onDblClick: () => this._handleDblClick(),
     };
   }
 

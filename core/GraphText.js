@@ -154,7 +154,14 @@ export function textToGraph(text) {
  *
  * @param {string} text
  * @param {import('./Editor.js').NodeEditor} editor
- * @param {{ Socket: Function, Node: Function, Input: Function, Output: Function, Connection: Function, Frame: Function }} classes
+ * @param {{
+ *   Socket: new (name: string, options?: object) => import('./Socket.js').Socket,
+ *   Node: new (label: string, options?: object) => import('./Node.js').Node,
+ *   Input: new (socket: import('./Socket.js').Socket, label?: string, multipleConnections?: boolean) => import('./Socket.js').Input,
+ *   Output: new (socket: import('./Socket.js').Socket, label?: string, multipleConnections?: boolean) => import('./Socket.js').Output,
+ *   Connection: new (source: import('./Node.js').Node, sourceOutput: string, target: import('./Node.js').Node, targetInput: string) => import('./Connection.js').Connection,
+ *   Frame: new (label: string, options?: object) => import('./Frame.js').Frame
+ * }} classes
  * @returns {{ editor: import('./Editor.js').NodeEditor, positions: Object }}
  */
 export function textToEditor(text, editor, classes) {

@@ -1,5 +1,53 @@
 import { normalizeForceGroups } from './graph-layout.js';
 
+/**
+ * Raw caller-supplied node input for the crystal layout (a subset of the
+ * core graph Node's fields, plus grouping/size hints specific to this
+ * layout algorithm).
+ * @typedef {object} CrystalRawNode
+ * @property {string} id
+ * @property {string} [parentId]
+ * @property {string[]} [children]
+ * @property {boolean} [isGroup]
+ * @property {number} [mass]
+ * @property {number} [w]
+ * @property {number} [h]
+ * @property {number} [width]
+ * @property {number} [height]
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {number} [layoutSizeScale]
+ */
+
+/**
+ * Normalized internal node shape used once `normalizeNodes` has run.
+ * @typedef {CrystalRawNode & {parentId: string|null, children: string[], w: number, h: number, radius: number, mass: number}} CrystalNode
+ */
+
+/**
+ * Options accepted by the crystal layout entry points. All crystal-specific
+ * knobs are optional; sensible defaults come from CRYSTAL_DEFAULTS.
+ * @typedef {object} CrystalLayoutInputOptions
+ * @property {string} [rootNodeId]
+ * @property {string} [activeVisualNodeId]
+ * @property {number} [linkDistance]
+ * @property {number} [groupDistance]
+ * @property {number} [crystalRingDistance]
+ * @property {number} [crystalSpokes]
+ * @property {number} [crystalAngleJitter]
+ * @property {number} [nodeWidth]
+ * @property {number} [nodeHeight]
+ * @property {Object<string, {w?: number, h?: number, width?: number, height?: number}>} [nodeSizes]
+ * @property {Object<string, string[]>} [groups]
+ * @property {number} [startX]
+ * @property {number} [startY]
+ */
+
+/**
+ * Options after `resolveOptions` has filled in the derived/defaulted fields.
+ * @typedef {CrystalLayoutInputOptions & {linkDistance: number, groupDistance: number, ringDistance: number, spokes: number, angleJitter: number}} ResolvedCrystalOptions
+ */
+
 const CRYSTAL_DEFAULTS = Object.freeze({
   nodeWidth: 260,
   nodeHeight: 40,
@@ -39,6 +87,11 @@ function normalizeMass(value) {
   return clamp(finiteNumber(value, 1), 0.35, 8);
 }
 
+/**
+ * @param {CrystalRawNode} node
+ * @param {ResolvedCrystalOptions} options
+ * @returns {{w: number, h: number}}
+ */
 function resolveSize(node, options) {
   let configured = options.nodeSizes?.[node.id] || {};
   let defaultWidth = positiveNumber(options.nodeWidth, CRYSTAL_DEFAULTS.nodeWidth);
@@ -58,7 +111,13 @@ function resolveSize(node, options) {
   };
 }
 
+/**
+ * @param {CrystalRawNode[]} rawNodes
+ * @param {ResolvedCrystalOptions} options
+ * @returns {CrystalNode[]}
+ */
 function normalizeNodes(rawNodes, options) {
+  /** @type {CrystalNode[]} */
   let normalized = [];
   let seen = new Set();
   let ordered = [...rawNodes]
@@ -160,7 +219,7 @@ function resolveGroups(rawGroups, nodes, graph) {
   let preferredHubByMember = new Map();
   let groupHubIds = new Set();
   let entries = Object.entries(normalized)
-    .map(([groupId, memberIds]) => [groupId, [...memberIds].sort()])
+    .map(([groupId, memberIds]) => /** @type {[string, string[]]} */ ([groupId, [...memberIds].sort()]))
     .sort(([left], [right]) => left.localeCompare(right));
 
   for (let [groupId, memberIds] of entries) {
@@ -489,7 +548,7 @@ function createCrystalPlan(rawNodes, rawEdges, rawGroups, rawOptions, ignorePosi
  * @param {Array<object>} [nodes]
  * @param {Array<object>} [edges]
  * @param {Object<string, string[]>|Array<object>} [groups]
- * @param {object} [options]
+ * @param {CrystalLayoutInputOptions} [options]
  * @returns {Record<string, {x: number, y: number, seedX: number, seedY: number, shell: number, center: boolean, layoutParentId: string|null}>}
  */
 export function computeCrystalTargets(nodes = [], edges = [], groups = {}, options = {}) {
@@ -498,7 +557,7 @@ export function computeCrystalTargets(nodes = [], edges = [], groups = {}, optio
 
 /**
  * @param {{getNodes: Function, getConnections: Function}} editor
- * @param {object} [options]
+ * @param {CrystalLayoutInputOptions} [options]
  * @returns {Record<string, {x: number, y: number}>}
  */
 export function computeCrystalLayout(editor, options = {}) {

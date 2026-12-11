@@ -221,7 +221,7 @@ export class Dropdown extends Symbiote {
 
   onTriggerClick(event) {
     event.stopPropagation();
-    const popover = this.querySelector('.sn-dropdown-popover');
+    const popover = /** @type {HTMLElement|null} */ (this.querySelector('.sn-dropdown-popover'));
     // The trigger wrapper becomes the popover's implicit anchor (per-instance, no
     // document-global anchor-name), so position-area resolves against this dropdown.
     popover?.togglePopover({ source: this.querySelector('.sn-dropdown-trigger') });
@@ -231,7 +231,7 @@ export class Dropdown extends Symbiote {
     super.renderCallback?.();
     // Selecting an item dismisses the menu, matching native <select>/popover UX.
     this.addEventListener('sn-menu-item-select', () => {
-      this.querySelector('.sn-dropdown-popover')?.hidePopover?.();
+      /** @type {HTMLElement|null} */ (this.querySelector('.sn-dropdown-popover'))?.hidePopover?.();
     });
   }
 }

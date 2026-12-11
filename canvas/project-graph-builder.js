@@ -13,11 +13,50 @@ const S_EXPORT = new Socket('export')
 S_EXPORT.color = 'var(--sn-dot-output)'
 
 /**
+ * @typedef {object} ProjectSkeletonClassInfo
+ * @property {string} [f] - defining file path
+ * @property {string[]} [m] - method/member names
+ */
+
+/**
+ * @typedef {string | { id: string, [key: string]: any }} ProjectSkeletonExportEntry
+ */
+
+/**
+ * Raw skeleton payload produced by get_skeleton — a compact project index
+ * (files, directories, imports, exported symbols, classes) used to build
+ * the canvas graph.
+ * @typedef {object} ProjectSkeleton
+ * @property {Record<string, string[]>} [I] - file → import source paths
+ * @property {Record<string, string>} [L] - abbreviation → full export name
+ * @property {Record<string, ProjectSkeletonClassInfo>} [n] - className → class info
+ * @property {Record<string, ProjectSkeletonExportEntry[]>} [X] - file → exported symbol abbreviations
+ * @property {Record<string, string[]>} [f] - directory → file names
+ * @property {Record<string, string[]>} [a] - directory → asset file names
+ */
+
+/**
+ * A `core/Connection.js` `Connection` as used by this builder: cross-directory
+ * import edges get "via" metadata dynamically attached that core/Connection.js
+ * itself does not declare.
+ * @typedef {import('../core/Connection.js').Connection & { _via?: boolean, _srcDir?: string, _tgtDir?: string }} ProjectGraphConnection
+ */
+
+/**
+ * @typedef {object} BuildFileGraphResult
+ * @property {NodeEditor} editor
+ * @property {Map<string, string>} fileMap - filePath → nodeId
+ * @property {Map<string, string>} [dirMap] - dirPath → nodeId (hub nodes; currently unused)
+ * @property {Map<string, string[]>} [dirFiles] - dirPath → file paths
+ * @property {Map<string, string>} [idToPath] - nodeId → filePath
+ */
+
+/**
  * Build a file-level graph from skeleton data.
  * Each file becomes a Node, each import relationship becomes a Connection.
  *
- * @param {object} skeleton - skeleton from get_skeleton
- * @returns {{ editor: NodeEditor, fileMap: Map<string, string> }}
+ * @param {ProjectSkeleton} skeleton - skeleton from get_skeleton
+ * @returns {BuildFileGraphResult}
  */
 function buildFileGraph(skeleton) {
   const editor = new NodeEditor()
@@ -82,6 +121,7 @@ function buildFileGraph(skeleton) {
       const srcNode = editor.getNode(srcId)
       const tgtNode = editor.getNode(tgtId)
       try {
+        /** @type {ProjectGraphConnection} */
         const conn = new Connection(srcNode, 'out', tgtNode, 'in')
         // Phase 3: tag cross-directory connections as "via"
         const srcDir = dirOf(srcFile)
@@ -114,8 +154,8 @@ function buildFileGraph(skeleton) {
   }
   if (hubId) {
     const hubNode = editor.getNode(hubId)
-    if (hubNode && hubNode.options) {
-      hubNode.options.category = 'module'
+    if (hubNode) {
+      hubNode.category = 'module'
     }
   }
 
@@ -127,13 +167,23 @@ function buildFileGraph(skeleton) {
 }
 
 /**
+ * @typedef {object} BuildStructuredGraphResult
+ * @property {NodeEditor} editor
+ * @property {Map<string, string>} fileMap - filePath → nodeId
+ * @property {Map<string, string[]>} [dirFiles] - dirPath → file paths
+ * @property {Map<string, string>} [dirNodeMap] - dirPath → nodeId
+ * @property {Map<string, string>} [idToPath] - nodeId → filePath
+ * @property {Map<string, { name: string, file: string }>} [symbolMap] - symbol nodeId → { name, file }
+ */
+
+/**
  * Build a hierarchical SubgraphNode graph:
  *   Level 0: directories (SubgraphNode)
  *   Level 1: files inside directories (SubgraphNode or Node)
  *   Level 2: functions/exports inside files (Node)
  *
- * @param {object} skeleton
- * @returns {{ editor: NodeEditor, fileMap: Map<string, string> }}
+ * @param {ProjectSkeleton} skeleton
+ * @returns {BuildStructuredGraphResult}
  */
 function buildStructuredGraph(skeleton) {
   const editor = new NodeEditor()

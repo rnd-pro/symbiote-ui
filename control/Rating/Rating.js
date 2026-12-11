@@ -62,6 +62,7 @@ export class RatingControl extends Symbiote {
     return this.getAttribute('value') || '0';
   }
 
+  /** @param {string|number} val */
   set value(val) {
     this.setAttribute('value', String(val));
     this._syncInput();
@@ -71,6 +72,7 @@ export class RatingControl extends Symbiote {
     return this.getAttribute('max') || '5';
   }
 
+  /** @param {string|number} val */
   set max(val) {
     this.setAttribute('max', String(val));
     this._syncStars();
@@ -157,9 +159,9 @@ export class RatingControl extends Symbiote {
       input.toggleAttribute('disabled', this.disabled);
     }
 
-    this.setAttribute('aria-valuenow', this.value);
+    this.setAttribute('aria-valuenow', String(this.value));
     this.setAttribute('aria-valuemin', '0');
-    this.setAttribute('aria-valuemax', this.max);
+    this.setAttribute('aria-valuemax', String(this.max));
 
     if (this.disabled) {
       this.setAttribute('aria-disabled', 'true');

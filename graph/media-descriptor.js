@@ -8,14 +8,26 @@ export const MEDIA_DESCRIPTOR_SCHEMA_ID = 'https://rnd-pro.github.io/symbiote-ui
 
 const FIT_SYNONYMS = { fit: 'contain', crop: 'cover', contain: 'contain', cover: 'cover' };
 
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 function isPlainObject(value) {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string|undefined}
+ */
 function normalizeFit(value) {
   return FIT_SYNONYMS[String(value ?? '').trim().toLowerCase()];
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string[]}
+ */
 function normalizeTargetIds(value) {
   if (!Array.isArray(value)) return [];
   let ids = [];

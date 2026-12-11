@@ -49,7 +49,7 @@ export class NodeSearch extends Symbiote {
   open() {
     this.$.isOpen = true;
     requestAnimationFrame(() => {
-      let input = this.querySelector('.search-input');
+      let input = /** @type {HTMLInputElement|null} */ (this.querySelector('.search-input'));
       if (input) input.focus();
     });
   }
@@ -58,7 +58,7 @@ export class NodeSearch extends Symbiote {
     this.$.isOpen = false;
     this.$.query = '';
     this.$.results = [];
-    let input = this.querySelector('.search-input');
+    let input = /** @type {HTMLInputElement|null} */ (this.querySelector('.search-input'));
     if (input) input.value = '';
   }
 

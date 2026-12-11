@@ -110,6 +110,7 @@ export class ActionButton extends Symbiote {
     return this.getAttribute('pressed') || '';
   }
 
+  /** @param {string|boolean} value */
   set pressed(value) {
     if (value === true || value === 'true') {
       this.setAttribute('pressed', 'true');
@@ -184,7 +185,7 @@ export class ActionButton extends Symbiote {
     const tabIdx = (this.#disabled || loading) ? -1 : 0;
     this.setAttribute('tabindex', String(tabIdx));
     this.tabIndex = tabIdx;
-    let spinner = this.querySelector('.sn-button-spinner');
+    let spinner = /** @type {HTMLElement|null} */ (this.querySelector('.sn-button-spinner'));
     if (spinner) spinner.hidden = !loading;
   }
 }

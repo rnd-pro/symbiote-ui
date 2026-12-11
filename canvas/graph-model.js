@@ -1,3 +1,32 @@
+import { Node } from '../core/Node.js';
+
+/**
+ * @typedef {import('../core/Node.js').Node & import('../types/canvas.js').CanvasGroupableNode} CanvasNode
+ */
+
+/**
+ * @typedef {object} CanvasGraphRawModel
+ * @property {any[]} [nodes]
+ * @property {any[]} [connections]
+ * @property {any[]} [edges]
+ * @property {string[]} [rootNodes]
+ * @property {Record<string, any>|any[]} [groups]
+ * @property {Record<string, { groups?: Record<string, any>|any[] }>} [views]
+ */
+
+/**
+ * @typedef {{ id: string, label: string, type: string, parentId: string|null, group: string|null,
+ *   isGroup: boolean, children: string[] } & Record<string, any>} CanvasGraphNormalizedNode
+ */
+
+/**
+ * @typedef {{ from: string, to: string } & Record<string, any>} CanvasGraphNormalizedEdge
+ */
+
+/**
+ * @param {any} value
+ * @returns {string[]}
+ */
 function normalizeIdList(value) {
   if (!Array.isArray(value)) return [];
   let result = [];
@@ -11,6 +40,10 @@ function normalizeIdList(value) {
   return result;
 }
 
+/**
+ * @param {any} rawNode
+ * @returns {CanvasGraphNormalizedNode|null}
+ */
 function normalizeNode(rawNode) {
   if (!rawNode || typeof rawNode !== 'object') return null;
   const id = String(rawNode.id || '').trim();
@@ -28,6 +61,10 @@ function normalizeNode(rawNode) {
   };
 }
 
+/**
+ * @param {any} rawEdge
+ * @returns {CanvasGraphNormalizedEdge|null}
+ */
 function normalizeEdge(rawEdge) {
   if (!rawEdge || typeof rawEdge !== 'object') return null;
   const rawFrom = rawEdge.from ?? rawEdge.source?.node ?? rawEdge.source?.id ?? rawEdge.source;
@@ -38,6 +75,10 @@ function normalizeEdge(rawEdge) {
   return { ...rawEdge, from, to };
 }
 
+/**
+ * @param {any} rawGroup
+ * @returns {string[]}
+ */
 function normalizeGroupMemberList(rawGroup) {
   if (Array.isArray(rawGroup)) return normalizeIdList(rawGroup);
   if (!rawGroup || typeof rawGroup !== 'object') return [];
@@ -50,20 +91,31 @@ function normalizeGroupMemberList(rawGroup) {
   );
 }
 
+/**
+ * @param {Record<string, any>|any[]} [rawGroups]
+ * @returns {Array<[string, string[]]>}
+ */
 function getRawGroupEntries(rawGroups) {
   if (Array.isArray(rawGroups)) {
     return rawGroups
-      .map((group) => [String(group?.id || '').trim(), normalizeGroupMemberList(group)])
+      .map((group) => /** @type {[string, string[]]} */ ([String(group?.id || '').trim(), normalizeGroupMemberList(group)]))
       .filter(([id]) => id);
   }
   if (rawGroups && typeof rawGroups === 'object') {
     return Object.entries(rawGroups)
-      .map(([id, group]) => [String(id || '').trim(), normalizeGroupMemberList(group)])
+      .map(([id, group]) => /** @type {[string, string[]]} */ ([String(id || '').trim(), normalizeGroupMemberList(group)]))
       .filter(([id]) => id);
   }
   return [];
 }
 
+/**
+ * @param {Record<string, string[]>} groups
+ * @param {Map<string, CanvasGraphNormalizedNode>} nodesById
+ * @param {string} groupId
+ * @param {string[]} [memberIds]
+ * @param {{ includeGroupNode?: boolean }} [options]
+ */
 function addGroupMembers(groups, nodesById, groupId, memberIds, { includeGroupNode = true } = {}) {
   const id = String(groupId || '').trim();
   if (!id) return;
@@ -85,6 +137,10 @@ function addGroupMembers(groups, nodesById, groupId, memberIds, { includeGroupNo
   if (members.length > 0) groups[id] = members;
 }
 
+/**
+ * @param {{ model?: CanvasGraphRawModel, nodes?: CanvasGraphNormalizedNode[], nodesById?: Map<string, CanvasGraphNormalizedNode> }} [args]
+ * @returns {Record<string, string[]>}
+ */
 export function normalizeCanvasGraphGroups({ model = {}, nodes = [], nodesById = new Map() } = {}) {
   const groups = {};
 
@@ -113,10 +169,18 @@ export function normalizeCanvasGraphGroups({ model = {}, nodes = [], nodesById =
   return groups;
 }
 
+/**
+ * @param {CanvasGraphRawModel} [model]
+ * @returns {{ nodes: CanvasGraphNormalizedNode[], edges: CanvasGraphNormalizedEdge[], rootNodes: string[], groups: Record<string, string[]> }}
+ */
 export function normalizeCanvasGraphModel(model = {}) {
+  /** @type {CanvasGraphNormalizedNode[]} */
   const nodes = [];
+  /** @type {Map<string, CanvasGraphNormalizedNode>} */
   const nodesById = new Map();
+  /** @type {CanvasGraphNormalizedEdge[]} */
   const edges = [];
+  /** @type {string[]} */
   const rootNodes = [];
 
   for (const rawNode of model.nodes || []) {
@@ -131,6 +195,7 @@ export function normalizeCanvasGraphModel(model = {}) {
     if (node.children.length > 0) node.isGroup = true;
   }
 
+  /** @type {Map<string, string[]>} */
   const parentChildren = new Map();
   for (const node of nodes) {
     if (!node.parentId || !nodesById.has(node.parentId)) continue;
@@ -170,6 +235,10 @@ export function normalizeCanvasGraphModel(model = {}) {
   };
 }
 
+/**
+ * @param {CanvasGraphRawModel} [model]
+ * @returns {{ nodes: Map<string, CanvasGraphNormalizedNode>, edges: CanvasGraphNormalizedEdge[], rootNodes: string[], groups: Record<string, string[]> }}
+ */
 export function createCanvasGraphStore(model = {}) {
   const normalized = normalizeCanvasGraphModel(model);
   return {
@@ -191,23 +260,19 @@ export function createCanvasGraphStore(model = {}) {
 export function groupNodes(editor, nodeIds, groupId, groupLabel = 'Group') {
   if (!editor || !nodeIds || nodeIds.length === 0) return null;
   let gId = groupId || 'group-' + Date.now();
-  let groupNode = {
+  /** @type {CanvasNode} */
+  let groupNode = new Node(groupLabel, {
     id: gId,
-    label: groupLabel,
     type: 'group',
     category: 'group',
     shape: 'group',
-    inputs: {},
-    outputs: {},
-    controls: {},
-    params: {},
-    parentId: null,
-    isGroup: true,
-    children: [],
-  };
+  });
+  groupNode.parentId = null;
+  groupNode.isGroup = true;
+  groupNode.children = [];
 
   for (const id of nodeIds) {
-    let node = editor.getNode(id);
+    let node = /** @type {CanvasNode|undefined} */ (editor.getNode(id));
     if (node) {
       node.parentId = gId;
       groupNode.children.push(id);
@@ -226,12 +291,12 @@ export function groupNodes(editor, nodeIds, groupId, groupLabel = 'Group') {
  */
 export function ungroupNodes(editor, groupId) {
   if (!editor) return false;
-  let groupNode = editor.getNode(groupId);
+  let groupNode = /** @type {CanvasNode|undefined} */ (editor.getNode(groupId));
   if (!groupNode) return false;
 
   let children = groupNode.children || [];
   for (const childId of children) {
-    let childNode = editor.getNode(childId);
+    let childNode = /** @type {CanvasNode|undefined} */ (editor.getNode(childId));
     if (childNode) {
       childNode.parentId = null;
     }
@@ -250,14 +315,14 @@ export function ungroupNodes(editor, groupId) {
  */
 export function addNodesToGroup(editor, groupId, nodeIds) {
   if (!editor || !nodeIds || nodeIds.length === 0) return false;
-  let groupNode = editor.getNode(groupId);
+  let groupNode = /** @type {CanvasNode|undefined} */ (editor.getNode(groupId));
   if (!groupNode) return false;
 
   groupNode.isGroup = true;
   groupNode.children = groupNode.children || [];
 
   for (const id of nodeIds) {
-    let node = editor.getNode(id);
+    let node = /** @type {CanvasNode|undefined} */ (editor.getNode(id));
     if (node) {
       node.parentId = groupId;
       if (!groupNode.children.includes(id)) {
@@ -278,9 +343,9 @@ export function removeNodesFromGroup(editor, nodeIds) {
   if (!editor || !nodeIds || nodeIds.length === 0) return false;
 
   for (const id of nodeIds) {
-    let node = editor.getNode(id);
+    let node = /** @type {CanvasNode|undefined} */ (editor.getNode(id));
     if (node && node.parentId) {
-      let groupNode = editor.getNode(node.parentId);
+      let groupNode = /** @type {CanvasNode|undefined} */ (editor.getNode(node.parentId));
       if (groupNode && groupNode.children) {
         groupNode.children = groupNode.children.filter((cid) => cid !== id);
         if (groupNode.children.length === 0) {

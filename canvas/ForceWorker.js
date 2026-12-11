@@ -1441,11 +1441,13 @@ function startConverge() {
 
 let continuousAlpha = 1;
 let continuousIteration = 0;
+/** Whether the initial 'done' message has been sent for the current continuous run. */
+let initialDoneSent = false;
 
 function startContinuous() {
   continuousAlpha = clampNumber(finiteNumber(config.initialAlpha, 1), config.contAlphaFloor, 1);
   continuousIteration = 0;
-  self._initialDoneSent = false;
+  initialDoneSent = false;
 
 
   self.postMessage({ type: 'nodeIds', ids: getNodeIds() });
@@ -1502,8 +1504,8 @@ function startContinuousLoop() {
     );
 
 
-    if (!self._initialDoneSent && Math.abs(continuousAlpha - config.contAlphaTarget) < 0.05) {
-      self._initialDoneSent = true;
+    if (!initialDoneSent && Math.abs(continuousAlpha - config.contAlphaTarget) < 0.05) {
+      initialDoneSent = true;
       self.postMessage({
         type: 'done',
         positions: getPositions(),

@@ -145,7 +145,7 @@ class PinInput extends Symbiote {
 
   #handlePaste(event, index) {
     event.preventDefault();
-    const data = (event.clipboardData || window.clipboardData).getData('text');
+    const data = (event.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
     if (!data) return;
 
     let targetIndex = index;

@@ -17,6 +17,31 @@
  * @returns {Record<string, {x: number, y: number}>}
  */
 
+/**
+ * A graph Node as seen by the layout algorithms here — may actually be a
+ * `SubgraphNode` at runtime (hence the optional `_isSubgraph` marker), but
+ * this module only relies on the base `Node` shape plus that marker.
+ * @typedef {import('../core/Node.js').Node & {_isSubgraph?: boolean}} AutoLayoutNode
+ */
+
+/**
+ * @param {import('../core/Editor.js').NodeEditor} editor - The node editor
+ * @param {object} [options]
+ * @param {number} [options.nodeWidth=180] - Default node width
+ * @param {number} [options.nodeHeight=140] - Default node height
+ * @param {number} [options.gapX=60] - Horizontal gap between layers
+ * @param {number} [options.gapY=30] - Vertical gap between sibling nodes
+ * @param {number} [options.startX=60] - Starting X
+ * @param {number} [options.startY=60] - Starting Y
+ * @param {number} [options.crossingPasses=4] - Crossing-minimization sweep count
+ * @param {Object<string, {x: number, y: number}>} [options.existingPositions] - Prior positions used to minimize visual drift
+ * @param {Object<string, string[]>} [options.groups] - { groupId: [nodeId, ...] }
+ * @param {Object<string, { w: number, h: number }>} [options.nodeSizes] - Per-node dimensions
+ * @param {'LR'|'TB'} [options.direction='LR'] - Layout direction
+ * @param {number} [options.maxLayerRows=Infinity] - Max nodes per layer column before wrapping
+ * @param {object} [options.overlap] - Forwarded to resolveFinalOverlaps({ paddingX, paddingY, passes })
+ * @returns {Record<string, {x: number, y: number}>}
+ */
 export function computeAutoLayout(editor, options = {}) {
   let {
     nodeWidth = 180,
@@ -614,7 +639,7 @@ export function computeAutoLayout(editor, options = {}) {
  * - Sibling subtrees are packed tightly without overlap
  * - Supports per-node dimensions via `nodeSizes`
  *
- * @param {NodeEditor} editor - The node editor
+ * @param {import('../core/Editor.js').NodeEditor} editor - The node editor
  * @param {object} options
  * @param {Object<string, { w: number, h: number }>} [options.nodeSizes] - Per-node dimensions
  * @param {number} [options.gapX=40] - Horizontal indentation per depth level
@@ -727,6 +752,7 @@ export function computeTreeLayout(editor, options = {}) {
   }
 
 
+  /** @type {Map<string, AutoLayoutNode>} */
   let nodeMap = new Map(nodes.map((n) => [n.id, n]));
   let dirIdSet = dirPaths ? new Set(Object.keys(dirPaths)) : new Set();
   roots.sort((a, b) => {

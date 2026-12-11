@@ -1,3 +1,19 @@
+/**
+ * @typedef {import('../../types/canvas.js').CanvasPoint} CanvasPoint
+ * @typedef {import('../../types/canvas.js').CanvasRect} CanvasRect
+ */
+
+/**
+ * An axis-aligned world-space bounding box, as produced by
+ * CanvasGraph's `_getVisibleGraphFrame()` / `_getVisibleFocusFrame()`.
+ * @typedef {{ minX: number, minY: number, maxX: number, maxY: number }} CanvasGraphFrame
+ */
+
+/**
+ * The pan/zoom viewport state used throughout CanvasGraph.
+ * @typedef {{ zoom: number, panX: number, panY: number }} CanvasGraphViewportState
+ */
+
 export const MIN_CANVAS_GRAPH_ZOOM = 0.02;
 export const MAX_CANVAS_GRAPH_ZOOM = 5;
 export const MAX_ZOOM_OUT_FIT_MULTIPLIER = 4;
@@ -40,6 +56,12 @@ export function createFocusTransitionClock(explicitStartTime) {
   };
 }
 
+/**
+ * @param {CanvasPoint[]} points
+ * @param {CanvasPoint} start
+ * @param {CanvasPoint} end
+ * @returns {CanvasPoint[]}
+ */
 export function alignSampledRouteEndpoints(points, start, end) {
   if (!Array.isArray(points) || points.length < 2 || !start || !end) return points;
   let first = points[0];
@@ -63,6 +85,21 @@ export function alignSampledRouteEndpoints(points, start, end) {
   });
 }
 
+/**
+ * @param {object} [options]
+ * @param {number} [options.transitionMs]
+ * @param {number} [options.duration]
+ * @param {number} [options.transitionMarkerMs]
+ * @param {number} [options.routeDistance]
+ * @param {number} [options.distanceScale]
+ * @param {number} [options.speed]
+ * @param {number} [options.minMs]
+ * @param {number} [options.maxMs]
+ * @param {number} [options.fallbackMs]
+ * @param {number} [options.motionScale]
+ * @param {boolean} [options.disabled]
+ * @returns {number}
+ */
 export function resolveCanvasGraphTransitionDuration({
   transitionMs,
   duration,
@@ -97,6 +134,11 @@ export function resolveCanvasGraphTransitionDuration({
   return Math.max(0, resolved * scale);
 }
 
+/**
+ * @param {Partial<CanvasGraphViewportState>} [viewport]
+ * @param {CanvasRect} [rect]
+ * @returns {CanvasPoint}
+ */
 export function viewportToCameraCenter(viewport, rect) {
   let zoom = Number.isFinite(viewport?.zoom) && viewport.zoom > 0 ? viewport.zoom : 1;
   return {
@@ -105,6 +147,12 @@ export function viewportToCameraCenter(viewport, rect) {
   };
 }
 
+/**
+ * @param {Partial<CanvasPoint>} [center]
+ * @param {number} [zoom]
+ * @param {CanvasRect} [rect]
+ * @returns {CanvasGraphViewportState}
+ */
 export function cameraCenterToViewport(center, zoom, rect) {
   let safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : MIN_CANVAS_GRAPH_ZOOM;
   return {
@@ -114,6 +162,20 @@ export function cameraCenterToViewport(center, zoom, rect) {
   };
 }
 
+/**
+ * @param {object} [options]
+ * @param {CanvasPoint} [options.startCenter]
+ * @param {CanvasPoint} [options.routeCenter]
+ * @param {CanvasPoint} [options.targetCenter]
+ * @param {number} [options.startZoom]
+ * @param {number} [options.routeZoom]
+ * @param {number} [options.targetZoom]
+ * @param {CanvasRect} [options.rect]
+ * @param {number} [options.progress]
+ * @param {number} [options.minZoom]
+ * @param {number} [options.maxZoom]
+ * @returns {CanvasGraphViewportState}
+ */
 export function resolveCanvasGraphCameraArc({
   startCenter,
   routeCenter,
@@ -154,6 +216,11 @@ export function resolveCanvasGraphCameraArc({
   return cameraCenterToViewport(center, zoom, rect);
 }
 
+/**
+ * @param {number} [padding]
+ * @param {CanvasRect} [rect]
+ * @returns {number}
+ */
 export function resolveFitPadding(padding, rect) {
   let requested = Number.isFinite(padding) ? padding : 0;
   let minSide = Math.min(rect?.width || 0, rect?.height || 0);
@@ -162,6 +229,12 @@ export function resolveFitPadding(padding, rect) {
   return Math.max(0, Math.min(requested, maxPadding));
 }
 
+/**
+ * @param {CanvasGraphFrame|null} [frame]
+ * @param {CanvasRect} [rect]
+ * @param {number} [padding]
+ * @returns {number}
+ */
 export function resolveFrameFitZoom(frame, rect, padding = 0) {
   if (!frame || !rect || rect.width === 0 || rect.height === 0) return MIN_CANVAS_GRAPH_ZOOM;
   let graphW = frame.maxX - frame.minX || 1;
@@ -172,6 +245,15 @@ export function resolveFrameFitZoom(frame, rect, padding = 0) {
   );
 }
 
+/**
+ * @param {object} [options]
+ * @param {CanvasGraphFrame|null} [options.frame]
+ * @param {CanvasRect} [options.rect]
+ * @param {number} [options.padding]
+ * @param {number} [options.minZoom]
+ * @param {number} [options.maxZoom]
+ * @returns {CanvasGraphViewportState & { padding: number }}
+ */
 export function resolveCanvasGraphViewportFit({
   frame,
   rect,
@@ -195,6 +277,14 @@ export function resolveCanvasGraphViewportFit({
   };
 }
 
+/**
+ * @param {object} [options]
+ * @param {CanvasGraphFrame|null} [options.frame]
+ * @param {CanvasRect} [options.rect]
+ * @param {number} [options.padding]
+ * @param {number} [options.visibleNodeCount]
+ * @returns {number}
+ */
 export function resolveCanvasGraphMinZoom({
   frame,
   rect,

@@ -45,6 +45,14 @@ export function prepareGraphBuild({
   };
 }
 
+/**
+ * @param {object} params
+ * @param {{functions?: number, classes?: number}} [params.skeletonStats]
+ * @param {number} params.fileCount
+ * @param {number} params.edgeCount
+ * @param {number} params.viaCount
+ * @returns {Array<[number, string]>}
+ */
 export function buildGraphStatItems({
   skeletonStats = {},
   fileCount,

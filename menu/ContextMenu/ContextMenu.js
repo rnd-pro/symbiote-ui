@@ -6,6 +6,18 @@ import { styles } from './ContextMenu.css.js';
 
 const CONTEXT_MENU_VIEWPORT_GUTTER = 8;
 
+/**
+ * @typedef {Object} ContextMenuItemInput
+ * @property {string=} label
+ * @property {string=} icon
+ * @property {string=} detail
+ * @property {(() => void)=} action
+ * @property {boolean=} disabled
+ * @property {boolean=} destructive
+ * @property {boolean=} checked
+ * @property {boolean=} divider
+ */
+
 class CtxItem extends Symbiote {
   init$ = {
     label: '',
@@ -129,35 +141,42 @@ export class ContextMenu extends Symbiote {
       if (items.length === 0) return;
 
       const activeEl = this.ownerDocument?.activeElement;
-      const activeItem = activeEl?.closest('ctx-item');
-      let index = items.indexOf(activeItem);
+      const activeItem = /** @type {HTMLElement|null|undefined} */ (activeEl?.closest('ctx-item'));
+      let index = items.indexOf(/** @type {HTMLElement} */ (activeItem));
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         index = (index + 1) % items.length;
-        items[index].querySelector('.sn-ctx-btn')?.focus();
+        this.#focusMenuButton(items[index]);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         index = (index - 1 + items.length) % items.length;
-        items[index].querySelector('.sn-ctx-btn')?.focus();
+        this.#focusMenuButton(items[index]);
       } else if (e.key === 'Home') {
         e.preventDefault();
-        items[0].querySelector('.sn-ctx-btn')?.focus();
+        this.#focusMenuButton(items[0]);
       } else if (e.key === 'End') {
         e.preventDefault();
-        items[items.length - 1].querySelector('.sn-ctx-btn')?.focus();
+        this.#focusMenuButton(items[items.length - 1]);
       }
     },
   };
 
+  /** @param {HTMLElement} item */
+  #focusMenuButton(item) {
+    const btn = /** @type {HTMLElement|null} */ (item?.querySelector('.sn-ctx-btn'));
+    btn?.focus();
+  }
+
+  /** @returns {HTMLElement[]} */
   getItemsElements() {
-    return Array.from(this.querySelectorAll('ctx-item:not([disabled]):not([divider])'));
+    return /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('ctx-item:not([disabled]):not([divider])')));
   }
 
   focusFirstItem() {
     const el = this.querySelector('ctx-item:not([disabled]):not([divider])');
     if (el) {
-      const btn = el.querySelector('.sn-ctx-btn');
+      const btn = /** @type {HTMLElement|null} */ (el.querySelector('.sn-ctx-btn'));
       if (btn) btn.focus();
     }
   }
@@ -259,7 +278,7 @@ export class ContextMenu extends Symbiote {
    * Show action descriptors at viewport coordinates.
    * @param {number} x
    * @param {number} y
-   * @param {Array<object>} items
+   * @param {ContextMenuItemInput[]} items
    * @param {Element|null} [triggerEl]
    * @param {PointerEvent|MouseEvent|null} [activationEvent]
    */

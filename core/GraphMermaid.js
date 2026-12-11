@@ -40,7 +40,7 @@ const MERMAID_SHAPE_PATTERNS = [
 /**
  * Arrow patterns with optional label.
  * Supports: -->, --->, -->|label|, -- label -->
- * @type {Array<{re: RegExp}>}
+ * @type {RegExp[]}
  */
 const ARROW_PATTERNS = [
 

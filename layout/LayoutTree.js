@@ -42,6 +42,17 @@
  */
 
 /**
+ * @typedef {{
+ *   behavior?: LayoutBehavior,
+ *   uiInvoked?: boolean,
+ *   closed?: boolean,
+ *   source?: string,
+ *   global?: boolean,
+ *   [key: string]: any
+ * }} PanelState
+ */
+
+/**
  * @typedef {Object} PanelNode
  * @property {string} id - Unique node ID
  * @property {'panel'} type - Node type
@@ -50,7 +61,7 @@
  * @property {boolean} [autoCollapsed] - Whether panel was collapsed by responsive layout behavior.
  * @property {boolean} [manualExpanded] - Whether an auto-collapsible panel was manually expanded.
  * @property {LayoutBehavior} [behavior] Responsive behavior at this insertion point.
- * @property {Object} [panelState] - Panel-specific state
+ * @property {PanelState} [panelState] - Panel-specific state
  */
 
 /**
@@ -69,6 +80,7 @@
  * @typedef {PanelNode | SplitNode} LayoutNode
  */
 
+/** @type {Readonly<Required<LayoutBehavior>>} */
 export const DEFAULT_LAYOUT_BEHAVIOR = Object.freeze({
   importance: 50,
   minInlineSize: 220,
@@ -111,6 +123,12 @@ function optionalBehavior(behavior) {
     : undefined
 }
 
+/**
+ * Normalize a partial layout behavior, filling in missing fields from a fallback.
+ * @param {Partial<LayoutBehavior>} [behavior]
+ * @param {LayoutBehavior} [fallback]
+ * @returns {Required<LayoutBehavior>}
+ */
 export function normalizeLayoutBehavior(behavior = {}, fallback = DEFAULT_LAYOUT_BEHAVIOR) {
   let base = fallback && typeof fallback === 'object' ? fallback : DEFAULT_LAYOUT_BEHAVIOR
   let input = behavior && typeof behavior === 'object' ? behavior : {}
@@ -183,10 +201,12 @@ export function generateId() {
 /**
  * Create a panel node
  * @param {string} panelType - Panel content type
- * @param {Object} [panelState] - Initial panel state
+ * @param {PanelState} [panelState] - Initial panel state
+ * @param {LayoutBehavior} [behavior]
  * @returns {PanelNode}
  */
 export function createPanel(panelType, panelState = {}, behavior = undefined) {
+  /** @type {PanelNode} */
   let panel = {
     id: generateId(),
     type: 'panel',
@@ -217,6 +237,7 @@ export function createSplit(
   behavior = undefined,
   options = {}
 ) {
+  /** @type {SplitNode} */
   let split = {
     id: generateId(),
     type: 'split',
@@ -403,12 +424,13 @@ export function deserialize(json) {
 }
 
 /**
- * Clone a layout tree (deep copy)
- * @param {LayoutNode} root - Root node
- * @returns {LayoutNode}
+ * Deep clone any JSON-serializable value (layout tree, behavior, panel state, ...)
+ * @template T
+ * @param {T} root - Value to clone
+ * @returns {T}
  */
 export function clone(root) {
-  return deserialize(serialize(root))
+  return JSON.parse(JSON.stringify(root))
 }
 
 /**
@@ -677,7 +699,7 @@ export function setNodeBehavior(root, nodeId, behavior, fallback = DEFAULT_LAYOU
  * @returns {LayoutBehavior}
  */
 export function getNodeBehavior(node, fallback = DEFAULT_LAYOUT_BEHAVIOR) {
-  let panelStateBehavior = node?.panelState?.behavior
+  let panelStateBehavior = node && node.type === 'panel' ? node.panelState?.behavior : undefined
   let mergedFallback = normalizeLayoutBehavior(panelStateBehavior || {}, fallback)
   return normalizeLayoutBehavior(node?.behavior || {}, mergedFallback)
 }
@@ -725,8 +747,9 @@ export function clearPriorityCompression(root) {
  * Apply runtime-only split ratios that let lower-importance panels absorb
  * responsive compression before auto-collapse is evaluated.
  * @param {LayoutNode | null} root
- * @param {Object} viewport
- * @param {number} viewport.inlineSize
+ * @param {Object} [viewport]
+ * @param {number} [viewport.inlineSize]
+ * @param {number} [viewport.blockSize]
  * @param {LayoutBehavior} [viewport.fallbackBehavior]
  * @param {Object} [options]
  * @param {LayoutBehavior} [options.fallbackBehavior]

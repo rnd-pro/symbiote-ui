@@ -20,6 +20,12 @@ import {
   isConnectionMarkerOccluded,
 } from './ConnectionMarker.js';
 
+/**
+ * @typedef {import('../types/canvas.js').CanvasNodeViewElement} NodeViewEl
+ * @typedef {import('../types/canvas.js').CanvasNodeShapeExt} ShapeExt
+ * @typedef {import('../core/Connection.js').Connection & import('../types/canvas.js').CanvasConnectionExt} CanvasConnection
+ */
+
 function getSvgRouteHalfWidth(path) {
   try {
     const view = path?.ownerDocument?.defaultView;
@@ -172,7 +178,7 @@ export function renderConnectionBatch(connections, renderConnection, reconcileMa
 }
 
 export class ConnectionRenderer {
-  /** @type {Map<string, import('../core/Connection.js').Connection>} */
+  /** @type {Map<string, CanvasConnection>} */
   #connectionData = new Map();
 
   /** @type {Map<string, Array<{x: number, y: number}>>} */
@@ -188,7 +194,7 @@ export class ConnectionRenderer {
   /** @type {SVGElement} - overlay layer for dots (z-index above nodes) */
   #dotLayer;
 
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, NodeViewEl>} */
   #nodeViews;
 
   /** @type {import('../core/Editor.js').NodeEditor} */
@@ -254,7 +260,7 @@ export class ConnectionRenderer {
    * @param {object} config
    * @param {SVGElement} config.svgLayer
    * @param {SVGElement} [config.dotLayer]
-   * @param {Map<string, HTMLElement>} config.nodeViews
+   * @param {Map<string, NodeViewEl>} config.nodeViews
    * @param {import('../core/Editor.js').NodeEditor} config.editor
    * @param {function} config.onConnectionClick - (connId, event)
    * @param {function} config.getZoom - Returns current zoom level
@@ -270,7 +276,7 @@ export class ConnectionRenderer {
     this.#onDotDrag = onDotDrag || null;
   }
 
-  /** @returns {Map<string, import('../core/Connection.js').Connection>} */
+  /** @returns {Map<string, CanvasConnection>} */
   get data() {
     return this.#connectionData;
   }
@@ -379,7 +385,7 @@ export class ConnectionRenderer {
   /**
    * Read the current rendered node size. SVG nodes can resize after creation
    * through params, so offset dimensions must take precedence over stale cache.
-   * @param {HTMLElement} nodeEl
+   * @param {NodeViewEl} nodeEl
    * @param {number} fallbackWidth
    * @param {number} fallbackHeight
    * @returns {{ width: number, height: number }}
@@ -522,7 +528,7 @@ export class ConnectionRenderer {
     this.#progressivePcbQueue.delete(conn.id);
     this.#connectionPoints.delete(conn.id);
     this.#markerModels.delete(conn.id);
-    let path = this.#svgLayer.querySelector(`[data-conn-id="${conn.id}"]`);
+    let path = /** @type {SVGPathElement} */ (this.#svgLayer.querySelector(`[data-conn-id="${conn.id}"]`));
     if (path) {
 
       path.style.opacity = '0';
@@ -711,7 +717,7 @@ export class ConnectionRenderer {
       let el = this.#nodeViews.get(nodeId);
       if (!el?._position) continue;
 
-      let shape = getShape(el.getAttribute('node-shape'));
+      let shape = /** @type {ShapeExt} */ (getShape(el.getAttribute('node-shape')));
       if (shape?.pathData && shape.getEdgePoint) continue;
       if (!shape?.getSidePosition) continue;
 
@@ -1123,15 +1129,15 @@ export class ConnectionRenderer {
    * For SVG shapes with a target position, computes dynamic edge point
    * in the direction of the connected node (connector slides along perimeter).
    *
-   * @param {HTMLElement} nodeEl
+   * @param {NodeViewEl} nodeEl
    * @param {string} portKey
    * @param {'input'|'output'} side
    * @param {{ x: number, y: number }} [targetPos] - center of the connected node (for dynamic edge)
-   * @returns {{ x: number, y: number }}
+   * @returns {{ x: number, y: number, angle?: number }}
    */
   getSocketOffset(nodeEl, portKey, side, targetPos) {
 
-    let shape = getShape(nodeEl.getAttribute('node-shape'));
+    let shape = /** @type {ShapeExt} */ (getShape(nodeEl.getAttribute('node-shape')));
     let nodeData = nodeEl._nodeData;
     if (shape && shape.pathData && nodeData) {
       let size = this.#getNodeSize(nodeEl, 180, 100);
@@ -1248,7 +1254,8 @@ export class ConnectionRenderer {
 
     if (container) {
       let portItems = container.querySelectorAll('port-item');
-      for (const portItem of portItems) {
+      for (const portItemEl of portItems) {
+        let portItem = /** @type {Element & { $: { key?: string } }} */ (portItemEl);
         if (portItem.$.key === portKey) {
           let socket = portItem.querySelector('.sn-socket');
           if (socket) {
@@ -1266,7 +1273,7 @@ export class ConnectionRenderer {
 
   /**
    * Render a single connection SVG path with tangent-aware Bézier and gradient coloring
-   * @param {import('../core/Connection.js').Connection} conn
+   * @param {CanvasConnection} conn
    * @returns {void}
    */
   #render(conn, _changedNodeId = '', options = {}) {
@@ -1314,7 +1321,7 @@ export class ConnectionRenderer {
 
     let transientRequest = this.#transientRequestForConnection(conn);
     let pathStyle = transientRequest?.style || this.#pathStyle;
-    let path = this.#svgLayer.querySelector(`[data-conn-id="${conn.id}"]`);
+    let path = /** @type {SVGPathElement} */ (this.#svgLayer.querySelector(`[data-conn-id="${conn.id}"]`));
     let renderFullPcb = options.fullPcb === true || this.#progressivePcbSuspended();
     let pcbSignature = '';
     if (pathStyle === 'pcb') {
@@ -1644,15 +1651,15 @@ export class ConnectionRenderer {
    */
   #updateDot(connId, end, x, y, side = 'output', socketType = 'data') {
     let dotId = `${connId}-${end}`;
-    let dot = this.#dotLayer.querySelector(`[data-conn-dot="${dotId}"]`);
+    let dot = /** @type {SVGCircleElement} */ (this.#dotLayer.querySelector(`[data-conn-dot="${dotId}"]`));
     if (!dot) {
       dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       dot.setAttribute('data-conn-dot', dotId);
       dot.setAttribute('r', '7');
       this.#dotLayer.appendChild(dot);
     }
-    dot.setAttribute('cx', x);
-    dot.setAttribute('cy', y);
+    dot.setAttribute('cx', String(x));
+    dot.setAttribute('cy', String(y));
 
 
     if (!dot.hasAttribute('data-svg-wired')) {
@@ -1752,7 +1759,7 @@ export class ConnectionRenderer {
     if (!nodeEl || !node) return;
 
     let shapeName = nodeEl.getAttribute('data-svg-shape') || nodeEl.getAttribute('node-shape');
-    let shape = getShape(shapeName);
+    let shape = /** @type {ShapeExt} */ (getShape(shapeName));
     if (!shape?.pathData || !shape.getEdgePoint) return;
 
     let size = this.#getNodeSize(nodeEl, 100, 100);
@@ -1824,7 +1831,7 @@ export class ConnectionRenderer {
    * @param {'input'|'output'} side
    * @param {number} wx - world X
    * @param {number} wy - world Y
-   * @param {object} portData - Input/Output instance
+   * @param {{ socket?: { name?: string, color?: string } }} portData - Input/Output instance
    */
   #createFreeDot(nodeId, key, side, wx, wy, portData) {
     let dotId = `free-${nodeId}-${side}-${key}`;
@@ -1837,8 +1844,8 @@ export class ConnectionRenderer {
     dot.setAttribute('data-port-key', key);
     dot.setAttribute('data-port-side', side);
     dot.setAttribute('r', '7');
-    dot.setAttribute('cx', wx);
-    dot.setAttribute('cy', wy);
+    dot.setAttribute('cx', String(wx));
+    dot.setAttribute('cy', String(wy));
     dot.style.pointerEvents = 'auto';
     dot.style.cursor = 'crosshair';
 
@@ -1898,7 +1905,7 @@ export class ConnectionRenderer {
     if (!nodeEl || !node) return;
 
     let shapeName = nodeEl.getAttribute('data-svg-shape') || nodeEl.getAttribute('node-shape');
-    let shape = getShape(shapeName);
+    let shape = /** @type {ShapeExt} */ (getShape(shapeName));
     if (!shape?.pathData) return;
 
     let size = { width: nodeEl.offsetWidth || 100, height: nodeEl.offsetHeight || 100 };
@@ -1907,14 +1914,14 @@ export class ConnectionRenderer {
 
     for (const dot of dots) {
       let key = dot.getAttribute('data-port-key');
-      let side = dot.getAttribute('data-port-side');
+      let side = /** @type {'input'|'output'} */ (dot.getAttribute('data-port-side'));
       let ports = side === 'output' ? node.outputs : node.inputs;
       let keys = Object.keys(ports);
       let index = keys.indexOf(key);
       if (index < 0) continue;
       let sp = shape.getSocketPosition(side, index, keys.length, size);
-      dot.setAttribute('cx', pos.x + sp.x);
-      dot.setAttribute('cy', pos.y + sp.y);
+      dot.setAttribute('cx', String(pos.x + sp.x));
+      dot.setAttribute('cy', String(pos.y + sp.y));
     }
   }
 

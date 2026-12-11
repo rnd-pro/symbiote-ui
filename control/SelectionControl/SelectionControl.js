@@ -24,6 +24,13 @@ export class SelectionControl extends Symbiote {
   #type;
   #observer = null;
 
+  /** @type {Element=} */
+  _hintEl;
+  /** @type {Element=} */
+  _errorEl;
+  /** @type {string=} */
+  uid;
+
   #onClick = (event) => {
     if (this.disabled || this.readonly) {
       event.preventDefault();
@@ -72,10 +79,11 @@ export class SelectionControl extends Symbiote {
     this.templateProcessors.add(slotProcessor);
 
     this.templateProcessors.add((fr, fnCtx) => {
+      const self = /** @type {SelectionControl} */ (fnCtx);
       for (const [el, slotName] of slotNames.entries()) {
         el.setAttribute('slot', slotName);
-        if (slotName === 'hint') fnCtx._hintEl = el;
-        else if (slotName === 'error') fnCtx._errorEl = el;
+        if (slotName === 'hint') self._hintEl = el;
+        else if (slotName === 'error') self._errorEl = el;
       }
     });
   }

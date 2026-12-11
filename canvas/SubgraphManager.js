@@ -9,6 +9,13 @@
  */
 
 /**
+ * A rendered graph-node element as used here: a DOM element with the
+ * canvas-only `_position` bookkeeping field dynamically attached by the
+ * node view manager.
+ * @typedef {HTMLElement & { _position?: import('../types/canvas.js').CanvasPoint }} GraphNodeElement
+ */
+
+/**
  * @typedef {Object} NavEntry
  * @property {import('../core/Editor.js').NodeEditor} editor
  * @property {Object<string, { x: number, y: number }>} positions
@@ -21,7 +28,7 @@ export class SubgraphManager {
   /** @type {NavEntry[]} */
   #stack = [];
 
-  /** @type {import('./NodeCanvas.js').NodeCanvas|null} */
+  /** @type {import('./NodeCanvas/NodeCanvas.js').NodeCanvas|null} */
   #canvas = null;
 
   /** @type {function|null} */
@@ -92,7 +99,9 @@ export class SubgraphManager {
       let entry = this.#stack[i];
       let parentEntry = this.#stack[i - 1];
       if (entry.subgraphNodeId) {
-        let subNode = parentEntry.editor.getNode(entry.subgraphNodeId);
+        let subNode = /** @type {import('../core/SubgraphNode.js').SubgraphNode|undefined} */ (
+          parentEntry.editor.getNode(entry.subgraphNodeId)
+        );
         if (subNode?._isSubgraph) {
           subNode.setInnerPositions(this.#capturePositions(entry.editor, entry.positions));
           subNode.setInnerTransform(entry.transform);
@@ -174,7 +183,7 @@ export class SubgraphManager {
     let positions = { ...fallback };
     if (!this.#canvas) return positions;
     for (const node of editor.getNodes()) {
-      let el = this.#canvas.getNodeView?.(node.id);
+      let el = /** @type {GraphNodeElement|undefined} */ (this.#canvas.getNodeView?.(node.id));
       if (el?._position) {
         positions[node.id] = { ...el._position };
       }

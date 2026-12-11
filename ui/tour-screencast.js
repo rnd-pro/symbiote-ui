@@ -33,17 +33,28 @@ function withAbort(promise, signal) {
 }
 
 /**
+ * @typedef {Object} ScreencastRecorderLike
+ * @property {(opts?: object) => Promise<any>} start
+ * @property {(reason?: string) => Promise<any>} stop
+ */
+
+/**
+ * @typedef {Object} RecordTourScreencastOptions
+ * @property {ScreencastRecorderLike} [recorder] ScreencastRecorder-compatible instance.
+ * @property {(recorder?: ScreencastRecorderLike) => (Promise<any>|any)} [play] Live playback/action to record.
+ * @property {object} [startOptions] Options forwarded to recorder.start().
+ * @property {AbortSignal|null} [signal]
+ * @property {number} [tailMs]
+ * @property {string} [stopReason]
+ */
+
+/**
  * Record a real browser screencast around a live UI action.
  *
  * `recorder.start()` is intentionally awaited before `play()` is called so the
  * browser capture picker is opened from the user's action before playback begins.
  *
- * @param {object} options
- * @param {object} options.recorder ScreencastRecorder-compatible instance.
- * @param {() => Promise<any>|any} options.play Live playback/action to record.
- * @param {object} [options.startOptions] Options forwarded to recorder.start().
- * @param {AbortSignal} [options.signal]
- * @param {number} [options.tailMs]
+ * @param {RecordTourScreencastOptions} [options]
  * @returns {Promise<{value:any, recording:any}>}
  */
 export async function recordTourScreencast({

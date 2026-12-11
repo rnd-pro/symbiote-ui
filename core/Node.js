@@ -18,6 +18,7 @@ export class Node {
    * @param {string} [options.category] - Category for styling (server/instance/control)
    * @param {string} [options.shape] - Shape name (rect/pill/circle/disc/diamond/comment or registered SVG preset)
    * @param {string} [options.icon] - Material icon name for visual rendering
+   * @param {string} [options.cacheMode] - Cache mode for graph execution (e.g. 'auto', 'always', 'never')
    */
   constructor(label, options = {}) {
     /** @type {string} */
@@ -38,10 +39,20 @@ export class Node {
     /** @type {string} */
     this.icon = options.icon || '';
 
-    /** @type {Object<string, Input>} */
+    /** @type {string} */
+    this.cacheMode = options.cacheMode || 'auto';
+
+    /**
+     * Subgraph exposure marker — inner nodes of a SubgraphNode set this to
+     * 'input'/'output' to be exposed as external ports (see SubgraphNode.syncPorts).
+     * @type {'input'|'output'|undefined}
+     */
+    this._exposed = undefined;
+
+    /** @type {Object<string, import('./Socket.js').Input>} */
     this.inputs = {};
 
-    /** @type {Object<string, Output>} */
+    /** @type {Object<string, import('./Socket.js').Output>} */
     this.outputs = {};
 
     /** @type {Object<string, import('./Socket.js').Control>} */
@@ -72,7 +83,7 @@ export class Node {
   /**
    * Add input port
    * @param {string} key - Port key
-   * @param {Input} input - Input instance
+   * @param {import('./Socket.js').Input} input - Input instance
    */
   addInput(key, input) {
     if (this.hasInput(key)) throw new Error(`input '${key}' already exists`);
@@ -99,7 +110,7 @@ export class Node {
   /**
    * Add output port
    * @param {string} key - Port key
-   * @param {Output} output - Output instance
+   * @param {import('./Socket.js').Output} output - Output instance
    */
   addOutput(key, output) {
     if (this.hasOutput(key)) throw new Error(`output '${key}' already exists`);

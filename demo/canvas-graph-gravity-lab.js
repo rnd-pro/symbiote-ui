@@ -1,6 +1,8 @@
-import '../canvas/CanvasGraph/CanvasGraph.js?v=gravity-lab-layout-algorithms-v1';
+import '../canvas/CanvasGraph/CanvasGraph.js';
 
-const graph = document.getElementById('graph');
+const graph = /** @type {import('../canvas/CanvasGraph/CanvasGraph.js').CanvasGraph} */ (
+  document.getElementById('graph')
+);
 const controls = document.getElementById('controls');
 const diagnostics = document.getElementById('diagnostics');
 
@@ -132,7 +134,13 @@ function makeStarModel() {
   const edges = [];
   for (let index = 0; index < 18; index += 1) {
     const id = `leaf-${index}`;
-    nodes.push({ id, label: `Leaf ${index}`, type: index % 2 ? 'docs' : 'action' });
+    nodes.push({
+      id,
+      label: `Leaf ${index}`,
+      type: index % 2 ? 'docs' : 'action',
+      color: index % 2 ? '#fbbc04' : '#34a853',
+      icon: index % 2 ? 'description' : 'bolt',
+    });
     edges.push({ from: 'hub', to: id });
   }
   return {
@@ -571,12 +579,16 @@ function applyModel() {
 }
 
 function fitView(animate = true) {
-  graph.fitView({
+  // CanvasGraph#fitView (canvas/CanvasGraph/CanvasGraph.js, out of scope here)
+  // accepts either a numeric padding or an options object at runtime
+  // (see normalizeFitViewArgs), but its inferred parameter type is `number`
+  // since it has no JSDoc; cast the options object to bypass that mismatch.
+  graph.fitView(/** @type {any} */ ({
     padding: Number(state.fitPadding),
     maxZoom: Number(state.focusMaxZoom),
     viewportEase: Number(state.cameraEase),
     animate,
-  });
+  }));
   updateDiagnostics();
 }
 
@@ -901,7 +913,7 @@ function renderControls() {
     </select>
   `;
   const algorithmSelect = algorithm.querySelector('select');
-  algorithmSelect.value = state.layoutAlgorithm;
+  algorithmSelect.value = String(state.layoutAlgorithm);
   algorithmSelect.addEventListener('change', () => {
     state.layoutAlgorithm = algorithmSelect.value;
     graph.setForceLayoutOptions(readForceOptions(), { restart: true });
@@ -922,7 +934,7 @@ function renderControls() {
     </select>
   `;
   const select = scenario.querySelector('select');
-  select.value = state.scenario;
+  select.value = String(state.scenario);
   select.addEventListener('change', () => {
     state.scenario = select.value;
     applyModel();
@@ -930,6 +942,7 @@ function renderControls() {
 
   const actionGrid = document.createElement('div');
   actionGrid.className = 'button-grid';
+  /** @type {Array<[string, () => void]>} */
   const actions = [
     ['Restart layout', applyModel],
     ['Fit view', () => fitView(true)],

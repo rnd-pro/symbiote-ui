@@ -319,9 +319,11 @@ export class LayoutNode extends Symbiote {
 
   /** @returns {Object|null} the live layout tree this node belongs to. */
   #getLayoutTree() {
-    let host = this.closest?.('panel-layout') || (
-      this.getRootNode?.() instanceof ShadowRoot ? this.getRootNode().host : null
-    );
+    let host = this.closest?.('panel-layout');
+    if (!host) {
+      let root = this.getRootNode?.();
+      if (root instanceof ShadowRoot) host = /** @type {import('./../Layout/Layout.js').Layout} */ (root.host);
+    }
     return host?.$?.layoutTree || null;
   }
 
@@ -403,7 +405,7 @@ export class LayoutNode extends Symbiote {
 
 
       if (siblingContainer) {
-        let siblingNode = siblingContainer.querySelector(':scope > layout-node');
+        let siblingNode = /** @type {LayoutNode | null} */ (siblingContainer.querySelector(':scope > layout-node'));
 
         if (siblingNode?.getAttribute('node-type') === 'panel') {
           siblingCollapsed = siblingNode.$.isCollapsed || false;
@@ -437,8 +439,11 @@ export class LayoutNode extends Symbiote {
 
       if (isSplitChild) {
         let parentNode = container.closest('layout-node');
-        if (!parentNode && container.getRootNode() instanceof ShadowRoot) {
-          parentNode = container.getRootNode().host;
+        if (!parentNode) {
+          let containerRoot = container.getRootNode();
+          if (containerRoot instanceof ShadowRoot) {
+            parentNode = /** @type {LayoutNode} */ (containerRoot.host);
+          }
         }
 
         if (parentNode) {
@@ -607,7 +612,10 @@ export class LayoutNode extends Symbiote {
     let panelMenuActions = this.$?.panelMenuActions;
     if (!this.isConnected || !panelMenuActions) return;
     let actions = new Map(panelMenuActions.map((action) => [action.id, action]));
-    for (let button of this.querySelectorAll('.panel-menu-action[data-menu-action-id]')) {
+    let buttons = /** @type {NodeListOf<HTMLButtonElement>} */ (
+      this.querySelectorAll('.panel-menu-action[data-menu-action-id]')
+    );
+    for (let button of buttons) {
       let action = actions.get(button.dataset.menuActionId);
       let active = Boolean(action?.active);
       let disabled = Boolean(action?.disabled);
@@ -728,7 +736,7 @@ export class LayoutNode extends Symbiote {
    */
   _ensureChildNode(container, nodeData) {
     let children = Array.from(container.children)
-      .filter((item) => item.localName === 'layout-node');
+      .filter(/** @returns {item is LayoutNode} */ (item) => item.localName === 'layout-node');
     let child = children.find((item) => this.#matchesLayoutNode(item, nodeData));
     if (!child) {
       child = this.#findReusableLayoutNode(container, nodeData);
@@ -772,7 +780,9 @@ export class LayoutNode extends Symbiote {
 
   #findReusableLayoutNode(container, nodeData) {
     if (!nodeData?.id) return null;
-    let scope = this.closest?.('panel-layout') || this.getRootNode?.() || this.parentElement;
+    let scope = this.closest?.('panel-layout')
+      || /** @type {ParentNode | null} */ (this.getRootNode?.())
+      || this.parentElement;
     let candidates = Array.from(scope?.querySelectorAll?.('layout-node') || []);
     return candidates.find((candidate) => (
       this.#matchesLayoutNode(candidate, nodeData) &&

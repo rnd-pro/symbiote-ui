@@ -1,5 +1,61 @@
 import { isGraphColorReference, normalizeGraphColorReference } from './theme-contract.js'
 
+/**
+ * @typedef {object} ProjectGraphCluster
+ * @property {string} id
+ * @property {string} label
+ * @property {string} color
+ * @property {string} description
+ * @property {string[]} paths
+ */
+
+/**
+ * @typedef {object} ProjectGraphStoryBeat
+ * @property {string} id
+ * @property {string} label
+ * @property {string} narrative
+ * @property {string[]} nodes
+ * @property {string[]} edges
+ * @property {string} clusterId
+ * @property {string} focusPath
+ */
+
+/**
+ * @typedef {object} ProjectGraphStory
+ * @property {string} id
+ * @property {string} label
+ * @property {string} description
+ * @property {ProjectGraphStoryBeat[]} beats
+ */
+
+/**
+ * Normalized project graph metadata shape produced by
+ * normalizeProjectGraphMetadata/validateProjectGraphMetadata.
+ * @typedef {object} ProjectGraphMetadata
+ * @property {number} version
+ * @property {ProjectGraphCluster[]} clusters
+ * @property {Object<string, *>} nodeDescriptions
+ * @property {ProjectGraphStory[]} stories
+ * @property {Object<string, *>} layoutPins
+ * @property {string[]} hiddenNodes
+ * @property {string[]} focusPresets
+ */
+
+/**
+ * Loosely-typed raw input accepted for normalization/validation. Every
+ * field may be missing, malformed, or of an unexpected shape — each
+ * function in this module defensively re-validates before use.
+ * @typedef {object} ProjectGraphMetadataInput
+ * @property {*} [version]
+ * @property {*} [clusters]
+ * @property {*} [nodeDescriptions]
+ * @property {*} [stories]
+ * @property {*} [layoutPins]
+ * @property {*} [hiddenNodes]
+ * @property {*} [focusPresets]
+ */
+
+/** @type {Readonly<ProjectGraphMetadata>} */
 export const EMPTY_PROJECT_GRAPH_METADATA = Object.freeze({
   version: 1,
   clusters: [],
@@ -18,6 +74,10 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '') || 'cluster'
 }
 
+/**
+ * @param {Record<string, *>} cluster
+ * @returns {string[]}
+ */
 function normalizePatterns(cluster) {
   let values = [
     ...(Array.isArray(cluster.paths) ? cluster.paths : []),
@@ -34,10 +94,18 @@ function normalizePatterns(cluster) {
   return [...new Set(values.map((value) => String(value || '').trim()).filter(Boolean))]
 }
 
+/**
+ * @param {*} value
+ * @returns {string[]}
+ */
 function normalizeStringArray(value) {
   return Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean) : []
 }
 
+/**
+ * @param {Record<string, *>} story
+ * @returns {ProjectGraphStoryBeat[]}
+ */
 function normalizeStoryBeats(story) {
   let beats = Array.isArray(story.beats) ? story.beats : []
   return beats
@@ -57,6 +125,10 @@ function normalizeStoryBeats(story) {
     })
 }
 
+/**
+ * @param {*} input
+ * @returns {ProjectGraphStory[]}
+ */
 function normalizeStories(input) {
   let stories = Array.isArray(input) ? input : []
   return stories
@@ -74,6 +146,10 @@ function normalizeStories(input) {
     .filter((story) => story.beats.length > 0)
 }
 
+/**
+ * @param {*} value
+ * @param {string} pathName
+ */
 function assertStringArray(value, pathName) {
   if (value === undefined) return
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item.trim() === '')) {
@@ -81,6 +157,9 @@ function assertStringArray(value, pathName) {
   }
 }
 
+/**
+ * @param {*} stories
+ */
 function validateStoriesInput(stories) {
   if (stories === undefined) return
   if (!Array.isArray(stories)) {
@@ -116,6 +195,10 @@ function validateStoriesInput(stories) {
   }
 }
 
+/**
+ * @param {ProjectGraphMetadataInput} [input]
+ * @returns {ProjectGraphMetadata}
+ */
 export function normalizeProjectGraphMetadata(input = {}) {
   let source = input && typeof input === 'object' ? input : {}
   let clusters = Array.isArray(source.clusters) ? source.clusters : []
@@ -145,6 +228,10 @@ export function normalizeProjectGraphMetadata(input = {}) {
   }
 }
 
+/**
+ * @param {ProjectGraphMetadataInput} [input]
+ * @returns {ProjectGraphMetadata}
+ */
 export function validateProjectGraphMetadata(input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('Invalid project graph metadata: expected a JSON object')

@@ -35,7 +35,7 @@ export class Popover extends Symbiote {
     super.connectedCallback?.();
 
     // Find trigger element
-    const slot = this.shadowRoot?.querySelector('slot[name="trigger"]');
+    const slot = /** @type {HTMLSlotElement|null|undefined} */ (this.shadowRoot?.querySelector('slot[name="trigger"]'));
     const updateTrigger = () => {
       const assigned = slot?.assignedElements();
       const newTrigger = assigned?.[0] || this.querySelector('[slot="trigger"]');

@@ -14,6 +14,61 @@ import {
   resolveCanvasGraphTransitionProgress,
 } from './CanvasGraph/CanvasGraphViewport.js';
 
+/**
+ * @typedef {import('../types/canvas.js').CanvasPoint} CanvasPoint
+ * @typedef {import('../types/canvas.js').CanvasSize} CanvasSize
+ */
+
+/**
+ * A DOM node-view element gains `_position`/`_cached*` fields at runtime
+ * (assigned in canvas/NodeViewManager.js, canvas/FrameManager.js and
+ * canvas/NodeCanvas/NodeCanvas.js) that plain HTMLElement doesn't declare.
+ * @typedef {HTMLElement & {
+ *   _position?: CanvasPoint,
+ *   _cachedW?: number,
+ *   _cachedH?: number,
+ *   _cachedBgColor?: string,
+ * }} NodeViewElement
+ */
+
+/**
+ * NodeCanvas gains several dynamic instance properties at runtime for
+ * viewport-animation/culling bookkeeping that the NodeCanvas class itself
+ * does not declare. Modeled locally since canvas/NodeCanvas/NodeCanvas.js
+ * is owned by other concurrent work.
+ * @typedef {import('./NodeCanvas/NodeCanvas.js').NodeCanvas & {
+ *   _viewportProtectedNodeIds?: Set<string>|null,
+ *   _viewportResizeSettleSuppressUntil?: number,
+ *   _viewportAnimating?: boolean,
+ *   _cullingScheduled?: boolean,
+ *   _currentLod?: 'medium'|'full',
+ * }} ViewportHostCanvas
+ */
+
+/**
+ * Local re-typed wrapper around resolveCanvasGraphCameraArc. That function's
+ * JSDoc documents startCenter/routeCenter/targetCenter/etc. via dotted
+ * @param tags on an anonymous destructured parameter, which tsc does not
+ * bind to the parameter type — it instead infers the parameter type from
+ * the destructuring defaults only (progress/minZoom/maxZoom). Not fixed
+ * there since canvas/CanvasGraph/CanvasGraphViewport.js is owned by other
+ * concurrent work; cast locally to the function's actual documented and
+ * runtime contract.
+ * @type {(options: {
+ *   startCenter?: CanvasPoint,
+ *   routeCenter?: CanvasPoint,
+ *   targetCenter?: CanvasPoint|null,
+ *   startZoom?: number,
+ *   routeZoom?: number,
+ *   targetZoom?: number,
+ *   rect?: CanvasSize,
+ *   progress?: number,
+ *   minZoom?: number,
+ *   maxZoom?: number,
+ * }) => { zoom: number, panX: number, panY: number }}
+ */
+const resolveCanvasGraphCameraArcTyped = resolveCanvasGraphCameraArc;
+
 const NODE_CANVAS_MIN_FIT_ZOOM = 0.08;
 const NODE_CANVAS_MIN_FIT_VIEWPORT_SIZE = 48;
 const MANUAL_INTERACTION_CULLING_SETTLE_MS = 180;
@@ -38,13 +93,13 @@ function resolveFitPadding(padding, viewport) {
 }
 
 export class CanvasViewport {
-  /** @type {import('./NodeCanvas/NodeCanvas.js').NodeCanvas} */
+  /** @type {ViewportHostCanvas} */
   #canvas;
-  /** @type {Map<string, HTMLElement>} */
+  /** @type {Map<string, NodeViewElement>} */
   #nodeViews;
   /** @type {import('./NodeViewManager.js').NodeViewManager} */
   #viewManager;
-  /** @type {function(): import('./ConnectionRenderer.js').ConnectionRenderer} */
+  /** @type {() => import('./ConnectionRenderer.js').ConnectionRenderer} */
   #getConnRenderer;
 
 
@@ -67,7 +122,7 @@ export class CanvasViewport {
    * @param {import('./NodeCanvas/NodeCanvas.js').NodeCanvas} config.canvas
    * @param {Map<string, HTMLElement>} config.nodeViews
    * @param {import('./NodeViewManager.js').NodeViewManager} config.viewManager
-   * @param {function(): import('./ConnectionRenderer.js').ConnectionRenderer} config.getConnRenderer
+   * @param {() => import('./ConnectionRenderer.js').ConnectionRenderer} config.getConnRenderer
    */
   constructor({ canvas, nodeViews, viewManager, getConnRenderer }) {
     this.#canvas = canvas;
@@ -157,7 +212,7 @@ export class CanvasViewport {
 
   /**
    * Handle node creation event
-   * @param {import('../../core/Node.js').Node} node
+   * @param {import('../core/Node.js').Node} node
    */
   handleNodeCreated(node) {
     this.#allNodes.set(node.id, node);
@@ -356,7 +411,7 @@ export class CanvasViewport {
         let liveTargetCenter = this.#canvas._getNodeGraphCenter?.(options.viewportTargetNodeId)
           || frozenTargetCenter;
         let viewport = fitTarget.viewport;
-        lastViewport = resolveCanvasGraphCameraArc({
+        lastViewport = resolveCanvasGraphCameraArcTyped({
           startCenter,
           routeCenter: fitTarget.center,
           targetCenter: liveTargetCenter,
@@ -405,7 +460,6 @@ export class CanvasViewport {
 
   /**
    * Apply culling and level of detail logic based on zoom/pan
-   * @private
    */
   #applyCullingAndLOD() {
     if (!this.#canvas.ref.canvasContainer) return;
@@ -432,7 +486,7 @@ export class CanvasViewport {
     let panY = this.#canvas.$.panY;
     let margin = 300;
 
-    let lod = zoom < 0.5 ? 'medium' : 'full';
+    const lod = zoom < 0.5 ? 'medium' : 'full';
     this.#canvas._currentLod = lod;
 
     if (this.#canvas.ref.connections) {
@@ -534,7 +588,6 @@ export class CanvasViewport {
   /**
    * Promote a phantom node to a full DOM node
    * @param {string} nodeId
-   * @private
    */
   #promoteNode(nodeId) {
     if (this.#nodeViews.has(nodeId)) return;
@@ -556,7 +609,6 @@ export class CanvasViewport {
   /**
    * Demote a DOM node to a phantom node
    * @param {string} nodeId
-   * @private
    */
   #demoteNode(nodeId) {
     if (!this.#nodeViews.has(nodeId)) return;
@@ -583,12 +635,18 @@ export class CanvasViewport {
 
   /**
    * Sync phantom node data to the connection renderer
-   * @private
    */
   #syncPhantomToRenderer() {
     let connRenderer = this.#getConnRenderer();
-    if (connRenderer && typeof connRenderer.setPhantomNodes === 'function') {
-      connRenderer.setPhantomNodes([...this.#phantomData.values()]);
+    // The connection renderer is either a CanvasConnectionRenderer (canvas-2d
+    // path) or a plain ConnectionRenderer (SVG/DOM path); only the former
+    // implements phantom-node rendering. Not unified into a shared interface
+    // here since both canvas/ConnectionRenderer.js and
+    // canvas/CanvasConnectionRenderer.js are owned by other concurrent work.
+    let phantomCapable = /** @type {{ setPhantomNodes?: (nodes: object[]) => void }} */
+      (/** @type {unknown} */ (connRenderer));
+    if (connRenderer && typeof phantomCapable.setPhantomNodes === 'function') {
+      phantomCapable.setPhantomNodes([...this.#phantomData.values()]);
     }
   }
 
@@ -688,6 +746,17 @@ export class CanvasViewport {
     return { ids, minX, minY, maxX, maxY };
   }
 
+  /**
+   * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds
+   * @param {{
+   *   padding?: number,
+   *   minZoom?: number,
+   *   maxZoom?: number,
+   *   viewportProtectedNodeIds?: string[],
+   *   [key: string]: *,
+   * }} [config]
+   * @returns {boolean}
+   */
   #fitBounds(bounds, {
     padding = 80,
     minZoom = NODE_CANVAS_MIN_FIT_ZOOM,
@@ -769,6 +838,7 @@ export class CanvasViewport {
    * @param {number} [options.minZoom=0.08]
    * @param {number} [options.maxZoom=1.5]
    * @param {string|boolean} [options.select=false]
+   * @param {string[]} [options.viewportProtectedNodeIds]
    * @returns {boolean}
    */
   flyToNodes(nodeIds, options = {}) {
@@ -795,6 +865,7 @@ export class CanvasViewport {
    * @param {Object} [options]
    * @param {number} [options.zoom=0.8]
    * @param {string|boolean} [options.select=true]
+   * @param {number} [options.maxZoom]
    * @returns {boolean} True if successful
    */
   flyToNode(nodeId, options = {}) {

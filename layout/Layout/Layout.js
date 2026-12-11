@@ -13,6 +13,8 @@ import { styles } from './Layout.css.js';
 import './../LayoutNode/LayoutNode.js';
 import './../PanelMenu/PanelMenu.js';
 
+/** @typedef {import('./../LayoutNode/LayoutNode.js').LayoutNode} LayoutNodeEl */
+
 function setAttributeIfChanged(element, name, value) {
   let next = String(value);
   if (element.getAttribute(name) !== next) {
@@ -204,6 +206,25 @@ export class Layout extends Symbiote {
   }
 
   /**
+   * Query descendant layout-node elements, typed as such (the DOM API can't
+   * express that a compound `layout-node[...]` selector still resolves to
+   * LayoutNode instances).
+   * @param {string} selector
+   * @returns {NodeListOf<LayoutNodeEl>}
+   */
+  _queryLayoutNodes(selector) {
+    return /** @type {NodeListOf<LayoutNodeEl>} */ (this.querySelectorAll(selector));
+  }
+
+  /**
+   * @param {string} selector
+   * @returns {LayoutNodeEl | null}
+   */
+  _queryLayoutNode(selector) {
+    return /** @type {LayoutNodeEl | null} */ (this.querySelector(selector));
+  }
+
+  /**
    * Register panel type
    * @param {string} name - Panel type name
    * @param {Object} config - Panel configuration
@@ -304,7 +325,7 @@ export class Layout extends Symbiote {
 
         if (typeof requestAnimationFrame !== 'undefined') {
           requestAnimationFrame(() => {
-            let allPanels = this.querySelectorAll('layout-node[node-type="panel"]');
+            let allPanels = this._queryLayoutNodes('layout-node[node-type="panel"]');
 
             let panelExists = Array.from(allPanels).some(
               (p) => p.$.nodeId === this.$.fullscreenPanelId
@@ -774,7 +795,7 @@ export class Layout extends Symbiote {
     }
 
     let panelMap = new Map(projection.panels.map((panel) => [panel.id, panel]));
-    for (let node of this.querySelectorAll('layout-node[node-type="panel"]')) {
+    for (let node of this._queryLayoutNodes('layout-node[node-type="panel"]')) {
       let panel = panelMap.get(node.$?.nodeId);
       if (!panel) {
         this._clearDrawerNode(node);
@@ -841,7 +862,7 @@ export class Layout extends Symbiote {
     this.removeAttribute('drawer-end-panel-id');
     this.removeAttribute('drawer-dragging');
     this._drawerProjection = null;
-    for (let node of this.querySelectorAll('layout-node[mobile-dock], layout-node[drawer-open]')) {
+    for (let node of this._queryLayoutNodes('layout-node[mobile-dock], layout-node[drawer-open]')) {
       this._clearDrawerNode(node);
     }
   }
@@ -890,7 +911,7 @@ export class Layout extends Symbiote {
   _scheduleDrawerRailPeek(startOpen, endOpen) {
     if (this._drawerRailPeekPlayed || this._drawerRailPeekTimer || this._drawerRailPeekClearTimer) return;
     if (startOpen || endOpen || this.$.fullscreenPanelId) return;
-    let nodes = this.querySelectorAll('layout-node[drawer-rail][drawer-rail-collapsed][data-drawer-dock]');
+    let nodes = this._queryLayoutNodes('layout-node[drawer-rail][drawer-rail-collapsed][data-drawer-dock]');
     if (!nodes.length) return;
     this._drawerRailPeekPlayed = true;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
@@ -904,7 +925,7 @@ export class Layout extends Symbiote {
 
   _runDrawerRailPeek() {
     if (!this.hasAttribute('drawer-mode-active') || this.$.drawerStartOpen || this.$.drawerEndOpen) return;
-    let nodes = this.querySelectorAll('layout-node[drawer-rail][drawer-rail-collapsed][data-drawer-dock]');
+    let nodes = this._queryLayoutNodes('layout-node[drawer-rail][drawer-rail-collapsed][data-drawer-dock]');
     if (!nodes.length) return;
     for (let node of nodes) {
       let dock = node.dataset.drawerDock;
@@ -929,7 +950,7 @@ export class Layout extends Symbiote {
       clearTimeout(this._drawerRailPeekClearTimer);
       this._drawerRailPeekClearTimer = 0;
     }
-    for (let node of this.querySelectorAll('layout-node[drawer-rail-peeking]')) {
+    for (let node of this._queryLayoutNodes('layout-node[drawer-rail-peeking]')) {
       node.removeAttribute('drawer-rail-peeking');
       if (!node.hasAttribute('drawer-rail-collapsed')) continue;
       let dock = node.dataset.drawerDock;
@@ -1317,7 +1338,7 @@ export class Layout extends Symbiote {
   }
 
   _prepareDrawerPanelForGesture(dock, panelId) {
-    for (let node of this.querySelectorAll(`layout-node[mobile-dock="${dock}"]`)) {
+    for (let node of this._queryLayoutNodes(`layout-node[mobile-dock="${dock}"]`)) {
       let active = node.$?.nodeId === panelId;
       toggleAttributeIfChanged(node, 'drawer-active-panel', active);
       if (active && node.hasAttribute('drawer-rail')) {
@@ -1374,24 +1395,29 @@ export class Layout extends Symbiote {
   _clearDrawerDrag(dock) {
     this.removeAttribute('drawer-dragging');
     if (dock === 'all') {
-      for (let node of this.querySelectorAll('layout-node[drawer-dragging]')) {
+      for (let node of this._queryLayoutNodes('layout-node[drawer-dragging]')) {
         node.removeAttribute('drawer-dragging');
       }
       return;
     }
-    for (let node of this.querySelectorAll(`layout-node[mobile-dock="${dock}"]`)) {
+    for (let node of this._queryLayoutNodes(`layout-node[mobile-dock="${dock}"]`)) {
       node.removeAttribute('drawer-dragging');
     }
   }
 
+  /**
+   * @param {'start' | 'end'} dock
+   * @param {string} [panelId]
+   * @returns {LayoutNodeEl | null}
+   */
   _getDrawerNode(dock, panelId = '') {
     if (panelId) {
-      for (let node of this.querySelectorAll(`layout-node[mobile-dock="${dock}"]`)) {
+      for (let node of this._queryLayoutNodes(`layout-node[mobile-dock="${dock}"]`)) {
         if (node.$?.nodeId === panelId) return node;
       }
     }
-    return this.querySelector(`layout-node[mobile-dock="${dock}"][drawer-active-panel]`) ||
-      this.querySelector(`layout-node[mobile-dock="${dock}"]`);
+    return this._queryLayoutNode(`layout-node[mobile-dock="${dock}"][drawer-active-panel]`) ||
+      this._queryLayoutNode(`layout-node[mobile-dock="${dock}"]`);
   }
 
   _getFallbackDrawerWidth() {
@@ -1593,7 +1619,7 @@ export class Layout extends Symbiote {
     let panelNode = this._findPanelNode(panelId);
     if (!panelNode) return;
 
-    let allPanels = this.querySelectorAll('layout-node[node-type="panel"]');
+    let allPanels = this._queryLayoutNodes('layout-node[node-type="panel"]');
 
     if (this.$.fullscreenPanelId === panelId) {
 
@@ -1660,12 +1686,12 @@ export class Layout extends Symbiote {
 
   /**
    * Update tabItems array for Itemize-based tab bar
-   * @param {NodeListOf<Element>} [allPanels] - Optional, will query DOM if not provided
+   * @param {NodeListOf<LayoutNodeEl>} [allPanels] - Optional, will query DOM if not provided
    * @param {string} [activePanelId] - Optional, defaults to fullscreenPanelId
    * @returns {void}
    */
   _updateTabItems(allPanels, activePanelId) {
-    let panels = allPanels || this.querySelectorAll('layout-node[node-type="panel"]');
+    let panels = allPanels || this._queryLayoutNodes('layout-node[node-type="panel"]');
     let activeId = activePanelId || this.$.fullscreenPanelId;
 
     this.$.tabItems = Array.from(panels).map((p) => {
@@ -1687,7 +1713,7 @@ export class Layout extends Symbiote {
    * @param {string} panelId - Panel ID to switch to
    */
   _switchFullscreenPanel(panelId) {
-    let allPanels = this.querySelectorAll('layout-node[node-type="panel"]');
+    let allPanels = this._queryLayoutNodes('layout-node[node-type="panel"]');
     let newPanel = this._findPanelNode(panelId);
     if (!newPanel) return;
 
@@ -1716,10 +1742,10 @@ export class Layout extends Symbiote {
   /**
    * Find a panel node by ID
    * @param {string} panelId
-   * @returns {HTMLElement|null}
+   * @returns {LayoutNodeEl|null}
    */
   _findPanelNode(panelId) {
-    let nodes = this.querySelectorAll('layout-node[node-type="panel"]');
+    let nodes = this._queryLayoutNodes('layout-node[node-type="panel"]');
     for (const node of nodes) {
       if (node.$.nodeId === panelId) {
         return node;
@@ -1728,8 +1754,12 @@ export class Layout extends Symbiote {
     return null;
   }
 
+  /**
+   * @param {string} nodeId
+   * @returns {LayoutNodeEl|null}
+   */
   _findLayoutNode(nodeId) {
-    let nodes = this.querySelectorAll('layout-node');
+    let nodes = this._queryLayoutNodes('layout-node');
     for (const node of nodes) {
       if (node.$.nodeId === nodeId) {
         return node;
@@ -1957,7 +1987,7 @@ export class Layout extends Symbiote {
    * @param {import('./../LayoutTree.js').LayoutNode} layout
    */
   setLayout(layout) {
-    let allPanels = this.querySelectorAll('layout-node[node-type="panel"]');
+    let allPanels = this._queryLayoutNodes('layout-node[node-type="panel"]');
     allPanels.forEach((panelNode) => {
       panelNode.removeAttribute('fullscreen');
       panelNode.$.isFullscreen = false;
@@ -1980,13 +2010,13 @@ export class Layout extends Symbiote {
     }
 
 
-    this.querySelectorAll('layout-node[stripe]').forEach((node) => {
+    this._queryLayoutNodes('layout-node[stripe]').forEach((node) => {
       node.removeAttribute('stripe');
       this.#clearInlineProperties(node, ['left', 'top', 'width', 'height']);
     });
 
 
-    this.querySelectorAll('layout-node[collapsed]').forEach((node) => {
+    this._queryLayoutNodes('layout-node[collapsed]').forEach((node) => {
       node.removeAttribute('collapsed');
       node.removeAttribute('collapse-dir');
       node.$.isCollapsed = false;

@@ -12,6 +12,9 @@ const TOOLTIP_ATTRIBUTES = [
 export class Tooltip extends Symbiote {
   static observedAttributes = TOOLTIP_ATTRIBUTES;
 
+  /** @type {string=} */
+  uid;
+
   #onShow = () => {
     if (this.disabled) return;
     this.show();

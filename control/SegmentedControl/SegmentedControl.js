@@ -87,13 +87,14 @@ export class SegmentedControl extends Symbiote {
     return this.querySelector('slot') || this.shadowRoot?.querySelector('slot');
   }
 
+  /** @returns {HTMLElement[]} */
   _getItems() {
     let slot = this._slot;
     let assigned = slot ? slot.assignedElements() : [];
     if (!assigned.length) {
       assigned = Array.from(this.children).filter(child => child.tagName !== 'SLOT');
     }
-    return assigned;
+    return /** @type {HTMLElement[]} */ (assigned);
   }
 
   get value() {

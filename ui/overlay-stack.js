@@ -1,3 +1,17 @@
+/**
+ * @typedef {{left: number, top: number, right: number, bottom: number, width: number, height: number}} OverlayRect
+ */
+
+/**
+ * @typedef {Object} OverlayItemInput
+ * @property {Element=} element
+ * @property {Element=} anchor
+ * @property {string=} align
+ * @property {number=} inlineOffset
+ * @property {Element=} caretTarget
+ * @property {string=} caretProperty
+ */
+
 const DEFAULT_OVERLAY_Z_BASE = 20000;
 const DEFAULT_OVERLAY_Z_TIER = 'global';
 
@@ -134,6 +148,12 @@ export function resetOverlayStack(value = DEFAULT_OVERLAY_Z_BASE) {
   overlayZCounters = new Map([[DEFAULT_OVERLAY_Z_TIER, Number.isFinite(value) ? value : DEFAULT_OVERLAY_Z_BASE]]);
 }
 
+/**
+ * @param {Object} [options]
+ * @param {Element|OverlayRect} [options.anchor]
+ * @param {Array<Element|OverlayItemInput>} [options.overlays]
+ * @param {string} [options.placement]
+ */
 export function measureOverlayStackReserve({
   anchor,
   overlays = [],
@@ -166,6 +186,19 @@ export function clearOverlayStack(overlays = [], {
   return { visible: 0, reserveBlockSize: 0, rects: [] };
 }
 
+/**
+ * @param {Object} [options]
+ * @param {Element|OverlayRect} [options.anchor]
+ * @param {Array<Element|OverlayItemInput>} [options.overlays]
+ * @param {Element|null} [options.container]
+ * @param {Array<Element>} [options.avoid]
+ * @param {string} [options.placement]
+ * @param {string} [options.align]
+ * @param {number|null} [options.gap]
+ * @param {number|null} [options.viewportGutter]
+ * @param {HTMLElement|null} [options.reserveTarget]
+ * @param {string} [options.reserveProperty]
+ */
 export function layoutOverlayStack({
   anchor,
   overlays = [],

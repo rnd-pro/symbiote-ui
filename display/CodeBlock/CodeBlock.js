@@ -444,7 +444,7 @@ export class CodeBlock extends Symbiote {
     const pre = this.querySelector(".cb-pre");
     const lineHeight = pre ? parseFloat(window.getComputedStyle(pre).lineHeight) || 19.2 : 19.2;
     const padTop = pre ? parseFloat(window.getComputedStyle(pre).paddingTop) || 12 : 12;
-    const gutterW = this.querySelector(".cb-gutter")?.offsetWidth || 44;
+    const gutterW = /** @type {HTMLElement|null} */ (this.querySelector(".cb-gutter"))?.offsetWidth || 44;
 
     const squiggles = (this._diagnostics || []).map((diagnostic) => ({
       top: `${(diagnostic.line - 1) * lineHeight + padTop}px`,

@@ -33,10 +33,10 @@ export class Accordion extends Symbiote {
 
   #handleItemToggle(e) {
     if (this.$.multiple) return;
-    const activeItem = e.target;
+    const activeItem = /** @type {AccordionItem} */ (e.target);
     if (!activeItem.open) return;
 
-    Array.from(this.querySelectorAll('sn-accordion-item')).forEach((item) => {
+    /** @type {AccordionItem[]} */ (Array.from(this.querySelectorAll('sn-accordion-item'))).forEach((item) => {
       if (item !== activeItem && item.open) {
         item.open = false;
       }
@@ -51,12 +51,15 @@ Accordion.reg('sn-accordion');
 export class AccordionItem extends Symbiote {
   static observedAttributes = ['open', 'disabled', 'header'];
 
+  /** @type {string=} */
+  uid;
+
   init$ = {
     open: false,
     disabled: false,
     header: '',
     onDetailsToggle: (e) => {
-      const details = this.querySelector('.sn-accordion-details');
+      const details = /** @type {HTMLDetailsElement|null} */ (this.querySelector('.sn-accordion-details'));
       if (!details) return;
       if (this.$.disabled && details.open) {
         details.open = false;
@@ -132,7 +135,7 @@ export class AccordionItem extends Symbiote {
   }
 
   #syncState() {
-    const details = this.querySelector('.sn-accordion-details');
+    const details = /** @type {HTMLDetailsElement|null} */ (this.querySelector('.sn-accordion-details'));
     if (!details) return;
     details.open = this.$.open;
     const summary = this.ref.summary;

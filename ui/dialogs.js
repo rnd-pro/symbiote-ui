@@ -146,6 +146,15 @@ function createMessage(message) {
   return el;
 }
 
+/**
+ * @param {HTMLElement} dialog
+ * @param {string} action
+ * @returns {HTMLElement}
+ */
+function dialogActionEl(dialog, action) {
+  return /** @type {HTMLElement} */ (dialog.querySelector(`[data-dialog-action="${action}"]`));
+}
+
 function createDialog(className) {
   let doc = ensureDocument();
   let dialog = doc.createElement('dialog');
@@ -171,8 +180,8 @@ export function uiConfirm(message) {
     );
     dialog.appendChild(body);
     openDialog(dialog);
-    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => closeDialog(dialog, resolve, false);
-    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => closeDialog(dialog, resolve, true);
+    dialogActionEl(dialog, 'cancel').onclick = () => closeDialog(dialog, resolve, false);
+    dialogActionEl(dialog, 'confirm').onclick = () => closeDialog(dialog, resolve, true);
   });
 }
 
@@ -200,8 +209,8 @@ export function uiPrompt(message, defaultValue = '') {
     input.onkeydown = (event) => {
       if (event.key === 'Enter') closeDialog(dialog, resolve, input.value);
     };
-    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => closeDialog(dialog, resolve, null);
-    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => closeDialog(dialog, resolve, input.value);
+    dialogActionEl(dialog, 'cancel').onclick = () => closeDialog(dialog, resolve, null);
+    dialogActionEl(dialog, 'confirm').onclick = () => closeDialog(dialog, resolve, input.value);
   });
 }
 
@@ -216,6 +225,6 @@ export function uiAlert(message) {
     );
     dialog.appendChild(body);
     openDialog(dialog);
-    dialog.querySelector('[data-dialog-action="ok"]').onclick = () => closeDialog(dialog, resolve);
+    dialogActionEl(dialog, 'ok').onclick = () => closeDialog(dialog, resolve);
   });
 }

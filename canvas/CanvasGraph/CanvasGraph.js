@@ -63,6 +63,35 @@ import {
   drawCanvasGraphNodeMedia,
 } from '../canvas-graph-media.js';
 
+/**
+ * @typedef {import('../../types/canvas.js').CanvasPoint} CanvasPoint
+ */
+
+/**
+ * The shape produced by `CanvasGraph#getRenderSnapshot()` / consumed by
+ * `#setRenderSnapshot()`, after `normalizeCanvasGraphRenderSnapshot()`
+ * (CanvasGraphDrawState.js — declared there only as `object|null`) validates
+ * and normalizes it. Modeled here from the fields actually read/written in
+ * this file since that helper's own JSDoc is untyped.
+ * @typedef {object} CanvasGraphRenderSnapshot
+ * @property {string} renderMode
+ * @property {{ backingWidth: number, backingHeight: number, cssWidth: number, cssHeight: number, dpr: number }} surface
+ * @property {{ nodeIds: string[], edges: Array<{ index: number, from: string, to: string }> }} graph
+ * @property {{ zoom: number, panX: number, panY: number, targetZoom: number, targetPanX: number|null, targetPanY: number|null, zoomAnchor: { mx: number, my: number }|null, viewportEase: number }} viewport
+ * @property {{ focusX: number, focusY: number, focusActive: boolean, prevDragDeltaX: number, prevDragDeltaY: number, orientationParallaxEnabled: boolean, orientationParallaxX: number, orientationParallaxY: number, orientationParallaxTargetX: number, orientationParallaxTargetY: number }} focus
+ * @property {Record<number, { scale: number, opacity: number, parallax: number }>} layerAnim
+ * @property {Array<[string, CanvasPoint]>} positions
+ * @property {Array<[string, CanvasPoint]>} smoothPositions
+ * @property {Array<[string, { aScale: number, aGlow: number, aRot: number, aRotSpeed: number }]>} nodeAnim
+ * @property {Array<{ index: number, from: string, to: string, aAlpha: number, aWidth: number }>} edgeAnim
+ * @property {{ activeNodeId: string|null, nextActiveNodeId: string|null, hoverNodeId: string|null, dragNodeId: string|null, currentGroupId: string|null, deactivating: boolean, menuAnim: number, hoverAction: string }} interaction
+ * @property {Array<{ id: string, startTime: number, duration: number, waves: number }>} pulses
+ * @property {Array<{ id: string, startTime: number, duration: number }>} nodeAppearances
+ * @property {Array<{ fromId: string, toId: string, path: string[], startTime: number, duration: number, pendingActivation?: string, pendingViewport?: { zoom: number, panX: number, panY: number, viewportEase?: number }, initialViewport?: { zoom: number, panX: number, panY: number, viewportEase?: number }, routeViewport?: { zoom: number, panX: number, panY: number, viewportEase?: number }, initialCenter?: CanvasPoint, routeCenter?: CanvasPoint, targetCenter?: CanvasPoint, targetCenterOffset?: CanvasPoint, pendingPulse?: { duration: number, waves: number } }>} transitionMarkers
+ * @property {{ nodeId: string|null, lines: Array<{ text: string, revealed: number }>, opacity: number, startTime: number, totalExtent: number, totalExtentY: number, centeredForNode: string|null }} infoPanel
+ * @property {{ idleFrames: number, lastAlpha: number, frameCount: number, tickCount: number, layoutSettled: boolean, lastRenderTime: number|null }} meta
+ */
+
 const DEFAULT_EVENT_NAMES = Object.freeze({
   fileSelected: 'file-selected',
   groupSelected: 'group-selected',
@@ -487,13 +516,17 @@ function parseCssRgb(value) {
   return parts.every(Number.isFinite) ? parts.map((part) => Math.max(0, Math.min(255, Math.round(part)))) : null;
 }
 
+/** @type {CanvasRenderingContext2D | null | undefined} */
+resolveCanvasColor.ctx = undefined;
+
 function resolveCanvasColor(value, fallback) {
   if (!value || typeof document === 'undefined') return fallback;
   let ctx = resolveCanvasColor.ctx || document.createElement('canvas').getContext('2d');
   resolveCanvasColor.ctx = ctx;
   ctx.fillStyle = 'rgb(1, 2, 3)';
   ctx.fillStyle = value;
-  let normalized = ctx.fillStyle;
+  // fillStyle always reads back as a string after being assigned a string.
+  let normalized = /** @type {string} */ (ctx.fillStyle);
   if (normalized === 'rgb(1, 2, 3)' || normalized === '#010203') return fallback;
   if (normalized.startsWith('#')) {
     let hex = normalized.slice(1);
@@ -728,7 +761,7 @@ export class CanvasGraph extends Symbiote {
     this.prevPositions = new Map();
     this.smoothing = 0.99;
 
-    this.graphDB = { nodes: new Map(), edges: [], rootNodes: [] };
+    this.graphDB = { nodes: new Map(), edges: [], rootNodes: [], groups: {} };
     this.currentGroupId = null;
     this._loopRunning = false;  // Whether the rAF draw loop is active
     this._idleFrames = 0;      // Count consecutive frames with no visual change
@@ -776,7 +809,8 @@ export class CanvasGraph extends Symbiote {
       _centeredForNode: null,  // Track which node we've centered for
     };
 
-    this.breadcrumb = document.createElement('graph-breadcrumb');
+    /** @type {import('../Breadcrumb/Breadcrumb.js').Breadcrumb} */
+    this.breadcrumb = /** @type {any} */ (document.createElement('graph-breadcrumb'));
     this.appendChild(this.breadcrumb);
 
     this.canvas = document.createElement('canvas');
@@ -1957,7 +1991,7 @@ export class CanvasGraph extends Symbiote {
 
     let { vcx: focusCenterX, vcy: focusCenterY } = this._focusCanvasCenter();
 
-    let ip = this._infoPanel || {};
+    let ip = this._infoPanel;
     let infoPanel = {
       nodeId: ip.nodeId || null,
       lines: Array.isArray(ip.lines)
@@ -2075,7 +2109,7 @@ export class CanvasGraph extends Symbiote {
    * @returns {boolean}
    */
   setRenderSnapshot(snapshot) {
-    let normalized = normalizeCanvasGraphRenderSnapshot(snapshot);
+    let normalized = /** @type {CanvasGraphRenderSnapshot|null} */ (normalizeCanvasGraphRenderSnapshot(snapshot));
     if (!normalized) return false;
     if (!normalized.meta.layoutSettled || !this._matchesRenderSurface(normalized.surface)) return false;
 
@@ -2338,7 +2372,10 @@ export class CanvasGraph extends Symbiote {
       return this._setDeviceOrientationParallaxStatus({ supported: false, enabled: false, reason: 'insecure-context' });
     }
 
-    let requestPermission = globalThis.DeviceOrientationEvent.requestPermission;
+    // requestPermission is a non-standard iOS Safari static method not in lib.dom types.
+    let requestPermission = /** @type {{ requestPermission?: (this: unknown, absolute?: boolean) => Promise<'granted'|'denied'> }} */ (
+      globalThis.DeviceOrientationEvent
+    ).requestPermission;
     if (typeof requestPermission === 'function' && options.requestPermission !== false) {
       let permission;
       try {
