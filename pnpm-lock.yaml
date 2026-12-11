@@ -8,13 +8,16 @@ importers:
 
   .:
     dependencies:
+      robla:
+        specifier: 0.1.0
+        version: 0.1.0
       symbiote-engine:
         specifier: 0.3.0-alpha.15
         version: 0.3.0-alpha.15
     devDependencies:
       '@symbiotejs/symbiote':
-        specifier: 3.8.0-webmcp.2
-        version: 3.8.0-webmcp.2(linkedom@0.18.13)
+        specifier: 3.11.5
+        version: 3.11.5(linkedom@0.18.13)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -239,8 +242,8 @@ packages:
     engines: {node: '>= 8.6.0'}
     hasBin: true
 
-  '@symbiotejs/symbiote@3.8.0-webmcp.2':
-    resolution: {integrity: sha512-VQJuDCJ15LhUX60ByU2gVmMfzYtVip2ezGkOwa/Nlc/vgLl58f6WYOIs5NfYZSWJ104ElZiipouy/sYXA8mj+g==}
+  '@symbiotejs/symbiote@3.11.5':
+    resolution: {integrity: sha512-VGWYYyL8gnknDT8cz/dynmdZf4EHE+0WJIvo7KJL5SJNx7uvDVrH/RW6Jb626gzBUJjdlFOrbcE+dpT0DamRsA==}
     peerDependencies:
       linkedom: '>=0.16.0'
     peerDependenciesMeta:
@@ -402,6 +405,11 @@ packages:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
+  robla@0.1.0:
+    resolution: {integrity: sha512-JjRL+q8VTtY25xQMog+klyZmxPXJWRNM7khfAeRdtTyfJ1BYa/pip3OibQDJAcOQMxGqxI6x1CyUzhtGynMhww==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   symbiote-engine@0.3.0-alpha.15:
     resolution: {integrity: sha512-w1CErBo8UL2+qwatlvhenWHMR5GHnXNLRhTw4WQeXXC1GzPs2shD6jpV3XaEY9lkiudh69IFFoDbcLmoRz4uCg==}
     engines: {node: '>=18.0.0'}
@@ -543,7 +551,7 @@ snapshots:
       '@minify-html/node-linux-x64': 0.16.4
       '@minify-html/node-win32-x64': 0.16.4
 
-  '@symbiotejs/symbiote@3.8.0-webmcp.2(linkedom@0.18.13)':
+  '@symbiotejs/symbiote@3.11.5(linkedom@0.18.13)':
     optionalDependencies:
       linkedom: 0.18.13
 
@@ -720,6 +728,8 @@ snapshots:
       boolbase: 2.0.0
 
   require-from-string@2.0.2: {}
+
+  robla@0.1.0: {}
 
   symbiote-engine@0.3.0-alpha.15: {}
 
