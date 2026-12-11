@@ -49,12 +49,14 @@ tauri::Builder::default()
     })
 ```
 
-`Supervisor::with_options(config, ServiceOptions { log_file, health_watch })` adds, per service:
+`Supervisor::with_options(config, ServiceOptions { ..Default::default() })` adds, per service:
 
 - `log_file`: the service's output after its first line, and its errors, are appended to this file instead of the
   shell's own streams, which an app opened from the Finder does not show.
 - `health_watch: Some(HealthWatch { interval, failures })`: a service whose health path stops answering for
   `failures` checks in a row is stopped and started again, under the same restart limit as a crash.
+- `process_group: true`: the service runs in its own process group and stopping it signals the whole group, so
+  workers it started stop with it, also when the service itself exits before them (Unix).
 
 ## Bundled runtime
 

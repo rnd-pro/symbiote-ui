@@ -11,7 +11,12 @@ pub const NODE: &str = "node/bin/node";
 
 /// `runtime/<relative>` in the app bundle's resources, when the bundle carries it.
 pub fn bundled<R: Runtime>(app: &tauri::AppHandle<R>, relative: &str) -> Option<PathBuf> {
-    let path = app.path().resource_dir().ok()?.join("runtime").join(relative);
+    let path = app
+        .path()
+        .resource_dir()
+        .ok()?
+        .join("runtime")
+        .join(relative);
     path.exists().then_some(path)
 }
 
