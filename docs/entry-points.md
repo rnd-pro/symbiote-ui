@@ -10,6 +10,10 @@
 - `symbiote-ui/ui` - browser Web Component registration and UI runtime, including `cascade-theme-widget`, `cascade-theme-editor`, and the hydrate-only `sn-theme-import-dialog`.
 - `symbiote-ui/ui/screencast-recorder.js` - browser Screen Capture API hotkey controller for host-owned screencast recording; default toggle hotkey is `Alt+Shift+R`, captured tab/display audio is requested by default, and no built-in indicator UI is rendered.
 - `symbiote-ui/webmcp` - WebMCP descriptor helpers and registration utilities.
+- `symbiote-ui/desktop` - browser side of the optional `symbiote-desktop` Tauri plugin (window snapshots, supervised service status and restart); every call returns null in a plain browser. See `docs/desktop.md`.
+- `symbiote-ui/desktop/node` - Node helpers for a local service: parent-process watch, discovery files and a per-user secret.
+- `symbiote-ui/mcp/http` - Node MCP endpoint over Streamable HTTP with JSON responses, sessions and a loopback, origin and bearer-token guard.
+- `symbiote-ui/webmcp/relay-server` and `symbiote-ui/webmcp/relay-client` - forward agent tool calls from a local service to its open page and carry service events to the page.
 - `symbiote-ui/xr` - WebXR provider helpers, spatial evidence contracts, native panel compilation/rendering, 3D graph layout, and multi-view coordination.
 - `symbiote-ui/xr/native-panel-layout` - Node-safe native-panel plane projection, deterministic primitive compiler, absolute-size anchor reflow, and normalized hit resolver.
 - `symbiote-ui/xr/three-native-panel-renderer` - browser Three adapter for compiled native panels; host injects the `THREE` namespace; previews resize shells without scaling content, honors additive resolved per-primitive styles from measured snapshots, and exposes a renderer-neutral `native-panel-appearance-v1` neutral-state sample via `getAppearanceReport()`.
@@ -40,6 +44,8 @@
 - `symbiote-ui/control/segmented-control` - direct browser component entrypoint that registers `sn-segmented-control`.
 - `symbiote-ui/control/transport` - Node-safe import guard and direct browser component entrypoint that exports and registers the host-driven `sn-transport` playback control when DOM globals are available.
 - `symbiote-ui/chat/workspace` - Node-safe import guard and direct browser component entrypoint that exports and registers `chat-workspace` together with its transcript, message, composer, sidebar, and animated-background dependencies when DOM globals are available.
+- `symbiote-ui/control/button` - direct browser component entrypoint that registers `sn-button`.
+- `symbiote-ui/control/slider` - direct browser component entrypoint that registers `sn-slider`.
 - `symbiote-ui/discover` - provider discovery JSON API used by the CLI.
 - `symbiote-ui/chat/voice-input-defaults.js` - Node-safe wake/send/action voice command defaults and matching helpers.
 - `symbiote-ui/chat/voice-controller.js` - browser wake listening and response speech orchestration for chat hosts.

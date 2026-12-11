@@ -7,7 +7,7 @@ export default html`
     <span ${{ textContent: 'homeLabel' }}></span>
   </button>
   <div class="tab-items" itemize="tabs" item-tag="project-tab-item"></div>
-  <button class="tab-add" ${{ title: 'addTitle', onclick: 'onAddClick' }}>
+  <button class="tab-add" ${{ title: 'addTitle', onclick: 'onAddClick', '@hidden': 'hideAdd' }}>
     <span class="material-symbols-outlined">add</span>
   </button>
   <div class="tab-filler"></div>

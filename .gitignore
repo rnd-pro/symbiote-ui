@@ -10,3 +10,6 @@ catalog/dist/
 _site/
 
 .agent-portal-worktrees/
+
+crates/*/target/
+crates/*/Cargo.lock

@@ -1832,7 +1832,7 @@ ChatComposer.template = html`
     <button class="btn-mic" ref="voiceInputBtn" type="button" title="Voice input" hidden ${{ onclick: 'onVoiceInput' }}>
       <span class="material-symbols-outlined" ref="voiceInputIcon">mic</span>
     </button>
-    <sn-button class="btn-send" ref="btnSend" variant="icon" ${{ onclick: 'onSend' }}>
+    <sn-button class="btn-send" process-inner-html="false" ref="btnSend" variant="icon" ${{ onclick: 'onSend' }}>
       <span class="material-symbols-outlined" ref="sendIcon">arrow_upward</span>
     </sn-button>
   </div>

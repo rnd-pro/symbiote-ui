@@ -874,7 +874,7 @@ class CascadeGraphPanel extends Symbiote {
 }
 
 CascadeGraphPanel.template = html`
-  <graph-explorer-shell class="lab-graph-explorer" ${{ ref: 'shell' }}>
+  <graph-explorer-shell class="lab-graph-explorer" process-inner-html="false" ${{ ref: 'shell' }}>
     <node-canvas class="lab-canvas" slot="canvas" ${{ ref: 'canvas' }}></node-canvas>
     <div class="graph-explorer-stats lab-graph-stats" slot="stats"></div>
   </graph-explorer-shell>
@@ -1093,6 +1093,7 @@ CascadeUiPanel.template = html`
               </sn-empty-state>
               <sn-event-feed ${{ ref: 'events' }}></sn-event-feed>
               <sn-list-detail-shell
+                process-inner-html="false"
                 has-detail
                 sidebar-title="Surfaces"
                 sidebar-icon="view_sidebar"
@@ -1415,7 +1416,7 @@ class CascadeProjectMapPanel extends Symbiote {
 }
 
 CascadeProjectMapPanel.template = html`
-  <graph-explorer-shell class="project-canvas-graph-shell">
+  <graph-explorer-shell class="project-canvas-graph-shell" process-inner-html="false">
     <canvas-graph slot="canvas" ${{ ref: 'graph' }}></canvas-graph>
     <div class="graph-explorer-stats project-graph-stats" slot="stats">
       <span>canvas-graph</span><span>project overview</span>

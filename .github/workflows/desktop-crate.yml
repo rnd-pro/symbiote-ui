@@ -1,0 +1,20 @@
+name: symbiote-desktop crate
+
+on:
+  push:
+    paths:
+      - 'crates/**'
+  pull_request:
+    paths:
+      - 'crates/**'
+
+jobs:
+  test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: crates/symbiote-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test

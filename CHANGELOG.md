@@ -15,6 +15,21 @@ All notable changes to `symbiote-ui` will be documented in this file.
   state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
   Import them from `robla/player/visual` instead.
 
+### Added
+
+- Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
+  `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
+  window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,
+  `symbiote-ui/desktop/node`, `symbiote-ui/mcp/http`, `symbiote-ui/webmcp/relay-server` and
+  `symbiote-ui/webmcp/relay-client`.
+- Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
+  (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
+- `sn-tree-view` row actions: an item's `actions` (`{ id, icon, label, pressed }`) render as icon buttons at the end
+  of its row (visibility, lock, pick and the like) and emit `sn-tree-action` with the item, the action id and its
+  pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
+  row reached with the arrow keys has its actions one Tab away.
+- `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
+
 ### Changed
 
 - `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
@@ -25,6 +40,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
   `robla/lesson` / `robla/voice`.
 - `symbiote-ui` depends on `robla`.
 - The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
+- Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
+  templates that bind host state inside `sn-card`, `sn-badge`, `sn-tag`, `sn-banner`, `sn-button` or
+  `sn-empty-state` content mark that element `process-inner-html="false"` (pack card and detail, Kanban board,
+  chat list, the chat composer's send button, and the cascade lab's graph explorer and list-detail shells). A
+  test scans every component template for host bindings left inside a nested custom element.
 
 ## [0.3.0-alpha.71] - 2026-08-02
 
