@@ -72,7 +72,7 @@ product app or frontend framework.
 ## Quick Start
 
 ```sh
-npm install symbiote-ui @symbiotejs/symbiote@3.8.0-webmcp.2
+npm install symbiote-ui @symbiotejs/symbiote
 ```
 
 For SSR integration tests or JSDA-based hosts, install the integration dependencies in the host project:
