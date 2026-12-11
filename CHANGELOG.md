@@ -17,6 +17,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
+  `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
+  window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,
+  `symbiote-ui/desktop/node`, `symbiote-ui/mcp/http`, `symbiote-ui/webmcp/relay-server` and
+  `symbiote-ui/webmcp/relay-client`.
 - Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
   (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
 - `sn-tree-view` row actions: an item's `actions` (`{ id, icon, label, pressed }`) render as icon buttons at the end

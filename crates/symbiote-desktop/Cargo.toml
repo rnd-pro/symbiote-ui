@@ -1,0 +1,25 @@
+[package]
+name = "symbiote-desktop"
+version = "0.1.0"
+description = "Tauri 2 plugin for Symbiote UI applications: a supervised local service, its page in the main window, native page snapshots and login-shell PATH lookup"
+authors = ["RND-PRO.com"]
+license = "MIT"
+edition = "2021"
+links = "symbiote-desktop"
+repository = "https://github.com/rnd-pro/symbiote-ui"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The webview snapshot and the occlusion setting talk to WKWebView directly; these are the versions wry uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSData", "NSDictionary", "NSError", "NSGeometry", "NSString"] }
+objc2-app-kit = { version = "0.3", features = ["NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics"] }
+objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKSnapshotConfiguration", "objc2-app-kit", "block2"] }

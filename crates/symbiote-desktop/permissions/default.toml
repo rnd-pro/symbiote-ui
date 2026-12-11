@@ -1,0 +1,5 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "The page may take snapshots of its own window and read and restart the services the shell supervises."
+permissions = ["allow-capture-webview", "allow-service-status", "allow-service-restart"]

@@ -270,6 +270,31 @@ const EXPORT_ENTRYPOINTS = [
     description: 'Explicit WebMCP descriptor helpers and native registration utilities that no-op without a model context.',
   },
   {
+    specifier: 'symbiote-ui/desktop',
+    kind: 'browser',
+    description: 'Page side of the optional symbiote-desktop Tauri plugin: window snapshots and supervised service status; null in a plain browser.',
+  },
+  {
+    specifier: 'symbiote-ui/desktop/node',
+    kind: 'node-safe',
+    description: 'Node helpers for a local service: parent-process watch, service discovery files, and a per-user secret in the Keychain or a private file.',
+  },
+  {
+    specifier: 'symbiote-ui/mcp/http',
+    kind: 'node-safe',
+    description: 'Model Context Protocol endpoint over Streamable HTTP with JSON responses: sessions, protocol negotiation and a loopback, origin and bearer-token guard.',
+  },
+  {
+    specifier: 'symbiote-ui/webmcp/relay-server',
+    kind: 'node-safe',
+    description: 'Forwards agent tool calls from a local service to its open page and sends the page service events.',
+  },
+  {
+    specifier: 'symbiote-ui/webmcp/relay-client',
+    kind: 'browser',
+    description: 'Page end of the WebMCP relay: runs forwarded tool calls and receives service events.',
+  },
+  {
     specifier: 'symbiote-ui/custom-elements.json',
     kind: 'metadata',
     description: 'Custom Elements manifest for editor/docs/design-system tooling.',

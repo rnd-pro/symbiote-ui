@@ -206,6 +206,11 @@
       "import": "./themes/TailwindBridge.js",
       "default": "./themes/TailwindBridge.js"
     },
+    "./desktop": "./desktop/index.js",
+    "./desktop/node": "./desktop/node.js",
+    "./mcp/http": "./mcp/http.js",
+    "./webmcp/relay-server": "./webmcp/relay-server.js",
+    "./webmcp/relay-client": "./webmcp/relay-client.js",
     "./webmcp/live-observation": {
       "import": "./webmcp/live-observation.js",
       "default": "./webmcp/live-observation.js"
@@ -222,6 +227,8 @@
     "audit.js",
     "cli.js",
     "webmcp.js",
+    "desktop/",
+    "mcp/",
     "webmcp/",
     "manifest/",
     "tokens/",
