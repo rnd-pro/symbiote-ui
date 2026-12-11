@@ -19,6 +19,7 @@ export class ProjectTabs extends Symbiote {
     homeIcon: 'home',
     homeLabel: translate('tabs.home'),
     addTitle: translate('tabs.openProject'),
+    hideAdd: false,
     onHomeClick: () => emit(this, 'project-tabs-home'),
     onAddClick: () => emit(this, 'project-tabs-add'),
   };
@@ -86,6 +87,7 @@ export class ProjectTabs extends Symbiote {
   }
 
   renderCallback() {
+    this.$.hideAdd = this.hasAttribute('hide-add');
     this.sub('activeId', (id) => this.setAttribute('active-id', id || ''));
     this.sub('isHomeActive', (isHomeActive) => {
       this.$.homeSelectedAttr = isHomeActive ? 'true' : 'false';

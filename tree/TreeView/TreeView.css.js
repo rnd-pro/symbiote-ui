@@ -24,7 +24,7 @@ sn-tree-view[hidden] {
   --sn-tree-depth-indent: 0px;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: var(--sn-tree-toggle-width) var(--sn-tree-icon-width) minmax(0, 1fr) auto auto;
+  grid-template-columns: var(--sn-tree-toggle-width) var(--sn-tree-icon-width) minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--sn-tree-gap);
   min-height: var(--sn-tree-row-min-height, var(--sn-tree-row-height));
@@ -119,5 +119,43 @@ sn-tree-view[hidden] {
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sn-tree-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sn-tree-action-gap, 2px);
+}
+
+.sn-tree-actions[hidden] {
+  display: none;
+}
+
+.sn-tree-action {
+  display: inline-grid;
+  place-items: center;
+  width: var(--sn-tree-icon-width);
+  height: var(--sn-tree-icon-width);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sn-tree-row-radius);
+  background: transparent;
+  color: var(--sn-tree-icon-color, var(--sn-sys-on-surface-dim));
+  font-family: var(--sn-icon-font);
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  font-size: var(--sn-tree-icon-size);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sn-tree-action:hover {
+  background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), transparent);
+}
+
+.sn-tree-action:focus-visible {
+  outline: var(--sn-sys-focus-ring-width) solid var(--sn-sys-focus-ring);
+}
+
+.sn-tree-action[aria-pressed="false"] {
+  opacity: var(--sn-tree-action-off-opacity, 0.45);
 }
 `;

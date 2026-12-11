@@ -40,6 +40,11 @@ function getItemId(item) {
   return String(item?.id || item?.path || '');
 }
 
+function normalizeActions(actions = []) {
+  if (!Array.isArray(actions)) return [];
+  return actions.filter((action) => action && action.id && action.icon);
+}
+
 export class TreeView extends Symbiote {
   #items = [];
   #selectedId = '';
@@ -57,6 +62,13 @@ export class TreeView extends Symbiote {
       if (!row) return;
       let item = this.#visibleItems[Number(row.dataset.index)];
       if (!item) return;
+
+      let actionButton = event.target?.closest?.('.sn-tree-action');
+      if (actionButton) {
+        let action = normalizeActions(item.actions).find((entry) => entry.id === actionButton.dataset.action);
+        if (action) emit(this, 'sn-tree-action', { item, action: action.id, pressed: action.pressed });
+        return;
+      }
 
       if (event.target?.closest?.('.sn-tree-toggle')) {
         this.#toggleItem(item);
@@ -78,7 +90,7 @@ export class TreeView extends Symbiote {
 
     onTreeKeydown: (event) => {
       let row = event.target?.closest?.('.sn-tree-row');
-      if (!row) return;
+      if (!row || event.target?.closest?.('.sn-tree-action')) return;
 
       const rows = this.getVisibleRowElements();
       let index = rows.indexOf(row);
@@ -452,7 +464,26 @@ export class TreeView extends Symbiote {
         badges.appendChild(badgeEl);
       }
 
-      row.append(toggle, icon, label, kind, badges);
+      let actions = document.createElement('span');
+      actions.className = 'sn-tree-actions';
+      let normalizedActions = normalizeActions(item.actions);
+      actions.hidden = normalizedActions.length === 0;
+      for (let action of normalizedActions) {
+        let button = document.createElement('button');
+        button.className = 'sn-tree-action';
+        button.type = 'button';
+        button.tabIndex = row.tabIndex;
+        button.dataset.action = action.id;
+        button.textContent = action.icon;
+        if (action.label) {
+          button.title = action.label;
+          button.setAttribute('aria-label', action.label);
+        }
+        if (typeof action.pressed === 'boolean') button.setAttribute('aria-pressed', String(action.pressed));
+        actions.appendChild(button);
+      }
+
+      row.append(toggle, icon, label, kind, badges, actions);
       parent.push(row);
 
       if (hasChildren && expanded) {
