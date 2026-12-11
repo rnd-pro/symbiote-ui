@@ -1,13 +1,14 @@
 //! A Tauri 2 plugin for Symbiote UI applications that run as a local web service in a desktop window. The app keeps
 //! its own configuration, window, identifier and bundle; this crate supervises its service (start, health check,
-//! restart, stop on exit), finds programs in the login shell's PATH, loads settings, keeps the page drawing in a
-//! covered window and lets the page take snapshots of its own window. Nothing in it names an application.
+//! restart, stop on exit), finds programs in the login shell's PATH or in the runtime the bundle carries, loads
+//! settings, keeps the page drawing in a covered window and lets the page take snapshots of its own window. Nothing in it names an application.
 //!
 //! The page calls the commands through `symbiote-ui/desktop` (`plugin:symbiote-desktop|<command>`); an app allows
 //! them with the `symbiote-desktop:default` permission, scoped to its service's URL when the page is remote.
 
 pub mod capture;
 mod commands;
+pub mod runtime;
 pub mod settings;
 pub mod shell_env;
 pub mod supervisor;

@@ -2,10 +2,12 @@
 //! (`{"url": "...", "existing": false}`); `existing: true` means another instance already serves the same data, the
 //! child has exited and the shell only shows that instance. A child that dies is started again with a backoff,
 //! until it has crashed too often in a short window. Stopping sends SIGTERM first, so the child can release what it
-//! holds, and kills it only when it does not exit.
+//! holds, and kills it only when it does not exit. Optionally the service's output goes to a log file, and a service
+//! whose health path stops answering is stopped and started again.
 
 use crate::PROTOCOL;
 use serde::{Deserialize, Serialize};
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
@@ -32,6 +34,26 @@ pub struct ServiceConfig {
     pub restart_window: Duration,
 }
 
+/// What a service may add to `ServiceConfig`; `Supervisor::new` uses the defaults.
+#[derive(Clone, Debug, Default)]
+pub struct ServiceOptions {
+    /// The service's output after its first line, and its errors, are appended here instead of the shell's own
+    /// streams (an app opened from the Finder has none worth reading).
+    pub log_file: Option<PathBuf>,
+    /// Restart the service when its health path stops answering while the process still runs.
+    pub health_watch: Option<HealthWatch>,
+    /// Start the service in its own process group and stop the whole group, so the processes it started (and did
+    /// not move to a group of their own) stop with it. Unix only.
+    pub process_group: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct HealthWatch {
+    pub interval: Duration,
+    /// Consecutive unanswered checks before the service is restarted.
+    pub failures: usize,
+}
+
 /// Where the service listens, as its first stdout line reports it.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Endpoint {
@@ -49,6 +71,8 @@ pub struct Status {
     /// starting, running, attached, restarting, failed or stopped
     pub state: String,
     pub url: Option<String>,
+    /// The running service process.
+    pub pid: Option<u32>,
     pub restarts: usize,
     pub last_error: Option<String>,
 }
@@ -57,6 +81,7 @@ type Listener = Box<dyn Fn(&Status) + Send>;
 
 pub struct Supervisor {
     config: ServiceConfig,
+    options: ServiceOptions,
     child: Mutex<Option<Child>>,
     status: Mutex<Status>,
     crashes: Mutex<Vec<Instant>>,
@@ -68,16 +93,22 @@ pub struct Supervisor {
 
 impl Supervisor {
     pub fn new(config: ServiceConfig) -> Arc<Self> {
+        Self::with_options(config, ServiceOptions::default())
+    }
+
+    pub fn with_options(config: ServiceConfig, options: ServiceOptions) -> Arc<Self> {
         let status = Status {
             protocol: PROTOCOL,
             id: config.id.clone(),
             state: "starting".into(),
             url: None,
+            pid: None,
             restarts: 0,
             last_error: None,
         };
         Arc::new(Self {
             config,
+            options,
             child: Mutex::new(None),
             status: Mutex::new(status),
             crashes: Mutex::new(Vec::new()),
@@ -127,18 +158,27 @@ impl Supervisor {
 
     fn spawn(&self) -> Result<Endpoint, String> {
         let config = &self.config;
+        let log = self.open_log()?;
         let mut command = Command::new(&config.program);
         command
             .args(&config.args)
             .envs(config.env.iter().cloned())
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit());
+            .stderr(match &log {
+                Some(file) => Stdio::from(file.try_clone().map_err(|error| error.to_string())?),
+                None => Stdio::inherit(),
+            });
         if let Some(cwd) = &config.cwd {
             command.current_dir(cwd);
         }
         if let Some(name) = &config.parent_pid_env {
             command.env(name, std::process::id().to_string());
+        }
+        #[cfg(unix)]
+        if self.options.process_group {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
         }
         let mut child = command
             .spawn()
@@ -150,25 +190,47 @@ impl Supervisor {
             if let Some(Ok(line)) = lines.next() {
                 let _ = first_line.send(line);
             }
-            // Later output is passed through, so it stays visible in the shell's own log.
+            // Later output is passed through to the log file, or to the shell's own output.
+            let mut log = log;
             for line in lines.map_while(Result::ok) {
-                println!("{line}");
+                match log.as_mut() {
+                    Some(file) => {
+                        let _ = writeln!(file, "{line}");
+                    }
+                    None => println!("{line}"),
+                }
             }
         });
         let line = match received.recv_timeout(config.startup_timeout) {
             Ok(line) => line,
             Err(_) => {
-                let _ = child.kill();
+                self.kill(&mut child);
                 return Err(format!("{} did not report where it listens", config.id));
             }
         };
-        let endpoint: Endpoint = serde_json::from_str(&line)
-            .map_err(|error| format!("{}: unexpected first line {line:?}: {error}", config.id))?;
+        // A child that does not keep the contract is stopped, not left running unsupervised.
+        let endpoint = match serde_json::from_str::<Endpoint>(&line) {
+            Ok(endpoint) => endpoint,
+            Err(error) => {
+                self.kill(&mut child);
+                return Err(format!(
+                    "{}: unexpected first line {line:?}: {error}",
+                    config.id
+                ));
+            }
+        };
+        let pid = (!endpoint.existing).then_some(child.id());
         if !endpoint.existing {
-            wait_healthy(&endpoint.url, &config.health_path, config.startup_timeout)?;
+            if let Err(error) =
+                wait_healthy(&endpoint.url, &config.health_path, config.startup_timeout)
+            {
+                self.kill(&mut child);
+                return Err(error);
+            }
             *self.child.lock().unwrap() = Some(child);
         }
         self.update(|status| {
+            status.pid = pid;
             status.state = if endpoint.existing {
                 "attached"
             } else {
@@ -181,7 +243,44 @@ impl Supervisor {
         Ok(endpoint)
     }
 
+    fn open_log(&self) -> Result<Option<File>, String> {
+        let Some(path) = &self.options.log_file else {
+            return Ok(None);
+        };
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+        }
+        OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map(Some)
+            .map_err(|error| format!("{}: {error}", path.display()))
+    }
+
+    /// Whether the health path stopped answering often enough in a row to restart the service.
+    fn unhealthy(&self, unanswered: &mut usize, last_check: &mut Instant) -> bool {
+        let Some(watch) = &self.options.health_watch else {
+            return false;
+        };
+        if last_check.elapsed() < watch.interval {
+            return false;
+        }
+        *last_check = Instant::now();
+        let Some(url) = self.status().url else {
+            return false;
+        };
+        if answers(&url, &self.config.health_path) {
+            *unanswered = 0;
+            return false;
+        }
+        *unanswered += 1;
+        *unanswered >= watch.failures
+    }
+
     fn watch(self: Arc<Self>, generation: usize) {
+        let mut unanswered = 0;
+        let mut last_check = Instant::now();
         loop {
             thread::sleep(Duration::from_millis(500));
             if self.stopping.load(Ordering::SeqCst)
@@ -194,7 +293,20 @@ impl Supervisor {
                 Some(Err(error)) => Some(error.to_string()),
                 _ => None,
             };
+            let exited = match exited {
+                None if self.unhealthy(&mut unanswered, &mut last_check) => {
+                    if let Some(child) = self.child.lock().unwrap().as_mut() {
+                        self.kill(child);
+                    }
+                    Some(format!(
+                        "{} stopped answering {}",
+                        self.config.id, self.config.health_path
+                    ))
+                }
+                exited => exited,
+            };
             let Some(reason) = exited else { continue };
+            unanswered = 0;
             if !self.may_restart() {
                 self.update(|status| {
                     status.state = "failed".into();
@@ -239,39 +351,67 @@ impl Supervisor {
         let Some(mut child) = self.child.lock().unwrap().take() else {
             return;
         };
-        let _ = Command::new("kill")
-            .args(["-TERM", &child.id().to_string()])
-            .status();
+        self.signal(&child, "-TERM");
         let deadline = Instant::now() + Duration::from_secs(3);
-        while Instant::now() < deadline {
-            if let Ok(Some(_)) = child.try_wait() {
-                self.update(|status| status.state = "stopped".into());
-                return;
-            }
+        while Instant::now() < deadline && !self.ended(&mut child) {
             thread::sleep(Duration::from_millis(50));
+        }
+        self.kill(&mut child);
+        self.update(|status| {
+            status.state = "stopped".into();
+            status.pid = None;
+        });
+    }
+
+    /// Sends a signal to the child, or to its process group; true when it was delivered.
+    fn signal(&self, child: &Child, signal: &str) -> bool {
+        let target = if cfg!(unix) && self.options.process_group {
+            format!("-{}", child.id())
+        } else {
+            child.id().to_string()
+        };
+        Command::new("kill")
+            .args([signal, "--", &target])
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    }
+
+    /// Whether the child has exited, and with `process_group` everything left in its group too.
+    fn ended(&self, child: &mut Child) -> bool {
+        matches!(child.try_wait(), Ok(Some(_)))
+            && !(self.options.process_group && self.signal(child, "-0"))
+    }
+
+    fn kill(&self, child: &mut Child) {
+        if self.options.process_group {
+            self.signal(child, "-KILL");
         }
         let _ = child.kill();
         let _ = child.wait();
-        self.update(|status| status.state = "stopped".into());
     }
+}
+
+/// Whether `GET <url><path>` answers 200 now.
+fn answers(url: &str, path: &str) -> bool {
+    let host = url.trim_start_matches("http://").trim_end_matches('/');
+    let Ok(mut stream) = TcpStream::connect(host) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+    let mut answer = String::new();
+    stream.write_all(request.as_bytes()).is_ok()
+        && stream.read_to_string(&mut answer).is_ok()
+        && answer.starts_with("HTTP/1.1 200")
 }
 
 /// Waits until `GET <url><path>` answers 200.
 fn wait_healthy(url: &str, path: &str, timeout: Duration) -> Result<(), String> {
-    let host = url.trim_start_matches("http://").trim_end_matches('/');
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {
-        if let Ok(mut stream) = TcpStream::connect(host) {
-            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-            let request =
-                format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
-            let mut answer = String::new();
-            if stream.write_all(request.as_bytes()).is_ok()
-                && stream.read_to_string(&mut answer).is_ok()
-                && answer.starts_with("HTTP/1.1 200")
-            {
-                return Ok(());
-            }
+        if answers(url, path) {
+            return Ok(());
         }
         thread::sleep(Duration::from_millis(200));
     }
@@ -279,67 +419,4 @@ fn wait_healthy(url: &str, path: &str, timeout: Duration) -> Result<(), String> 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::net::TcpListener;
-
-    /// A health endpoint that answers 200 to every request, as the service's own server would.
-    fn health_server() -> u16 {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        thread::spawn(move || {
-            for mut stream in listener.incoming().map_while(Result::ok) {
-                let mut buffer = [0u8; 512];
-                let _ = std::io::Read::read(&mut stream, &mut buffer);
-                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
-            }
-        });
-        port
-    }
-
-    fn service(script: String) -> Arc<Supervisor> {
-        Supervisor::new(ServiceConfig {
-            id: "test".into(),
-            program: "/bin/sh".into(),
-            args: vec!["-c".into(), script],
-            cwd: None,
-            env: vec![],
-            parent_pid_env: Some("TEST_PARENT_PID".into()),
-            health_path: "/health".into(),
-            startup_timeout: Duration::from_secs(5),
-            max_restarts: 2,
-            restart_window: Duration::from_secs(60),
-        })
-    }
-
-    #[test]
-    fn starts_restarts_and_stops_a_service() {
-        let port = health_server();
-        let supervisor = service(format!(
-            "echo '{{\"url\":\"http://127.0.0.1:{port}/\"}}'; exec sleep 30"
-        ));
-        let endpoint = supervisor.start().unwrap();
-        assert!(!endpoint.existing);
-        assert_eq!(supervisor.status().state, "running");
-        assert_eq!(supervisor.status().protocol, PROTOCOL);
-        supervisor.restart().unwrap();
-        assert_eq!(supervisor.status().state, "running");
-        supervisor.stop();
-        assert_eq!(supervisor.status().state, "stopped");
-    }
-
-    #[test]
-    fn attaches_to_an_existing_instance() {
-        let supervisor =
-            service("echo '{\"url\":\"http://127.0.0.1:9/\",\"existing\":true}'".into());
-        assert!(supervisor.start().unwrap().existing);
-        assert_eq!(supervisor.status().state, "attached");
-    }
-
-    #[test]
-    fn fails_on_an_unexpected_first_line() {
-        let supervisor = service("echo starting".into());
-        assert!(supervisor.start().is_err());
-        assert_eq!(supervisor.status().state, "failed");
-    }
-}
+mod tests;
