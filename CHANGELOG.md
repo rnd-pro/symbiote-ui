@@ -21,7 +21,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
   (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
 - `sn-tree-view` row actions: an item's `actions` (`{ id, icon, label, pressed }`) render as icon buttons at the end
   of its row (visibility, lock, pick and the like) and emit `sn-tree-action` with the item, the action id and its
-  pressed state, without selecting the row.
+  pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
+  row reached with the arrow keys has its actions one Tab away.
 - `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
 
 ### Changed

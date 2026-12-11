@@ -291,6 +291,24 @@ export class TreeView extends Symbiote {
   renderCallback() {
     this.#loadExpandedIds();
     this.#renderTree();
+    this.ref.tree.addEventListener('focusin', (event) => {
+      let row = event.target?.closest?.('.sn-tree-row');
+      if (row) this.#rove(row);
+    });
+  }
+
+  /**
+   * Keeps one row in the tab order, the focused one, with its action buttons, so keyboard focus that moved by arrow
+   * keys reaches that row's actions with Tab.
+   *
+   * @param {HTMLElement} focused
+   */
+  #rove(focused) {
+    for (let row of this.getVisibleRowElements()) {
+      let tabIndex = row === focused ? 0 : -1;
+      row.tabIndex = tabIndex;
+      for (let button of row.querySelectorAll('.sn-tree-action')) button.tabIndex = tabIndex;
+    }
   }
 
   setItems(items = []) {
@@ -472,7 +490,7 @@ export class TreeView extends Symbiote {
         let button = document.createElement('button');
         button.className = 'sn-tree-action';
         button.type = 'button';
-        button.tabIndex = row.tabIndex;
+        button.tabIndex = isFocusable ? 0 : -1;
         button.dataset.action = action.id;
         button.textContent = action.icon;
         if (action.label) {

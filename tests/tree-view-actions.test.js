@@ -95,6 +95,60 @@ test('tree rows carry host actions that emit sn-tree-action without selecting th
   tree.remove();
 });
 
+test('the focused tree row and its actions hold the tab stop', async () => {
+  let tree = document.createElement('sn-tree-view');
+  document.body.append(tree);
+  await nextRenderTick();
+  let actions = [
+    {
+      id: 'visibility',
+      icon: 'visibility',
+      label: 'Hide',
+    },
+  ];
+  tree.items = [
+    {
+      id: 'head',
+      label: 'Head',
+      actions,
+    },
+    {
+      id: 'torso',
+      label: 'Torso',
+      actions,
+    },
+  ];
+
+  let rows = [...tree.querySelectorAll('.sn-tree-row')];
+  // linkedom reflects tabIndex to the attribute but does not read it back.
+  let tabStops = () => rows.map((row) => [
+    row.getAttribute('tabindex'),
+    row.querySelector('.sn-tree-action').getAttribute('tabindex'),
+  ]);
+  assert.deepEqual(tabStops(), [
+    [
+      '0',
+      '0',
+    ],
+    [
+      '-1',
+      '-1',
+    ],
+  ]);
+  rows[1].dispatchEvent(new window.Event('focusin', { bubbles: true }));
+  assert.deepEqual(tabStops(), [
+    [
+      '-1',
+      '-1',
+    ],
+    [
+      '0',
+      '0',
+    ],
+  ]);
+  tree.remove();
+});
+
 test('project tabs hide their add button on request', async () => {
   installDom();
   await import('../layout/ProjectTabs/ProjectTabs.js');
