@@ -39004,7 +39004,15 @@
      "tagName": "project-tabs",
      "description": "Generic project/workspace tab strip with add, select, and close events.",
      "componentDescription": "Generic project/workspace tab strip with add, select, and close events. Use this layout composition and navigation surface when composing layout UI. Capabilities: tab-list, select, close, create, disabled-tabs, metadata-pass-through. Data ownership: host-owned model; component renders and emits intent events. WebMCP tools: project_tabs_select.",
-     "attributes": [],
+     "attributes": [
+      {
+       "name": "hide-add",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Hides the add button for hosts whose tab set is fixed."
+      }
+     ],
      "members": [
       {
        "kind": "field",
@@ -39208,7 +39216,13 @@
        "disabled-tabs",
        "metadata-pass-through"
       ],
-      "attributes": [],
+      "attributes": [
+       {
+        "name": "hide-add",
+        "type": "boolean",
+        "description": "Hides the add button for hosts whose tab set is fixed."
+       }
+      ],
       "properties": [
        {
         "name": "tabs",
@@ -39381,7 +39395,13 @@
         "disabled-tabs",
         "metadata-pass-through"
        ],
-       "attributes": [],
+       "attributes": [
+        {
+         "name": "hide-add",
+         "type": "boolean",
+         "description": "Hides the add button for hosts whose tab set is fixed."
+        }
+       ],
        "properties": [
         {
          "name": "tabs",
@@ -50418,7 +50438,7 @@
      "name": "TreeView",
      "tagName": "sn-tree-view",
      "description": "Generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data.",
-     "componentDescription": "Generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data. Use this hierarchical navigation surface when composing tree UI. Capabilities: tree-data, select, expand-collapse, filter, drag-payload, local-storage. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+     "componentDescription": "Generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data. Use this hierarchical navigation surface when composing tree UI. Capabilities: tree-data, select, expand-collapse, filter, drag-payload, row-actions, local-storage. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
      "attributes": [],
      "members": [
       {
@@ -50427,7 +50447,7 @@
        "type": {
         "text": "array"
        },
-       "description": "Tree item descriptors with id/path, label, icon, badges, children, and payload fields."
+       "description": "Tree item descriptors with id/path, label, icon, badges, actions ({ id, icon, label, pressed } row buttons), children, and payload fields."
       },
       {
        "kind": "field",
@@ -50512,6 +50532,30 @@
        ]
       },
       {
+       "name": "sn-tree-action",
+       "description": "Emits a row action button press without selecting the row.",
+       "detail": [
+        {
+         "name": "item",
+         "type": {
+          "text": "object"
+         }
+        },
+        {
+         "name": "action",
+         "type": {
+          "text": "string"
+         }
+        },
+        {
+         "name": "pressed",
+         "type": {
+          "text": "boolean"
+         }
+        }
+       ]
+      },
+      {
        "name": "sn-tree-dragstart",
        "description": "Emits drag item and payload metadata.",
        "detail": [
@@ -50560,6 +50604,7 @@
        "expand-collapse",
        "filter",
        "drag-payload",
+       "row-actions",
        "local-storage"
       ],
       "attributes": [],
@@ -50567,7 +50612,7 @@
        {
         "name": "items",
         "type": "array",
-        "description": "Tree item descriptors with id/path, label, icon, badges, children, and payload fields."
+        "description": "Tree item descriptors with id/path, label, icon, badges, actions ({ id, icon, label, pressed } row buttons), children, and payload fields."
        },
        {
         "name": "selectedId",
@@ -50635,6 +50680,26 @@
         ]
        },
        {
+        "name": "sn-tree-action",
+        "description": "Emits a row action button press without selecting the row.",
+        "detail": [
+         {
+          "name": "item",
+          "type": "object",
+          "required": true
+         },
+         {
+          "name": "action",
+          "type": "string",
+          "required": true
+         },
+         {
+          "name": "pressed",
+          "type": "boolean"
+         }
+        ]
+       },
+       {
         "name": "sn-tree-dragstart",
         "description": "Emits drag item and payload metadata.",
         "detail": [
@@ -50673,7 +50738,7 @@
       }
      },
      "agent": {
-      "componentDescription": "Generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data. Use this hierarchical navigation surface when composing tree UI. Capabilities: tree-data, select, expand-collapse, filter, drag-payload, local-storage. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+      "componentDescription": "Generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data. Use this hierarchical navigation surface when composing tree UI. Capabilities: tree-data, select, expand-collapse, filter, drag-payload, row-actions, local-storage. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
       "semanticRole": "hierarchical navigation surface",
       "usage": "Render or compose <sn-tree-view> when the host needs generic tree view with selection, expansion, filtering, drag payloads, and host-owned item data.",
       "dataOwnership": "host-owned props and attributes; component owns presentation state",
@@ -50699,6 +50764,7 @@
         "expand-collapse",
         "filter",
         "drag-payload",
+        "row-actions",
         "local-storage"
        ],
        "attributes": [],
@@ -50706,7 +50772,7 @@
         {
          "name": "items",
          "type": "array",
-         "description": "Tree item descriptors with id/path, label, icon, badges, children, and payload fields."
+         "description": "Tree item descriptors with id/path, label, icon, badges, actions ({ id, icon, label, pressed } row buttons), children, and payload fields."
         },
         {
          "name": "selectedId",
@@ -50770,6 +50836,26 @@
            "name": "item",
            "type": "object",
            "required": true
+          }
+         ]
+        },
+        {
+         "name": "sn-tree-action",
+         "description": "Emits a row action button press without selecting the row.",
+         "detail": [
+          {
+           "name": "item",
+           "type": "object",
+           "required": true
+          },
+          {
+           "name": "action",
+           "type": "string",
+           "required": true
+          },
+          {
+           "name": "pressed",
+           "type": "boolean"
           }
          ]
         },

@@ -226,6 +226,10 @@ project-tab-item:hover .tab-close:not([hidden]) {
   margin-bottom: var(--sn-tabs-add-margin-bottom, 2px);
 }
 
+.tab-add[hidden] {
+  display: none;
+}
+
 .tab-add:hover {
   background: color-mix(in oklab, var(--sn-sys-on-surface) 10%, transparent);
   color: var(--sn-sys-on-surface);

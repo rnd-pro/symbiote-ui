@@ -4320,6 +4320,9 @@ export let COMPONENTS = [
         { name: 'homeLabel', type: 'string', description: 'Accessible home tab label.' },
         { name: 'addTitle', type: 'string', description: 'Accessible add button title.' },
       ],
+      attributes: [
+        { name: 'hide-add', type: 'boolean', description: 'Hides the add button for hosts whose tab set is fixed.' },
+      ],
       methods: [
         { name: 'setTabs', type: 'function', description: 'Replaces tab data and active tab id.' },
       ],
@@ -6182,9 +6185,9 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
-      capabilities: ['tree-data', 'select', 'expand-collapse', 'filter', 'drag-payload', 'local-storage'],
+      capabilities: ['tree-data', 'select', 'expand-collapse', 'filter', 'drag-payload', 'row-actions', 'local-storage'],
       properties: [
-        { name: 'items', type: 'array', description: 'Tree item descriptors with id/path, label, icon, badges, children, and payload fields.' },
+        { name: 'items', type: 'array', description: 'Tree item descriptors with id/path, label, icon, badges, actions ({ id, icon, label, pressed } row buttons), children, and payload fields.' },
         { name: 'selectedId', type: 'string', description: 'Selected item id or path.' },
         { name: 'expandedIds', type: 'array', description: 'Expanded item ids.' },
         { name: 'defaultExpandedIds', type: 'array', description: 'Initial expanded ids when storage has no value.' },
@@ -6203,6 +6206,15 @@ export let COMPONENTS = [
           name: 'sn-tree-select',
           description: 'Emits the selected item descriptor.',
           detail: [{ name: 'item', type: 'object', required: true }],
+        },
+        {
+          name: 'sn-tree-action',
+          description: 'Emits a row action button press without selecting the row.',
+          detail: [
+            { name: 'item', type: 'object', required: true },
+            { name: 'action', type: 'string', required: true },
+            { name: 'pressed', type: 'boolean' },
+          ],
         },
         {
           name: 'sn-tree-dragstart',
