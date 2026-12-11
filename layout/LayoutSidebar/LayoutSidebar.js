@@ -250,7 +250,9 @@ export class LayoutSidebar extends Symbiote {
       icon: item.icon,
       label: item.label,
       isActive: false,
-      isVisible: visibilityMap?.get(item.id) ?? item.visible !== false,
+      isVisible: visibilityMap
+        ? (visibilityMap.get(item.id) ?? item.visible !== false)
+        : item.visible !== false,
       isDisabled: Boolean(item.disabled),
       isExpanded: false,
       subPanels: item.subPanels || [],
