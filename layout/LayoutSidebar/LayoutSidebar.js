@@ -189,7 +189,7 @@ export class LayoutSidebar extends Symbiote {
 
   /**
    * Configure sidebar sections
-   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean}>} items
+   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean}>} items
    * @returns {void}
    */
   setSections(items) {
@@ -237,8 +237,9 @@ export class LayoutSidebar extends Symbiote {
   }
 
   /**
-   * Build sections array from ordered items + config
-   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean}>} items
+   * Build sections array from ordered items + config. An item with `visible: false` starts hidden until the person
+   * shows it in edit mode; a reset restores that default.
+   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean}>} items
    * @param {Array<{id: string, visible: boolean}>|null} config
    */
   #buildSections(items, config) {
@@ -249,7 +250,7 @@ export class LayoutSidebar extends Symbiote {
       icon: item.icon,
       label: item.label,
       isActive: false,
-      isVisible: visibilityMap ? (visibilityMap.get(item.id) ?? true) : true,
+      isVisible: visibilityMap?.get(item.id) ?? item.visible !== false,
       isDisabled: Boolean(item.disabled),
       isExpanded: false,
       subPanels: item.subPanels || [],
