@@ -186,7 +186,7 @@ class ProjectTabItem extends Symbiote {
 ProjectTabItem.template = html`
   <span class="tab-lead">
     <span class="material-symbols-outlined" ${{ textContent: 'icon' }}></span>
-    <button class="tab-close" ${{ title: 'closeTitle', 'aria-label': 'closeTitle', '@hidden': '!closeable' }}>×</button>
+    <button class="tab-close" ${{ title: 'closeTitle', '@aria-label': 'closeTitle', '@hidden': '!closeable' }}>×</button>
   </span>
   <span ${{ textContent: 'name' }}></span>
 `;
