@@ -46,6 +46,13 @@ All notable changes to `symbiote-ui` will be documented in this file.
   chat list, the chat composer's send button, and the cascade lab's graph explorer and list-detail shells). A
   test scans every component template for host bindings left inside a nested custom element.
 
+### Fixed
+
+- `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and
+  `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
+  chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand
+  control.
+
 ## [0.3.0-alpha.71] - 2026-08-02
 
 ### Fixed

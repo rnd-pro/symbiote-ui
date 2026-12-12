@@ -104,7 +104,7 @@ export class ChatSidebarItem extends Symbiote {
 
     onExpandToggle: (event) => {
       event.stopPropagation();
-      if (!this.$.hasChildren) return;
+      if (!this.$['+hasChildren']) return;
       this.$.isExpanded = !this.$.isExpanded;
       emit(this, 'chat-sidebar-toggle', {
         id: this.$.id,
@@ -130,14 +130,14 @@ export class ChatSidebarItem extends Symbiote {
       this.toggleAttribute('data-expanded', value);
     });
 
-    this.sub('hasChildren', (value) => {
+    this.sub('+hasChildren', (value) => {
       this.toggleAttribute('data-has-sub', value);
       if (!value) this.$.isExpanded = false;
     });
     this.sub('isGroup', (value) => {
       this.toggleAttribute('data-group', value);
     });
-    this.sub('hasStatus', (value) => this.toggleAttribute('data-has-status', value));
+    this.sub('+hasStatus', (value) => this.toggleAttribute('data-has-status', value));
     this.sub('agentColor', (value) => this._syncAgentColor(value));
     this.sub('cleanName', (value) => this._syncCompactLabelWidth(value));
     this._syncAgentColor(this.$.agentColor);
@@ -179,7 +179,7 @@ ChatSidebarItem.template = html`
     </button>
   </span>
   <span class="chat-item-label" ${{ textContent: 'cleanName' }}></span>
-  <span class="material-symbols-outlined chat-status-icon" ${{ textContent: 'statusIcon', title: 'statusTitle', '@data-status': 'statusKind', '@hidden': '!hasStatus' }}></span>
+  <span class="material-symbols-outlined chat-status-icon" ${{ textContent: 'statusIcon', title: 'statusTitle', '@data-status': 'statusKind', '@hidden': '!+hasStatus' }}></span>
   <span class="chat-item-adapter" ${{ textContent: 'metaLabel' }}></span>
   <span class="material-symbols-outlined chat-expand-icon" role="button" tabindex="0" ${{ title: 'toggleChildrenLabel', '@aria-label': 'toggleChildrenLabel', onclick: 'onExpandToggle' }}>chevron_right</span>
 </div>
@@ -204,6 +204,7 @@ export class ChatSidebarSubItem extends Symbiote {
     subChats: [],
     deleteTitle: translate('chat.sidebar.delete'),
     deleteChatLabel: translate('chat.sidebar.deleteChat'),
+    toggleChildrenLabel: translate('chat.sidebar.toggleChildren'),
 
     '+hasChildren': () => this.$.subChats?.length > 0,
     '+hasStatus': () => Boolean(this.$.statusKind && this.$.statusIcon),
@@ -216,7 +217,7 @@ export class ChatSidebarSubItem extends Symbiote {
 
     onExpandToggle: (event) => {
       event.stopPropagation();
-      if (!this.$.hasChildren) return;
+      if (!this.$['+hasChildren']) return;
       this.$.isExpanded = !this.$.isExpanded;
       emit(this, 'chat-sidebar-toggle', {
         id: this.$.id,
@@ -240,11 +241,11 @@ export class ChatSidebarSubItem extends Symbiote {
     this.sub('isExpanded', (value) => {
       this.toggleAttribute('data-expanded', value);
     });
-    this.sub('hasChildren', (value) => {
+    this.sub('+hasChildren', (value) => {
       this.toggleAttribute('data-has-sub', value);
       if (!value) this.$.isExpanded = false;
     });
-    this.sub('hasStatus', (value) => this.toggleAttribute('data-has-status', value));
+    this.sub('+hasStatus', (value) => this.toggleAttribute('data-has-status', value));
     this.sub('agentColor', (value) => this._syncAgentColor(value));
     this.sub('cleanName', (value) => this._syncCompactLabelWidth(value));
     this._syncAgentColor(this.$.agentColor);
@@ -285,7 +286,7 @@ ChatSidebarSubItem.template = html`
   </span>
   <span class="chat-item-label" ${{ textContent: 'cleanName' }}></span>
   <span class="chat-item-type" ${{ textContent: 'metaLabel' }}></span>
-  <span class="material-symbols-outlined chat-status-icon" ${{ textContent: 'statusIcon', title: 'statusTitle', '@data-status': 'statusKind', '@hidden': '!hasStatus' }}></span>
+  <span class="material-symbols-outlined chat-status-icon" ${{ textContent: 'statusIcon', title: 'statusTitle', '@data-status': 'statusKind', '@hidden': '!+hasStatus' }}></span>
   <span class="material-symbols-outlined chat-expand-icon" role="button" tabindex="0" ${{ title: 'toggleChildrenLabel', '@aria-label': 'toggleChildrenLabel', onclick: 'onExpandToggle' }}>chevron_right</span>
 </div>
 <div class="chat-sub-items" itemize="subChats" item-tag="chat-sidebar-sub-item" ${{ '@data-parent': 'id' }}></div>
