@@ -6927,7 +6927,8 @@ export let COMPONENTS = [
       dataSchema: 'schemas/source-diff-v1.json',
       capabilities: ['diff-viewer', 'code-review', 'commentable'],
       attributes: [
-        { name: 'layout', type: 'string', description: 'Layout mode: unified or side-by-side.' }
+        { name: 'layout', type: 'string', description: 'Layout mode: unified or side-by-side.' },
+        { name: 'readonly', type: 'boolean', description: 'View-only mode: hides review actions, hunk actions, and comment triggers.' }
       ],
       properties: [
         { name: 'path', type: 'string', description: 'Target file path.' },

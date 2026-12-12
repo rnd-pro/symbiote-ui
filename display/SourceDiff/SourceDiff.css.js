@@ -67,6 +67,10 @@ sn-source-diff {
   transition: background 0.15s, color 0.15s;
 }
 
+.sn-source-diff-btn[hidden] {
+  display: none;
+}
+
 .sn-source-diff-mode-btn:hover,
 .sn-source-diff-btn:hover {
   background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), transparent);

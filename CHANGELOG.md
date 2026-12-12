@@ -29,6 +29,10 @@ All notable changes to `symbiote-ui` will be documented in this file.
   pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
   row reached with the arrow keys has its actions one Tab away.
 - `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
+- `sn-source-diff` `readonly` attribute for view-only diffs: it hides the accept, reject and request-changes
+  buttons, the hunk actions and the line comment triggers.
+- `parseGitDiffPatch` and `normalizeDiffData` are exported from `symbiote-ui/ui`, so hosts can feed
+  `sn-source-diff` from a raw `git diff` patch.
 
 ### Changed
 
@@ -48,6 +52,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `parseGitDiffPatch` follows the line counts of each hunk header, so a removed `-- text` line or an added
+  `++ text` line is shown as hunk content instead of being dropped as a `---` or `+++` file header.
 - `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and
   `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
   chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand

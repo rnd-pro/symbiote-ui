@@ -179,9 +179,44 @@ export function parseGitDiffPatch(patchText) {
 
   let originalLine = 0;
   let modifiedLine = 0;
+  // Lines still expected by the current hunk header. While they last, every line is hunk content, so a
+  // removed "-- text" or an added "++ text" is not mistaken for a "--- " or "+++ " file header.
+  let originalRemaining = 0;
+  let modifiedRemaining = 0;
+
+  let pushLine = (type, content) => {
+    if (type === 'addition') {
+      currentHunk.lines.push({
+        type,
+        originalLineNumber: null,
+        modifiedLineNumber: modifiedLine++,
+        content,
+      });
+      modifiedRemaining--;
+    } else if (type === 'deletion') {
+      currentHunk.lines.push({
+        type,
+        originalLineNumber: originalLine++,
+        modifiedLineNumber: null,
+        content,
+      });
+      originalRemaining--;
+    } else {
+      currentHunk.lines.push({
+        type,
+        originalLineNumber: originalLine++,
+        modifiedLineNumber: modifiedLine++,
+        content,
+      });
+      originalRemaining--;
+      modifiedRemaining--;
+    }
+  };
 
   for (let line of lines) {
-    if (line.startsWith('--- ') || line.startsWith('+++ ')) {
+    let inHunkBody = currentHunk && (originalRemaining > 0 || modifiedRemaining > 0);
+
+    if (!inHunkBody && (line.startsWith('--- ') || line.startsWith('+++ '))) {
       let p = line.substring(4).trim();
       if (p.startsWith('a/') || p.startsWith('b/')) p = p.substring(2);
       if (p && p !== '/dev/null') path = p;
@@ -193,6 +228,8 @@ export function parseGitDiffPatch(patchText) {
       if (match) {
         originalLine = parseInt(match[1]);
         modifiedLine = parseInt(match[3]);
+        originalRemaining = match[2] === '' ? 1 : parseInt(match[2]);
+        modifiedRemaining = match[4] === '' ? 1 : parseInt(match[4]);
         currentHunk = {
           header: line,
           lines: [],
@@ -205,26 +242,11 @@ export function parseGitDiffPatch(patchText) {
     if (!currentHunk) continue;
 
     if (line.startsWith('+')) {
-      currentHunk.lines.push({
-        type: 'addition',
-        originalLineNumber: null,
-        modifiedLineNumber: modifiedLine++,
-        content: line.substring(1),
-      });
+      pushLine('addition', line.substring(1));
     } else if (line.startsWith('-')) {
-      currentHunk.lines.push({
-        type: 'deletion',
-        originalLineNumber: originalLine++,
-        modifiedLineNumber: null,
-        content: line.substring(1),
-      });
+      pushLine('deletion', line.substring(1));
     } else if (line.startsWith(' ')) {
-      currentHunk.lines.push({
-        type: 'normal',
-        originalLineNumber: originalLine++,
-        modifiedLineNumber: modifiedLine++,
-        content: line.substring(1),
-      });
+      pushLine('normal', line.substring(1));
     }
   }
 

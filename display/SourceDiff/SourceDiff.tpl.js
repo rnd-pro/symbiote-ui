@@ -12,15 +12,15 @@ export default html`
           <span class="material-symbols-outlined" ${{ textContent: 'layoutIcon' }}></span>
           <span ${{ textContent: 'layoutText' }}></span>
         </button>
-        <button class="sn-source-diff-btn sn-source-diff-accept" ${{ onclick: 'onAcceptAll' }}>
+        <button class="sn-source-diff-btn sn-source-diff-accept" ${{ onclick: 'onAcceptAll', '@hidden': 'readonly' }}>
           <span class="material-symbols-outlined">check_circle</span>
           <span>Accept All</span>
         </button>
-        <button class="sn-source-diff-btn sn-source-diff-reject" ${{ onclick: 'onRejectAll' }}>
+        <button class="sn-source-diff-btn sn-source-diff-reject" ${{ onclick: 'onRejectAll', '@hidden': 'readonly' }}>
           <span class="material-symbols-outlined">cancel</span>
           <span>Reject All</span>
         </button>
-        <button class="sn-source-diff-btn sn-source-diff-request" ${{ onclick: 'onRequestChanges' }}>
+        <button class="sn-source-diff-btn sn-source-diff-request" ${{ onclick: 'onRequestChanges', '@hidden': 'readonly' }}>
           <span class="material-symbols-outlined">rate_review</span>
           <span>Request Changes</span>
         </button>

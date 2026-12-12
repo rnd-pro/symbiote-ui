@@ -161,3 +161,46 @@ test('DOM: sn-source-diff rendering, layout toggle, comment triggers and hunk ac
   let sbsRows = diffEl.querySelectorAll('.sn-source-diff-side-by-side .sn-source-diff-row');
   assert.equal(sbsRows.length, 4);
 });
+
+test('DOM: sn-source-diff readonly hides review actions and comment triggers', async () => {
+  installDom();
+
+  let { SourceDiff } = await import('../display/SourceDiff/SourceDiff.js');
+  if (!customElements.get('sn-source-diff')) {
+    customElements.define('sn-source-diff', SourceDiff);
+  }
+
+  let diffEl = document.createElement('sn-source-diff');
+  diffEl.setAttribute('readonly', '');
+  document.body.append(diffEl);
+  await nextRenderTick();
+
+  diffEl.setDiffData({
+    path: 'lib/math.js',
+    hunks: [
+      {
+        header: '@@ -1 +1 @@',
+        lines: [
+          { type: 'deletion', originalLineNumber: 1, modifiedLineNumber: null, content: 'a' },
+          { type: 'addition', originalLineNumber: null, modifiedLineNumber: 1, content: 'b' },
+        ],
+      },
+    ],
+  });
+  await nextRenderTick();
+
+  assert.equal(diffEl.querySelectorAll('.sn-source-diff-row').length, 2);
+  assert.equal(diffEl.querySelector('.sn-source-diff-hunk-btn'), null);
+  assert.equal(diffEl.querySelector('.sn-source-diff-comment-btn'), null);
+  for (let button of diffEl.querySelectorAll('.sn-source-diff-btn')) {
+    assert.equal(button.hidden, true);
+  }
+
+  diffEl.removeAttribute('readonly');
+  await nextRenderTick();
+  assert.ok(diffEl.querySelector('.sn-source-diff-hunk-btn'));
+  assert.ok(diffEl.querySelector('.sn-source-diff-comment-btn'));
+  for (let button of diffEl.querySelectorAll('.sn-source-diff-btn')) {
+    assert.equal(button.hidden, false);
+  }
+});

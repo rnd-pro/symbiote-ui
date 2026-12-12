@@ -68,9 +68,12 @@ function getAlignedPairs(lines) {
 }
 
 export class SourceDiff extends Symbiote {
+  static observedAttributes = ['readonly'];
+
   #diffData = null;
 
   init$ = {
+    readonly: false,
     path: '',
     statsText: '',
     layout: 'unified',
@@ -134,7 +137,18 @@ export class SourceDiff extends Symbiote {
 
   connectedCallback() {
     super.connectedCallback?.();
+    this.$.readonly = this.hasAttribute('readonly');
     this.#render();
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue) return;
+    if (name === 'readonly') {
+      this.$.readonly = newValue !== null;
+      this.#render();
+      return;
+    }
+    super.attributeChangedCallback?.(name, oldValue, newValue);
   }
 
   setDiffData(data = {}) {
@@ -183,6 +197,17 @@ export class SourceDiff extends Symbiote {
     }
   }
 
+  #renderHunkActions(hunkIdx) {
+    if (this.$.readonly) return '';
+    return [
+      `<span class="sn-source-diff-hunk-actions">`,
+      `<button class="sn-source-diff-hunk-btn" data-action="accept" data-hunk-index="${hunkIdx}" title="Accept hunk"><span class="material-symbols-outlined">check</span></button>`,
+      `<button class="sn-source-diff-hunk-btn" data-action="reject" data-hunk-index="${hunkIdx}" title="Reject hunk"><span class="material-symbols-outlined">close</span></button>`,
+      `<button class="sn-source-diff-hunk-btn" data-action="request-change" data-hunk-index="${hunkIdx}" title="Request changes"><span class="material-symbols-outlined">rate_review</span></button>`,
+      `</span>`,
+    ].join('');
+  }
+
   #renderUnified() {
     let htmlLines = [];
     htmlLines.push('<table class="sn-source-diff-table">');
@@ -192,11 +217,7 @@ export class SourceDiff extends Symbiote {
       htmlLines.push(`<tr class="sn-source-diff-hunk-header">`);
       htmlLines.push(`<td colspan="3">`);
       htmlLines.push(`<span>${escapeHtml(hunk.header || 'Hunk')}</span>`);
-      htmlLines.push(`<span class="sn-source-diff-hunk-actions">`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="accept" data-hunk-index="${hunkIdx}" title="Accept hunk"><span class="material-symbols-outlined">check</span></button>`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="reject" data-hunk-index="${hunkIdx}" title="Reject hunk"><span class="material-symbols-outlined">close</span></button>`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="request-change" data-hunk-index="${hunkIdx}" title="Request changes"><span class="material-symbols-outlined">rate_review</span></button>`);
-      htmlLines.push(`</span>`);
+      htmlLines.push(this.#renderHunkActions(hunkIdx));
       htmlLines.push(`</td>`);
       htmlLines.push(`</tr>`);
 
@@ -217,7 +238,7 @@ export class SourceDiff extends Symbiote {
         // Add inline comment triggers on gutter
         let activeLineNum = line.modifiedLineNumber ?? line.originalLineNumber;
         let side = line.type === 'deletion' ? 'original' : 'modified';
-        let commentTrigger = activeLineNum
+        let commentTrigger = activeLineNum && !this.$.readonly
           ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(activeLineNum)}" data-side="${escapeAttr(side)}">+</button>`
           : '';
         let diagnostics = renderDiagnostics(line);
@@ -243,11 +264,7 @@ export class SourceDiff extends Symbiote {
       htmlLines.push(`<tr class="sn-source-diff-hunk-header">`);
       htmlLines.push(`<td colspan="4">`);
       htmlLines.push(`<span>${escapeHtml(hunk.header || 'Hunk')}</span>`);
-      htmlLines.push(`<span class="sn-source-diff-hunk-actions">`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="accept" data-hunk-index="${hunkIdx}" title="Accept hunk"><span class="material-symbols-outlined">check</span></button>`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="reject" data-hunk-index="${hunkIdx}" title="Reject hunk"><span class="material-symbols-outlined">close</span></button>`);
-      htmlLines.push(`<button class="sn-source-diff-hunk-btn" data-action="request-change" data-hunk-index="${hunkIdx}" title="Request changes"><span class="material-symbols-outlined">rate_review</span></button>`);
-      htmlLines.push(`</span>`);
+      htmlLines.push(this.#renderHunkActions(hunkIdx));
       htmlLines.push(`</td>`);
       htmlLines.push(`</tr>`);
 
@@ -263,10 +280,10 @@ export class SourceDiff extends Symbiote {
         let leftOrigNum = left?.originalLineNumber != null ? String(left.originalLineNumber) : '';
         let rightModNum = right?.modifiedLineNumber != null ? String(right.modifiedLineNumber) : '';
 
-        let leftCommentTrigger = left?.originalLineNumber
+        let leftCommentTrigger = left?.originalLineNumber && !this.$.readonly
           ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(left.originalLineNumber)}" data-side="original">+</button>`
           : '';
-        let rightCommentTrigger = right?.modifiedLineNumber
+        let rightCommentTrigger = right?.modifiedLineNumber && !this.$.readonly
           ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(right.modifiedLineNumber)}" data-side="modified">+</button>`
           : '';
         let leftDiagnostics = renderDiagnostics(left);

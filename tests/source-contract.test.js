@@ -620,6 +620,69 @@ test('source-contract: parseGitDiffPatch parses raw diff patches', async () => {
   }
 });
 
+test('source-contract: parseGitDiffPatch keeps header-like content lines inside a hunk', async () => {
+  let { parseGitDiffPatch } = await import('../display/source-contract.js');
+  let patch = [
+    'diff --git a/db/schema.sql b/db/schema.sql',
+    '--- a/db/schema.sql',
+    '+++ b/db/schema.sql',
+    '@@ -1,3 +1,3 @@',
+    '--- old comment',
+    '+++ new comment',
+    ' select 1;',
+    ' select 2;',
+    '\\ No newline at end of file',
+    '',
+  ].join('\n');
+  let parsed = parseGitDiffPatch(patch);
+  assert.equal(parsed.path, 'db/schema.sql');
+  assert.equal(parsed.hunks.length, 1);
+  assert.deepEqual(parsed.hunks[0].lines.map((line) => [
+    line.type,
+    line.originalLineNumber,
+    line.modifiedLineNumber,
+    line.content,
+  ]), [
+    [
+      'deletion',
+      1,
+      null,
+      '-- old comment',
+    ],
+    [
+      'addition',
+      null,
+      1,
+      '++ new comment',
+    ],
+    [
+      'normal',
+      2,
+      2,
+      'select 1;',
+    ],
+    [
+      'normal',
+      3,
+      3,
+      'select 2;',
+    ],
+  ]);
+});
+
+test('source-contract: parseGitDiffPatch reads single-line hunk headers without counts', async () => {
+  let { parseGitDiffPatch } = await import('../display/source-contract.js');
+  let parsed = parseGitDiffPatch([
+    '--- a/VERSION',
+    '+++ b/VERSION',
+    '@@ -1 +1 @@',
+    '-1.0.0',
+    '+1.1.0',
+  ].join('\n'));
+  assert.equal(parsed.hunks[0].lines.length, 2);
+  assert.equal(parsed.hunks[0].lines[1].modifiedLineNumber, 1);
+});
+
 test('source-contract: normalizeDiffData keeps line metadata safe and structured', async () => {
   let { normalizeDiffData } = await import('../display/source-contract.js');
   let normalized = normalizeDiffData({
