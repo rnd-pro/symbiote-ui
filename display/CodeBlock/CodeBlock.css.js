@@ -10,6 +10,9 @@ export default `
     height: 100%;
     overflow: hidden;
   }
+  code-block[hidden] {
+    display: none !important;
+  }
   code-block .cb-scroll {
     display: flex;
     height: 100%;
