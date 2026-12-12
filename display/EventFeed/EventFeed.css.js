@@ -85,11 +85,11 @@ sn-event-feed-item:hover {
   font-weight: 700;
 }
 
-.sn-event-feed-item[data-is-call="false"] .sn-event-feed-arrow {
+sn-event-feed-item:not([data-is-call]) .sn-event-feed-arrow {
   color: var(--sn-sys-success);
 }
 
-.sn-event-feed-item[data-success="false"] .sn-event-feed-arrow {
+sn-event-feed-item:not([data-success]) .sn-event-feed-arrow {
   color: var(--sn-sys-danger);
 }
 
