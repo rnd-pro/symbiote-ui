@@ -54,6 +54,7 @@ export class PackDetail extends Symbiote {
     previewTitle: 'Preview',
     previewLabel: 'Preview',
     installLabel: 'Install',
+    '+hideNoMissing': () => this.$.hasMissing || !this.$.hasReadiness,
     onInstall: () => this.#emit('install'),
     onPreview: () => this.#emit('preview'),
   };

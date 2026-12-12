@@ -25,7 +25,7 @@ export const packDetailTemplate = html`
     </section>
 
     <section class="sn-pack-detail-section">
-      <sn-empty-state class="sn-pack-detail-no-missing" ${{ '@hidden': 'hasMissing || !hasReadiness', textContent: 'noMissingText' }}></sn-empty-state>
+      <sn-empty-state class="sn-pack-detail-no-missing" ${{ '@hidden': '+hideNoMissing', textContent: 'noMissingText' }}></sn-empty-state>
     </section>
 
     <section class="sn-pack-detail-section" ${{ '@hidden': '!showPreview' }}>

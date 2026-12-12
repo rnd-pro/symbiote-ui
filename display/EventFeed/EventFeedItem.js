@@ -40,20 +40,26 @@ function normalizeMode(value) {
 
 export class EventFeedItem extends Symbiote {
   init$ = {
-    '@eventData': null,
+    eventData: null,
     isCall: true,
     tool: '',
     argsText: '',
     timeText: '',
     durationText: '',
-    success: true,
     mode: 'empty',
     errorText: '',
     rawOutput: '',
+
+    '+arrowText': () => (this.$.isCall ? '->' : '<-'),
+    '+hideError': () => this.$.mode !== 'error',
+    '+hideCode': () => this.$.mode !== 'code',
+    '+hideGraph': () => this.$.mode !== 'graph',
+    '+hideList': () => this.$.mode !== 'list',
+    '+hideRaw': () => this.$.mode !== 'raw',
   };
 
   renderCallback() {
-    this.sub('@eventData', (value) => {
+    this.sub('eventData', (value) => {
       if (!value) return;
       try {
         this.setEvent(JSON.parse(value));
@@ -76,7 +82,6 @@ export class EventFeedItem extends Symbiote {
       argsText: stringifyArgs(data.argsText ?? data.args),
       timeText: data.timeText ? String(data.timeText) : formatTime(data.timestamp ?? data.ts),
       durationText: data.durationText ? String(data.durationText) : '',
-      success: data.success !== false,
       mode,
       errorText: truncate(preview.error ?? preview.value ?? data.error ?? 'Error'),
       rawOutput: truncate(preview.value ?? ''),
