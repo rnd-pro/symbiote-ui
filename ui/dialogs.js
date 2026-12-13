@@ -116,8 +116,9 @@ function openDialog(dialog) {
 }
 
 /**
- * Settles the dialog promise once. A dialog closed by the browser (Escape or another close request)
- * settles with the dismiss value.
+ * Settles the dialog promise once. A dialog dismissed by the browser (Escape or another close request)
+ * settles with the dismiss value. The cancel event is handled too, because the close event can wait for
+ * the next rendered frame.
  * @param {HTMLDialogElement} dialog
  * @param {(value: any) => void} resolve
  * @param {any} dismissValue
@@ -134,6 +135,7 @@ function bindDialogResult(dialog, resolve, dismissValue) {
     dialog.remove();
     resolve(value);
   };
+  dialog.addEventListener('cancel', () => settle(dismissValue));
   dialog.addEventListener('close', () => settle(dismissValue));
   return settle;
 }

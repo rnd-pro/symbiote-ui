@@ -76,6 +76,17 @@ for (let { name, open, expected } of dismissCases) {
   });
 }
 
+test('the cancel event settles before a delayed close event', {
+  timeout: 2000,
+}, async () => {
+  let result = uiConfirm('Remove?');
+  openDialog().dispatchEvent(new window.Event('cancel', {
+    cancelable: true,
+  }));
+  assert.equal(await result, false);
+  assert.equal(document.querySelectorAll('dialog').length, 0);
+});
+
 test('a button choice settles once, before the close event', {
   timeout: 2000,
 }, async () => {
