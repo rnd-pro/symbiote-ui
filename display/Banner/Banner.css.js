@@ -55,6 +55,23 @@ sn-banner .material-symbols-outlined {
 
 sn-banner[variant="running"] .material-symbols-outlined {
   animation: sn-banner-spin var(--sn-banner-running-spin-duration, 2s) linear infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
+}
+
+sn-banner > .sn-banner-cue {
+  display: none;
+  flex: 0 0 auto;
+  --sn-spinner-size: var(--sn-banner-cue-size, 14px);
+}
+
+sn-banner[variant="running"]:not(:has(> .material-symbols-outlined)) > .sn-banner-cue {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  sn-banner[variant="running"] .material-symbols-outlined {
+    animation: none;
+  }
 }
 
 @keyframes sn-banner-spin {

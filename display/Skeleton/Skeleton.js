@@ -2,6 +2,9 @@ import Symbiote from '@symbiotejs/symbiote';
 import template from './Skeleton.tpl.js';
 import css from './Skeleton.css.js';
 
+// A placeholder inside a region that already reports its own busy state stays out of the accessibility tree.
+const BUSY_REGION_SELECTOR = 'sn-async-state, [aria-busy="true"], [aria-hidden="true"]';
+
 export class Skeleton extends Symbiote {
   static observedAttributes = ['variant', 'animation'];
 
@@ -12,10 +15,14 @@ export class Skeleton extends Symbiote {
 
   connectedCallback() {
     super.connectedCallback?.();
-    if (!this.hasAttribute('role')) {
-      this.setAttribute('role', 'progressbar');
+    if (this.parentElement?.closest(BUSY_REGION_SELECTOR)) {
+      this.setAttribute('aria-hidden', 'true');
+    } else {
+      if (!this.hasAttribute('role')) {
+        this.setAttribute('role', 'progressbar');
+      }
+      this.setAttribute('aria-busy', 'true');
     }
-    this.setAttribute('aria-busy', 'true');
     // Hydrate $ from pre-set attributes (attributeChangedCallback is guarded
     // pre-connection because $ is unreliable before super.connectedCallback)
     if (this.hasAttribute('variant')) {

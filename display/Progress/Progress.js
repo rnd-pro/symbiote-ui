@@ -2,8 +2,21 @@ import Symbiote from '@symbiotejs/symbiote';
 import { progressBarTemplate, progressRingTemplate, spinnerTemplate } from './Progress.tpl.js';
 import css from './Progress.css.js';
 
+/**
+ * Mirrors the host-supplied `label` attribute into the accessible name.
+ * @param {HTMLElement} element
+ */
+function syncLabel(element) {
+  let label = element.getAttribute('label');
+  if (label) {
+    element.setAttribute('aria-label', label);
+  } else {
+    element.removeAttribute('aria-label');
+  }
+}
+
 export class ProgressBar extends Symbiote {
-  static observedAttributes = ['value', 'max', 'indeterminate'];
+  static observedAttributes = ['value', 'max', 'indeterminate', 'label'];
 
   init$ = {
     value: 0,
@@ -27,6 +40,7 @@ export class ProgressBar extends Symbiote {
     if (this.hasAttribute('indeterminate')) {
       this.$.indeterminate = true;
     }
+    syncLabel(this);
     this.#render();
   }
 
@@ -70,6 +84,8 @@ export class ProgressBar extends Symbiote {
     } else if (name === 'indeterminate') {
       this.$.indeterminate = newValue !== null;
       this.#render();
+    } else if (name === 'label') {
+      syncLabel(this);
     } else {
       super.attributeChangedCallback?.(name, oldValue, newValue);
     }
@@ -99,7 +115,7 @@ ProgressBar.rootStyles = css;
 ProgressBar.reg('sn-progress-bar');
 
 export class ProgressRing extends Symbiote {
-  static observedAttributes = ['value', 'max', 'indeterminate'];
+  static observedAttributes = ['value', 'max', 'indeterminate', 'label'];
 
   init$ = {
     value: 0,
@@ -124,6 +140,7 @@ export class ProgressRing extends Symbiote {
     if (this.hasAttribute('indeterminate')) {
       this.$.indeterminate = true;
     }
+    syncLabel(this);
     this.#render();
   }
 
@@ -167,6 +184,8 @@ export class ProgressRing extends Symbiote {
     } else if (name === 'indeterminate') {
       this.$.indeterminate = newValue !== null;
       this.#render();
+    } else if (name === 'label') {
+      syncLabel(this);
     } else {
       super.attributeChangedCallback?.(name, oldValue, newValue);
     }
@@ -196,16 +215,30 @@ export class ProgressRing extends Symbiote {
 }
 
 ProgressRing.template = progressRingTemplate;
+ProgressRing.rootStyles = css;
 ProgressRing.reg('sn-progress-ring');
 
 export class Spinner extends Symbiote {
+  static observedAttributes = ['label'];
+
   connectedCallback() {
     super.connectedCallback?.();
     if (!this.hasAttribute('role')) {
       this.setAttribute('role', 'progressbar');
     }
+    syncLabel(this);
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue) return;
+    if (name === 'label') {
+      if (this.isConnected) syncLabel(this);
+    } else {
+      super.attributeChangedCallback?.(name, oldValue, newValue);
+    }
   }
 }
 
 Spinner.template = spinnerTemplate;
+Spinner.rootStyles = css;
 Spinner.reg('sn-spinner');

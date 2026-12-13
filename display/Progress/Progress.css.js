@@ -25,6 +25,7 @@ sn-progress-bar[indeterminate] .sn-progress-bar-fill {
   width: 50%;
   position: absolute;
   animation: sn-progress-bar-indet var(--sn-transition-slow, 1.2s) infinite linear;
+  animation-play-state: var(--sn-animation-play-state, running);
   transform-origin: left;
 }
 
@@ -77,10 +78,12 @@ sn-progress-ring[hidden] {
 
 sn-progress-ring[indeterminate] .sn-progress-ring-svg {
   animation: sn-progress-ring-rot var(--sn-animation-duration-slower, 2s) linear infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 sn-progress-ring[indeterminate] .sn-progress-ring-fill {
   animation: sn-progress-ring-dash var(--sn-animation-duration-slow, 1.5s) ease-in-out infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 @keyframes sn-progress-ring-rot {
@@ -124,6 +127,7 @@ sn-spinner[hidden] {
   border-right-color: transparent;
   border-radius: 50%;
   animation: sn-spinner-rot var(--sn-transition-slow, 600ms) linear infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 @keyframes sn-spinner-rot {
@@ -135,7 +139,7 @@ sn-spinner[hidden] {
   sn-progress-ring[indeterminate] .sn-progress-ring-svg,
   sn-progress-ring[indeterminate] .sn-progress-ring-fill,
   .sn-spinner-indicator {
-    animation-duration: var(--sn-animation-duration-slower, 2.5s);
+    animation: none;
   }
 }
 `;
