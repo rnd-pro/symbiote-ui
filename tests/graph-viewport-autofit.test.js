@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { parseHTML } from 'linkedom';
 
 import { computeTreeLayout } from '../canvas/AutoLayout.js';
+import { SubgraphRouter } from '../canvas/SubgraphRouter.js';
 import { resolveViewportFit } from '../canvas/CanvasViewport.js';
 import { ViewportAutoFit } from '../canvas/ViewportAutoFit.js';
 import {
@@ -224,6 +225,61 @@ test('graph hash helpers keep graph state under the host route prefix', () => {
     file: 'src/a.js',
     hash: '#explorer/src/a.js',
   });
+});
+
+test('SubgraphRouter exit keeps the route segment out of the focus parameter', () => {
+  let prior = {
+    window: globalThis.window,
+    history: globalThis.history,
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+  };
+  let location = {
+    hash: '#follow?project=p1&focus=src%2Fa.js',
+  };
+  globalThis.window = {
+    location,
+  };
+  globalThis.history = {
+    replaceState: (_state, _title, url) => {
+      location.hash = url;
+    },
+  };
+  globalThis.requestAnimationFrame = (callback) => callback();
+  let canvas = new EventTarget();
+  let calls = [];
+  canvas.fitView = () => calls.push(['fit']);
+  canvas.flyToNode = (nodeId) => calls.push(['fly', nodeId]);
+  let router = new SubgraphRouter(canvas, {
+    hashPrefix: 'follow',
+    dirNodeMap: new Map([
+      [
+        'src/',
+        'dir-src',
+      ],
+    ]),
+  });
+  try {
+    canvas.dispatchEvent(new CustomEvent('subgraph-exit', { detail: { level: 0 } }));
+    assert.equal(location.hash, '#follow?project=p1');
+
+    location.hash = '#follow/src/?in=1&project=p1';
+    canvas.dispatchEvent(new CustomEvent('subgraph-exit', { detail: { level: 0 } }));
+    assert.equal(location.hash, '#follow?project=p1&focus=src%2F');
+    assert.deepEqual(calls, [
+      [
+        'fit',
+      ],
+      [
+        'fly',
+        'dir-src',
+      ],
+    ]);
+  } finally {
+    router.destroy();
+    globalThis.window = prior.window;
+    globalThis.history = prior.history;
+    globalThis.requestAnimationFrame = prior.requestAnimationFrame;
+  }
 });
 
 test('NodeCanvas forwards fit floors, arms resize refits and suppresses the inspector on request', async () => {
