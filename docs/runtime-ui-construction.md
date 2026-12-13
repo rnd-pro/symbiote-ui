@@ -162,7 +162,16 @@ fits a node with its nearest connected neighbours (`SubgraphRouter` uses it
 when configured with `focusNeighborhood` options), `setViewport({ zoom, panX, panY })`
 applies a host-saved camera and, like a manual move, stops the automatic refit,
 and `findSingleRootGroup(store)` names the group to open when a flat graph has a
-single root. `graph-explorer-shell` keeps its toolbar on
+single root. An outside controller (a tour, a presenter) calls
+`holdViewport(reason)` while it drives the camera: resizes do not refit and its
+focus calls keep the host's refit armed until the returned release runs.
+`viewport-settled` fires when a fit or focus reaches its viewport, and
+`selection-changed` carries `source: 'api'` for `selectNode()` and `'user'`
+otherwise. `followLayoutFocus(graph, { focus, maxMs })` repeats an initial focus
+on `layout-tick` until `layout-done`, the time limit, or a pointer, wheel or key
+input. Hosts can move secondary graph controls into the panel actions menu by
+catching the canvas's bubbling `panel-menu-actions`, re-emitting it with their
+own grouped actions, and forwarding `flow:*` actions back to the canvas. `graph-explorer-shell` keeps its toolbar on
 one row in containers up to 720px wide and shows only the icons of icon
 buttons there.
 Use `getViewport()` to capture the current `{ zoom, panX, panY }` camera and

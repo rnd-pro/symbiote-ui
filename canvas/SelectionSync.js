@@ -213,7 +213,11 @@ export class SelectionSync {
 
     this.#canvas.dispatchEvent(
       new CustomEvent('selection-changed', {
-        detail: { nodes: [...selectedNodes], connections: [...selectedConnections] },
+        detail: {
+          nodes: [...selectedNodes],
+          connections: [...selectedConnections],
+          source: this.#canvas._selectionSource || 'user',
+        },
       })
     );
   }

@@ -199,6 +199,9 @@ export class NodeCanvas extends Symbiote {
   /** @type {ReadableLabels} */
   _readableLabels = new ReadableLabels(this);
 
+  /** Origin of the selection change in progress: `api` inside selectNode(), otherwise `user`. */
+  _selectionSource = 'user';
+
   /** @type {Zoom|null} */
   _zoom = null;
 
@@ -1343,7 +1346,12 @@ export class NodeCanvas extends Symbiote {
   selectNode(nodeId) {
     let options = this._activeFocusTransitionOptions || {};
     let prepared = this._prepareFocusTransition(nodeId, options);
-    this._selector?.selectNode(nodeId);
+    this._selectionSource = 'api';
+    try {
+      this._selector?.selectNode(nodeId);
+    } finally {
+      this._selectionSource = 'user';
+    }
     this._runFocusTransition(nodeId, prepared, options);
   }
 
@@ -1881,7 +1889,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNode(nodeId, opts) {
-    this._autoFit.release();
+    if (!this._autoFit.held) this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let prepared = Array.isArray(nodeId) ? null : this._prepareFocusTransition(nodeId, options);
@@ -1916,7 +1924,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNodes(nodeIds, opts) {
-    this._autoFit.release();
+    if (!this._autoFit.held) this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let select = options.select;
@@ -1982,6 +1990,22 @@ export class NodeCanvas extends Symbiote {
       select: nodeId,
       ...flyOptions,
     });
+  }
+
+  /**
+   * Let an outside controller (a tour, a presenter) drive the camera: until the hold is
+   * released, resizes do not refit and its focus calls keep the host's refit armed.
+   * @param {string} [reason]
+   * @returns {() => void} releases this hold
+   */
+  holdViewport(reason = 'host') {
+    this._autoFit.hold(reason);
+    return () => this.releaseViewportHold(reason);
+  }
+
+  /** @param {string} [reason] */
+  releaseViewportHold(reason = 'host') {
+    this._autoFit.releaseHold(reason);
   }
 
   /**

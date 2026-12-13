@@ -3004,6 +3004,16 @@
       },
       {
        "kind": "method",
+       "name": "holdViewport",
+       "description": "Lets an outside controller drive the camera: resizes do not refit and focus calls keep the host refit until the returned release runs."
+      },
+      {
+       "kind": "method",
+       "name": "releaseViewportHold",
+       "description": "Releases a viewport hold by reason; a resize during the hold refits once the last hold is released."
+      },
+      {
+       "kind": "method",
        "name": "suspendLayout",
        "description": "Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups."
       },
@@ -3077,6 +3087,54 @@
        "name": "manualviewport",
        "description": "Emits after user-driven viewport changes.",
        "detail": []
+      },
+      {
+       "name": "viewport-settled",
+       "description": "Emits when a fit or focus reaches its viewport; a manual pan or zoom that cancels it emits nothing.",
+       "detail": [
+        {
+         "name": "zoom",
+         "type": {
+          "text": "number"
+         }
+        },
+        {
+         "name": "panX",
+         "type": {
+          "text": "number"
+         }
+        },
+        {
+         "name": "panY",
+         "type": {
+          "text": "number"
+         }
+        }
+       ]
+      },
+      {
+       "name": "selection-changed",
+       "description": "Emits after the node or connection selection changes; source is api inside selectNode() and user otherwise.",
+       "detail": [
+        {
+         "name": "nodes",
+         "type": {
+          "text": "array"
+         }
+        },
+        {
+         "name": "connections",
+         "type": {
+          "text": "array"
+         }
+        },
+        {
+         "name": "source",
+         "type": {
+          "text": "string"
+         }
+        }
+       ]
       },
       {
        "name": "sn-selection-change",
@@ -3326,6 +3384,16 @@
         "description": "Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom."
        },
        {
+        "name": "holdViewport",
+        "type": "function",
+        "description": "Lets an outside controller drive the camera: resizes do not refit and focus calls keep the host refit until the returned release runs."
+       },
+       {
+        "name": "releaseViewportHold",
+        "type": "function",
+        "description": "Releases a viewport hold by reason; a resize during the hold refits once the last hold is released."
+       },
+       {
         "name": "suspendLayout",
         "type": "function",
         "description": "Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups."
@@ -3394,6 +3462,42 @@
        {
         "name": "manualviewport",
         "description": "Emits after user-driven viewport changes."
+       },
+       {
+        "name": "viewport-settled",
+        "description": "Emits when a fit or focus reaches its viewport; a manual pan or zoom that cancels it emits nothing.",
+        "detail": [
+         {
+          "name": "zoom",
+          "type": "number"
+         },
+         {
+          "name": "panX",
+          "type": "number"
+         },
+         {
+          "name": "panY",
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "name": "selection-changed",
+        "description": "Emits after the node or connection selection changes; source is api inside selectNode() and user otherwise.",
+        "detail": [
+         {
+          "name": "nodes",
+          "type": "array"
+         },
+         {
+          "name": "connections",
+          "type": "array"
+         },
+         {
+          "name": "source",
+          "type": "string"
+         }
+        ]
        },
        {
         "name": "sn-selection-change",

@@ -2,6 +2,7 @@ export { computeAutoLayout, computeTreeLayout } from './AutoLayout.js';
 export { computeCrystalLayout, computeCrystalTargets } from './CrystalLayout.js';
 export { SubgraphManager } from './SubgraphManager.js';
 export { SubgraphRouter } from './SubgraphRouter.js';
+export { followLayoutFocus } from './LayoutFocusFollow.js';
 export { LODManager } from './LODManager.js';
 export { PinExpansion } from './PinExpansion.js';
 export { ForceLayout } from './ForceLayout.js';

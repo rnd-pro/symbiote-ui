@@ -149,6 +149,7 @@ export {
 export { computeAutoLayout, computeTreeLayout } from '../canvas/AutoLayout.js';
 export { SubgraphManager } from '../canvas/SubgraphManager.js';
 export { SubgraphRouter } from '../canvas/SubgraphRouter.js';
+export { followLayoutFocus } from '../canvas/LayoutFocusFollow.js';
 export { LODManager } from '../canvas/LODManager.js';
 export { PinExpansion } from '../canvas/PinExpansion.js';
 export { ForceLayout } from '../canvas/ForceLayout.js';

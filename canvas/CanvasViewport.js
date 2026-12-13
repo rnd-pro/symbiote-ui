@@ -310,6 +310,17 @@ export class CanvasViewport {
     return resolveViewportFit(bounds, this.#getVisibleViewportSize(), options);
   }
 
+  /** A fit or focus reached its viewport; a manual pan or zoom that cancels it emits nothing. */
+  #emitSettled() {
+    this.#canvas.dispatchEvent?.(new CustomEvent('viewport-settled', {
+      detail: {
+        zoom: this.#canvas.$.zoom,
+        panX: this.#canvas.$.panX,
+        panY: this.#canvas.$.panY,
+      },
+    }));
+  }
+
   #animateViewportTo(target, options = {}) {
     let connRenderer = this.#getConnRenderer();
     connRenderer?.resumeProgressiveRendering?.('viewport-motion');
@@ -333,12 +344,14 @@ export class CanvasViewport {
     let dy = Math.abs(start.panY - target.panY);
     if (dz < 0.01 && dx < 2 && dy < 2) {
       this.#setViewportTransform(target);
+      this.#emitSettled();
       return;
     }
 
     let duration = this.#resolveViewportTransitionDuration(options);
     if (!duration || typeof requestAnimationFrame !== 'function') {
       this.#setViewportTransform(target);
+      this.#emitSettled();
       return;
     }
 
@@ -418,6 +431,7 @@ export class CanvasViewport {
       this.#canvas.toggleAttribute?.('data-viewport-animating', false);
       connRenderer?.resumeProgressiveRendering?.('viewport-motion');
       this.#canvas._flushSuppressedNodeResizeUpdates?.();
+      this.#emitSettled();
     };
 
     this.#panAnimFrame = requestAnimationFrame(step);

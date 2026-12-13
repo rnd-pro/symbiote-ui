@@ -16,6 +16,9 @@ export class ViewportAutoFit {
   #frame = 0;
   /** @type {{width: number, height: number}|null} */
   #size = null;
+  /** @type {Set<string>} */
+  #holds = new Set();
+  #resizedWhileHeld = false;
 
   /**
    * @param {(options: Object) => void} fit
@@ -26,6 +29,28 @@ export class ViewportAutoFit {
 
   get armed() {
     return this.#options !== null;
+  }
+
+  get held() {
+    return this.#holds.size > 0;
+  }
+
+  /**
+   * Pause refits while an outside controller (a tour, a presenter) drives the camera.
+   * A resize during the hold refits once the last hold is released.
+   * @param {string} reason
+   */
+  hold(reason) {
+    this.#holds.add(reason);
+    this.#cancelFrame();
+  }
+
+  /** @param {string} reason */
+  releaseHold(reason) {
+    this.#holds.delete(reason);
+    if (this.held || !this.#resizedWhileHeld) return;
+    this.#resizedWhileHeld = false;
+    this.#scheduleFit();
   }
 
   /**
@@ -39,6 +64,7 @@ export class ViewportAutoFit {
   /** Stop refitting, for example after a manual pan, zoom or focus. */
   release() {
     this.#options = null;
+    this.#resizedWhileHeld = false;
     this.#cancelFrame();
   }
 
@@ -67,6 +93,15 @@ export class ViewportAutoFit {
     this.#size = size;
     if (!this.#options || size.width === 0 || size.height === 0) return;
     if (previous && previous.width === size.width && previous.height === size.height) return;
+    if (this.held) {
+      this.#resizedWhileHeld = true;
+      return;
+    }
+    this.#scheduleFit();
+  }
+
+  #scheduleFit() {
+    if (!this.#options) return;
     this.#cancelFrame();
     if (typeof requestAnimationFrame !== 'function') {
       this.#fit({ ...this.#options });
