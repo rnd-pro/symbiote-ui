@@ -9,6 +9,15 @@ function closestScroller(element) {
   return null;
 }
 
+// The label box can stretch across a sideways-scrolling tree, so the reveal measures the text itself.
+function labelTextRight(label) {
+  let labelRight = label.getBoundingClientRect().right;
+  let range = label.ownerDocument?.createRange?.();
+  if (!range) return labelRight;
+  range.selectNodeContents(label);
+  return Math.min(range.getBoundingClientRect().right, labelRight);
+}
+
 /**
  * Brings a tree row into the view of its own scroll container: the row vertically, and its icon and label
  * horizontally, so a deeply indented name stays readable when the tree scrolls sideways. Only that container
@@ -37,7 +46,7 @@ export function revealTreeRow(row) {
   if (!label) return;
   let icon = row.querySelector('.sn-tree-icon:not([hidden])');
   let start = (icon || label).getBoundingClientRect().left;
-  let end = label.getBoundingClientRect().right;
+  let end = labelTextRight(label);
   if (start < left) scroller.scrollLeft -= left - start;
   else if (end > right) scroller.scrollLeft += Math.min(end - right, start - left);
 }

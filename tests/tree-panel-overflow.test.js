@@ -123,6 +123,19 @@ test('revealTreeRow scrolls only its tree container to show the icon and label o
   revealTreeRow(row);
   assert.equal(scroller.scrollTop, 50);
   assert.equal(scroller.scrollLeft, 10);
+
+  // A label box stretched across the scrolled tree: only its text counts, so a short visible name does not move it.
+  label.getBoundingClientRect = box(30, 0, 400, 20);
+  label.ownerDocument = {
+    createRange: () => ({
+      selectNodeContents() {},
+      getBoundingClientRect: box(30, 0, 50, 20),
+    }),
+  };
+  icon.getBoundingClientRect = box(10, 0, 16, 20);
+  row.getBoundingClientRect = box(0, 50, 430, 20);
+  revealTreeRow(row);
+  assert.equal(scroller.scrollLeft, 10);
 });
 
 test('a tree refresh keeps keyboard focus on the row with the same id', async () => {
