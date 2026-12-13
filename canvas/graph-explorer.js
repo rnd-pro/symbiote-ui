@@ -621,9 +621,16 @@ export function toggleGraphLayerButtonState(button) {
   return !isActive;
 }
 
-export function buildFlatPathHash(path, params = new URLSearchParams()) {
+const GRAPH_NAVIGATION_PARAMS = ['focus', 'in', 'symbol'];
+
+/**
+ * @param {string} path
+ * @param {URLSearchParams} [params]
+ * @param {string} [prefix] - route segment that owns the graph path
+ */
+export function buildFlatPathHash(path, params = new URLSearchParams(), prefix = 'graph') {
   const nextParams = new URLSearchParams(params);
-  const hash = path ? `#graph/${path}` : '#graph';
+  const hash = path ? `#${prefix}/${path}` : `#${prefix}`;
 
   if (!path) {
     nextParams.delete('focus');
@@ -653,12 +660,11 @@ export function shouldClearFocusOnSelection({ selectedNodes = [], initialViewRes
   return selectedNodes.length === 0 && Boolean(initialViewRestored) && hash.includes('focus=');
 }
 
-export function resolveFlatHashChange(hash) {
-  if (!hash.startsWith('#graph')) return null;
-
+export function resolveFlatHashChange(hash, prefix = 'graph') {
   const [hashBase, queryStr] = hash.replace('#', '').split('?');
   const hashParams = hashBase.split('/');
-  if (hashParams[0] === 'graph') hashParams.shift();
+  if (hashParams[0] !== prefix) return null;
+  hashParams.shift();
 
   const path = hashParams.join('/');
   const params = new URLSearchParams(queryStr || '');
@@ -679,9 +685,18 @@ export function shouldRestoreFlatFocus({ lastKey = null, path = '', focus = null
   return getFlatFocusRestoreKey({ path, focus }) !== lastKey;
 }
 
-export function getGraphHashNavigationState(hash = '') {
-  const hasPath = /^#graph\//.test(hash);
-  const hasParams = hash.includes('?');
+/**
+ * Tells whether a route hash carries graph navigation to restore: a drilled path or focus/in/symbol.
+ * Other query keys (for example a project id) do not count.
+ * @param {string} [hash]
+ * @param {string} [prefix] - route segment that owns the graph path
+ */
+export function getGraphHashNavigationState(hash = '', prefix = 'graph') {
+  const [hashBase, queryStr] = hash.replace('#', '').split('?');
+  const segments = hashBase.split('/');
+  const hasPath = segments[0] === prefix && segments.slice(1).some(Boolean);
+  const params = new URLSearchParams(queryStr || '');
+  const hasParams = GRAPH_NAVIGATION_PARAMS.some((key) => params.has(key));
 
   return {
     hasPath,
@@ -690,11 +705,11 @@ export function getGraphHashNavigationState(hash = '') {
   };
 }
 
-export function shouldFitForceLayoutInitialTick(hash = '') {
-  return !(hash.includes('?') || hash.includes('focus='));
+export function shouldFitForceLayoutInitialTick(hash = '', prefix = 'graph') {
+  return !getGraphHashNavigationState(hash, prefix).shouldRestore;
 }
 
-export function resolveGraphNodeClick({ nodeId, path, symbol, depth = 0, hash = '' }) {
+export function resolveGraphNodeClick({ nodeId, path, symbol, depth = 0, hash = '', prefix = 'graph' }) {
   if (symbol) {
     return {
       hashUpdates: [['symbol', symbol.name]],
@@ -712,7 +727,7 @@ export function resolveGraphNodeClick({ nodeId, path, symbol, depth = 0, hash = 
   }
 
   const drillBase = hash.split('?')[0]
-  const drillPath = drillBase.replace('#graph/', '')
+  const drillPath = drillBase.replace(`#${prefix}/`, '')
   const relativeName = path.startsWith(drillPath) ? path.slice(drillPath.length) : path
 
   return {
@@ -730,7 +745,7 @@ export function resolveToolbarAction({ action, nodeId, viewMode, path, symbol })
 
   if (action === 'view-code') {
     const file = viewMode === 'flat' ? nodeId : (symbol ? symbol.file : path)
-    return file ? { type: 'open-file', hash: `#explorer/${file}` } : null
+    return file ? { type: 'open-file', file, hash: `#explorer/${file}` } : null
   }
 
   if (action === 'enter' && viewMode === 'flat') {

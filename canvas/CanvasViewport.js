@@ -37,6 +37,54 @@ function resolveFitPadding(padding, viewport) {
   return Math.min(requested, maxPadding);
 }
 
+/**
+ * Resolves the zoom and pan that fit graph bounds into a viewport.
+ * The zoom stays within [minZoom, maxZoom]; when minZoom keeps the content larger than the
+ * viewport, `align: 'start'` shows the top-left of the content instead of its center.
+ * @param {{minX: number, minY: number, maxX: number, maxY: number}} bounds
+ * @param {{width: number, height: number}} viewport
+ * @param {Object} [options]
+ * @param {number} [options.padding=80]
+ * @param {number} [options.minZoom=0.08]
+ * @param {number} [options.maxZoom=1.5]
+ * @param {'center'|'start'} [options.align='center']
+ * @returns {{zoom: number, panX: number, panY: number, center: {x: number, y: number}, viewport: {width: number, height: number}}|null}
+ */
+export function resolveViewportFit(bounds, viewport, {
+  padding = 80,
+  minZoom = NODE_CANVAS_MIN_FIT_ZOOM,
+  maxZoom = 1.5,
+  align = 'center',
+} = {}) {
+  if (!bounds || !viewport) return null;
+  let safePadding = resolveFitPadding(padding, viewport);
+  if (safePadding === null) return null;
+  let graphW = Math.max(1, bounds.maxX - bounds.minX);
+  let graphH = Math.max(1, bounds.maxY - bounds.minY);
+  let availableW = Math.max(1, viewport.width - safePadding * 2);
+  let availableH = Math.max(1, viewport.height - safePadding * 2);
+  let min = Math.max(NODE_CANVAS_MIN_FIT_ZOOM, Number(minZoom) || NODE_CANVAS_MIN_FIT_ZOOM);
+  let max = Math.max(min, Number(maxZoom) || 1.5);
+  let zoom = Math.max(min, Math.min(availableW / graphW, availableH / graphH, max));
+  let center = {
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2,
+  };
+  let alignAxis = (start, middle, size, available) => (
+    align === 'start' && size * zoom > available + 0.5
+      ? safePadding - start * zoom
+      : available / 2 + safePadding - middle * zoom
+  );
+
+  return {
+    zoom,
+    center,
+    panX: alignAxis(bounds.minX, center.x, graphW, availableW),
+    panY: alignAxis(bounds.minY, center.y, graphH, availableH),
+    viewport,
+  };
+}
+
 export class CanvasViewport {
   /** @type {import('./NodeCanvas/NodeCanvas.js').NodeCanvas} */
   #canvas;
@@ -258,36 +306,8 @@ export class CanvasViewport {
     };
   }
 
-  #resolveFitTarget(bounds, {
-    padding = 80,
-    minZoom = NODE_CANVAS_MIN_FIT_ZOOM,
-    maxZoom = 1.5,
-  } = {}) {
-    if (!bounds) return null;
-    let viewport = this.#getVisibleViewportSize();
-    let safePadding = resolveFitPadding(padding, viewport);
-    if (safePadding === null) return null;
-    let graphW = Math.max(1, bounds.maxX - bounds.minX);
-    let graphH = Math.max(1, bounds.maxY - bounds.minY);
-    let availableW = Math.max(1, viewport.width - safePadding * 2);
-    let availableH = Math.max(1, viewport.height - safePadding * 2);
-    let scaleX = availableW / graphW;
-    let scaleY = availableH / graphH;
-    let min = Math.max(NODE_CANVAS_MIN_FIT_ZOOM, Number(minZoom) || NODE_CANVAS_MIN_FIT_ZOOM);
-    let max = Math.max(min, Number(maxZoom) || 1.5);
-    let zoom = Math.max(min, Math.min(scaleX, scaleY, max));
-    let center = {
-      x: (bounds.minX + bounds.maxX) / 2,
-      y: (bounds.minY + bounds.maxY) / 2,
-    };
-
-    return {
-      zoom,
-      center,
-      panX: viewport.width / 2 - center.x * zoom,
-      panY: viewport.height / 2 - center.y * zoom,
-      viewport,
-    };
+  #resolveFitTarget(bounds, options = {}) {
+    return resolveViewportFit(bounds, this.#getVisibleViewportSize(), options);
   }
 
   #animateViewportTo(target, options = {}) {
@@ -692,9 +712,10 @@ export class CanvasViewport {
     padding = 80,
     minZoom = NODE_CANVAS_MIN_FIT_ZOOM,
     maxZoom = 1.5,
+    align = 'center',
     ...options
   } = {}) {
-    let target = this.#resolveFitTarget(bounds, { padding, minZoom, maxZoom });
+    let target = this.#resolveFitTarget(bounds, { padding, minZoom, maxZoom, align });
     if (!target) return false;
 
     this.#animateViewportTo({
@@ -708,14 +729,7 @@ export class CanvasViewport {
     return true;
   }
 
-  /**
-   * Fit all nodes (phantom and DOM) within the viewport
-   * @param {Object} [options]
-   * @param {boolean} [options.animate=true]
-   */
-  fitView(options = {}) {
-    if (this.#nodeViews.size === 0 && this.#phantomData.size === 0) return false;
-
+  #getAllNodeBounds() {
     let minX = Infinity,
       minY = Infinity,
       maxX = -Infinity,
@@ -740,29 +754,23 @@ export class CanvasViewport {
       if (pd.y + pd.h > maxY) maxY = pd.y + pd.h;
     }
 
-    if (minX === Infinity) return false;
+    if (minX === Infinity) return null;
+    return { minX, minY, maxX, maxY };
+  }
 
-    let graphW = maxX - minX;
-    let graphH = maxY - minY;
-    let viewport = this.#getVisibleViewportSize();
-    let safePadding = resolveFitPadding(options.padding ?? 80, viewport);
-    if (safePadding === null) return false;
-    let scaleX = (viewport.width - safePadding * 2) / graphW;
-    let scaleY = (viewport.height - safePadding * 2) / graphH;
-    let scale = Math.max(NODE_CANVAS_MIN_FIT_ZOOM, Math.min(scaleX, scaleY, 1.5));
-
-    let centerX = (minX + maxX) / 2;
-    let centerY = (minY + maxY) / 2;
-
-    this.#animateViewportTo({
-      zoom: scale,
-      panX: viewport.width / 2 - centerX * scale,
-      panY: viewport.height / 2 - centerY * scale,
-    }, {
-      ...options,
-      viewportRouteCenter: { x: viewport.width / 2, y: viewport.height / 2 },
-    });
-    return true;
+  /**
+   * Fit all nodes (phantom and DOM) within the viewport
+   * @param {Object} [options]
+   * @param {boolean} [options.animate=true]
+   * @param {number} [options.padding=80]
+   * @param {number} [options.minZoom=0.08] - Zoom floor, for example to keep labels readable
+   * @param {number} [options.maxZoom=1.5]
+   * @param {'center'|'start'} [options.align='center'] - Anchor of content that stays larger than the viewport
+   * @returns {boolean}
+   */
+  fitView(options = {}) {
+    if (this.#nodeViews.size === 0 && this.#phantomData.size === 0) return false;
+    return this.#fitBounds(this.#getAllNodeBounds(), options);
   }
 
   /**

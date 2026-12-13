@@ -28,6 +28,7 @@ import { applyPalette } from '../../themes/Palette.js';
 import { applySkin } from '../../themes/Skin.js';
 import { NodeViewManager } from '../NodeViewManager.js';
 import { FrameManager } from '../FrameManager.js';
+import { ViewportAutoFit } from '../ViewportAutoFit.js';
 import { SelectionSync } from '../SelectionSync.js';
 import { CanvasViewport } from '../CanvasViewport.js';
 import {
@@ -244,6 +245,15 @@ export class NodeCanvas extends Symbiote {
 
   /** @type {ResizeObserver|null} */
   _nodeResizeObserver = null;
+
+  /** Repeats a `refitOnResize` fit after container resizes until the viewport is moved. */
+  _autoFit = new ViewportAutoFit((options) => {
+    if (this._viewport?.fitView({ ...options, animate: false }) !== false) {
+      this._settleConnectionsAfterViewport(3);
+    }
+  });
+
+  _inspectorEnabled = true;
 
   /** @type {Map<string, { width: number, height: number }>} */
   _nodeSizeCache = new Map();
@@ -833,6 +843,20 @@ export class NodeCanvas extends Symbiote {
       if (this.ref.nodeSearch) this.ref.nodeSearch.hidden = true;
       if (this.ref.breadcrumb) this.ref.breadcrumb.hidden = true;
       if (this.ref.inspector) this.ref.inspector.hidden = true;
+    }
+  }
+
+  /**
+   * Show or suppress the node inspector that opens on single selection, for example in a
+   * read-only view whose host already shows the selected item next to the canvas.
+   * @param {boolean} enabled
+   */
+  setInspector(enabled) {
+    this._inspectorEnabled = enabled;
+    this.toggleAttribute('data-inspector-none', !enabled);
+    if (!enabled && this.ref.inspector) {
+      this.ref.inspector.clear?.();
+      this.ref.inspector.hidden = true;
     }
   }
 
@@ -1785,9 +1809,22 @@ export class NodeCanvas extends Symbiote {
    * Calculates required zoom/pan based on current node layout,
    * accounting for the inspector panel if open.
    * @param {Object} [options]
+   * @param {number} [options.padding=80]
+   * @param {number} [options.minZoom=0.08] - Zoom floor, for example to keep labels readable
+   * @param {number} [options.maxZoom=1.5]
+   * @param {'center'|'start'} [options.align='center'] - Anchor of content that stays larger than the viewport
+   * @param {boolean} [options.refitOnResize=false] - Repeat this fit when the canvas is resized or revealed,
+   *   until a manual pan, zoom or focus
+   * @returns {boolean}
    */
   fitView(options = {}) {
-    let fitted = this._viewport?.fitView(options);
+    let { refitOnResize = false, ...fitOptions } = options;
+    if (refitOnResize) {
+      this._autoFit.arm(fitOptions);
+    } else {
+      this._autoFit.release();
+    }
+    let fitted = this._viewport?.fitView(fitOptions);
     this._settleConnectionsAfterViewport(3);
     return fitted !== false;
   }
@@ -1829,6 +1866,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNode(nodeId, opts) {
+    this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let prepared = Array.isArray(nodeId) ? null : this._prepareFocusTransition(nodeId, options);
@@ -1863,6 +1901,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNodes(nodeIds, opts) {
+    this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let select = options.select;
@@ -2631,6 +2670,7 @@ export class NodeCanvas extends Symbiote {
   _cancelViewportMotionForManualInteraction() {
     this._viewport?.cancelAnimation?.();
     this._hideFocusTransitionMarker();
+    this._autoFit.release();
   }
 
   /** Public: force sync phantom data to renderer (for use after batch setNodePosition) */
@@ -2744,6 +2784,7 @@ export class NodeCanvas extends Symbiote {
 
     let container = this.ref.canvasContainer;
     let content = this.ref.content;
+    this._autoFit.observe(container);
 
 
     this._drag = new Drag();
@@ -2971,6 +3012,7 @@ export class NodeCanvas extends Symbiote {
 
 
       minimap.addEventListener('minimap-navigate', (e) => {
+        this._autoFit.release();
         this.$.panX = e.detail.x;
         this.$.panY = e.detail.y;
         this._updateTransform();
@@ -3001,6 +3043,7 @@ export class NodeCanvas extends Symbiote {
 
           let el = this._nodeViews.get(nodeId);
           if (el?._position) {
+            this._autoFit.release();
             let cx = container.clientWidth / 2;
             let cy = container.clientHeight / 2;
             this.$.panX = -el._position.x * this.$.zoom + cx;
@@ -3023,6 +3066,7 @@ export class NodeCanvas extends Symbiote {
 
   destroyCallback() {
     this.removeEventListener('panel-menu-action', this._onPanelMenuAction);
+    this._autoFit.disconnect();
     this._stopFlowAnimation({ emit: false });
     this._clearConnectionSettleRefresh();
     this._disconnectNodeResizeObserver();

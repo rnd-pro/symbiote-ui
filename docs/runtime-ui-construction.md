@@ -136,6 +136,21 @@ changing the host-owned graph model.
 Use `fitNodes(ids, { viewportEase })` or `fitView({ viewportEase })` when a
 live replay should track a changing area of interest with a slower camera path
 than ordinary user-initiated focus.
+Pass `refitOnResize: true` to `fitView()` on `canvas-graph` or `node-canvas`
+to repeat that fit when a split, drawer or window resize changes the canvas,
+or when a hidden panel becomes visible; a manual pan, zoom or focus stops it.
+`node-canvas.fitView({ minZoom, maxZoom, align: 'start' })` keeps a readable
+zoom floor and shows the top-left of content that stays larger than the
+viewport. `computeTreeLayout(editor, { targetAspect })` wraps top-level
+subtrees into columns near that width/height ratio. Hosts that route graph
+state under another hash segment pass it as the `prefix` argument of
+`parseGraphHash`, `buildFlatPathHash`, `resolveFlatHashChange` and
+`getGraphHashNavigationState`. `node-canvas.setInspector(false)` keeps the
+node inspector closed when the host shows the selection elsewhere, and the
+`data-label-mode` attribute (`hover` or `focus`) limits node labels to hovered,
+selected or neighbouring nodes. `graph-explorer-shell` keeps its toolbar on
+one row in containers up to 720px wide and shows only the icons of icon
+buttons there.
 Use `getViewport()` to capture the current `{ zoom, panX, panY }` camera and
 `setViewport({ zoom, panX, panY, animate })` to restore or project an absolute
 camera state. `setViewport()` clamps zoom through the graph's normal viewport
