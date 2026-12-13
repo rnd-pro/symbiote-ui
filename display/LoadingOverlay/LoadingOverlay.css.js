@@ -82,6 +82,14 @@ loading-overlay[hidden-state] .sn-loading-overlay {
   transition: width var(--sn-transition-normal) var(--sn-transition-easing);
 }
 
+.sn-loading-failed {
+  max-width: min(420px, 80%);
+  color: var(--sn-sys-danger);
+  font-size: var(--sn-loading-phase-size);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .sn-loading-sub {
   min-height: 12px;
   color: var(--sn-loading-sub-color);

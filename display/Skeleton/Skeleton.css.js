@@ -30,6 +30,7 @@ sn-skeleton[variant="text"] {
 /* Animations */
 sn-skeleton[animation="pulse"] {
   animation: sn-skeleton-pulse var(--sn-transition-slow, 1.2s) ease-in-out infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 sn-skeleton[animation="shimmer"]::after {
@@ -48,6 +49,7 @@ sn-skeleton[animation="shimmer"]::after {
     transparent 100%
   );
   animation: sn-skeleton-shimmer var(--sn-transition-slow, 1.2s) infinite;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 @keyframes sn-skeleton-pulse {

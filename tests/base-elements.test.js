@@ -102,7 +102,7 @@ test('sn-button hones standard control states', async () => {
   assert.equal(el.hasAttribute('loading'), true);
   assert.equal(el.getAttribute('aria-busy'), 'true');
   assert.equal(el.getAttribute('aria-disabled'), 'true');
-  assert.equal(el.getAttribute('tabindex'), '-1');
+  assert.equal(el.getAttribute('tabindex'), '0', 'a loading button keeps its tab stop');
   let spinner = el.querySelector('.sn-button-spinner');
   if (spinner) assert.equal(spinner.hidden, false, 'Spinner should be visible when loading');
 

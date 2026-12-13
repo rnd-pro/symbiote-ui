@@ -12,10 +12,10 @@ import {
 import { hasPublicComponent } from '../manifest/component-registry.js';
 import { UI_SCHEMA_VERSIONS, getUiSchema } from '../manifest/ui-schema-catalog.js';
 
-test('listComponentSelections returns a complete list of 123 public components', () => {
+test('listComponentSelections returns a complete list of 124 public components', () => {
   let selections = listComponentSelections();
   assert.ok(Array.isArray(selections));
-  assert.equal(selections.length, 123);
+  assert.equal(selections.length, 124);
 
   let guidanceCount = 0;
   for (let selection of selections) {
@@ -64,7 +64,7 @@ test('listComponentSelections returns a complete list of 123 public components',
     assert.ok(Array.isArray(selection.scenarios));
   }
 
-  assert.equal(guidanceCount, 30, 'Exactly 30 components must have curated selection guidance');
+  assert.equal(guidanceCount, 31, 'Exactly 31 components must have curated selection guidance');
 });
 
 test('listComponentSelections returns deep clones', () => {
@@ -109,8 +109,8 @@ test('getComponentSelectionDescriptor wraps component selections under component
   let desc = getComponentSelectionDescriptor({ name: 'symbiote-ui', version: '2.4.0' });
   assert.equal(desc.version, 'component-selection-v1');
   assert.deepEqual(desc.package, { name: 'symbiote-ui', version: '2.4.0' });
-  assert.equal(desc.count, 123);
-  assert.equal(desc.components.length, 123);
+  assert.equal(desc.count, 124);
+  assert.equal(desc.components.length, 124);
 
   // TypeError assertions
   assert.throws(() => getComponentSelectionDescriptor(null), TypeError);

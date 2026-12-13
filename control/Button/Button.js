@@ -20,9 +20,9 @@ export class ActionButton extends Symbiote {
   };
 
   #onKeyDown = (event) => {
-    if (this.disabled || this.loading) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
+    if (this.disabled || this.loading) return;
     this.click();
   };
 
@@ -172,16 +172,18 @@ export class ActionButton extends Symbiote {
       this.toggleAttribute('disabled', disabled);
     }
     this.setAttribute('aria-disabled', (disabled || this.#loading) ? 'true' : 'false');
-    const tabIdx = (disabled || this.#loading) ? -1 : 0;
+    const tabIdx = disabled ? -1 : 0;
     this.setAttribute('tabindex', String(tabIdx));
     this.tabIndex = tabIdx;
   }
 
+  // A loading button keeps its tab stop so the control the user just pressed keeps focus;
+  // activation stays blocked by the click and key handlers.
   _syncLoading(value) {
     let loading = Boolean(value);
     this.setAttribute('aria-busy', loading ? 'true' : 'false');
     this.setAttribute('aria-disabled', (this.#disabled || loading) ? 'true' : 'false');
-    const tabIdx = (this.#disabled || loading) ? -1 : 0;
+    const tabIdx = this.#disabled ? -1 : 0;
     this.setAttribute('tabindex', String(tabIdx));
     this.tabIndex = tabIdx;
     let spinner = this.querySelector('.sn-button-spinner');

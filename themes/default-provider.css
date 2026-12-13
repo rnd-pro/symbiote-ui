@@ -882,6 +882,24 @@
   }
 }
 
+/* OS reduced motion maps to the DISABLED_MOTION preset (themes/Motion.js), so token-driven animations stop. */
+@media (prefers-reduced-motion: reduce) {
+  :root, [style*="--sn-"], [data-theme] {
+    --sn-theme-motion-scale: 0.00 !important;
+    --sn-motion-enabled: 0 !important;
+    --sn-animation-play-state: paused !important;
+    --sn-animation-duration-scale: 0.00 !important;
+    --sn-animation-duration-fast: 0ms !important;
+    --sn-animation-duration-normal: 0ms !important;
+    --sn-animation-duration-slow: 0ms !important;
+    --sn-animation-duration-slower: 0ms !important;
+    --sn-transition-fast: 0ms !important;
+    --sn-transition-normal: 0ms !important;
+    --sn-transition-slow: 0ms !important;
+    --sn-transition-easing: linear !important;
+  }
+}
+
 @keyframes sn-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--sn-sys-accent) 40%, transparent);

@@ -21,6 +21,7 @@ sn-toast {
   display: block;
   pointer-events: auto;
   animation: snToastSlideIn var(--sn-transition-normal, 240ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-play-state: var(--sn-animation-play-state, running);
 }
 
 sn-toast[data-dismissing] {
@@ -88,6 +89,13 @@ sn-toast {
 
   &[variant="error"] .sn-toast-icon {
     color: var(--sn-sys-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  sn-toast,
+  sn-toast[data-dismissing] {
+    animation: none;
   }
 }
 

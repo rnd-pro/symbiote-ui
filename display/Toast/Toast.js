@@ -10,8 +10,12 @@ const VARIANT_ICONS = {
   error: 'error',
 };
 
+const VARIANT_ROLES = {
+  error: 'alert',
+};
+
 export class Toast extends Symbiote {
-  static observedAttributes = ['variant', 'duration', 'message'];
+  static observedAttributes = ['variant', 'duration', 'message', 'dismiss-label'];
 
   #timeoutId = null;
   #remainingTime = 4000;
@@ -19,7 +23,7 @@ export class Toast extends Symbiote {
 
   #onCloseBtnClick = (event) => {
     event.stopPropagation();
-    this.dismiss();
+    this.dismiss('close');
   };
 
   #onMouseEnter = () => {
@@ -33,7 +37,7 @@ export class Toast extends Symbiote {
   #onMouseLeave = () => {
     if (this.duration > 0 && this.#remainingTime > 0) {
       this.#startTime = Date.now();
-      this.#timeoutId = setTimeout(() => this.dismiss(), this.#remainingTime);
+      this.#timeoutId = setTimeout(() => this.dismiss('timeout'), this.#remainingTime);
     }
   };
 
@@ -43,6 +47,7 @@ export class Toast extends Symbiote {
     this.init$ = {
       iconName: 'info',
       message: '',
+      dismissLabel: '',
     };
   }
 
@@ -102,8 +107,10 @@ export class Toast extends Symbiote {
 
   #syncState() {
     const v = this.variant;
+    this.setAttribute('role', VARIANT_ROLES[v] || 'status');
     this.$.iconName = VARIANT_ICONS[v] || 'info';
     this.$.message = this.message;
+    this.$.dismissLabel = this.getAttribute('dismiss-label') || '';
   }
 
   #startTimer() {
@@ -115,13 +122,22 @@ export class Toast extends Symbiote {
     if (dur > 0) {
       this.#remainingTime = dur;
       this.#startTime = Date.now();
-      this.#timeoutId = setTimeout(() => this.dismiss(), dur);
+      this.#timeoutId = setTimeout(() => this.dismiss('timeout'), dur);
     }
   }
 
-  dismiss() {
+  /**
+   * Starts the fade-out and emits a bubbling `dismiss` event with the reason.
+   * @param {'close' | 'timeout' | 'api'} [reason]
+   */
+  dismiss(reason = 'api') {
     if (this.hasAttribute('data-dismissing')) return;
     this.setAttribute('data-dismissing', '');
+    this.dispatchEvent(new CustomEvent('dismiss', {
+      bubbles: true,
+      composed: true,
+      detail: { reason },
+    }));
 
     // Wait for fade-out animation before removing from DOM
     setTimeout(() => {
@@ -154,6 +170,7 @@ export class ToastRegion extends Symbiote {
     if (options.variant) toast.setAttribute('variant', options.variant);
     if (options.duration !== undefined) toast.setAttribute('duration', String(options.duration));
     if (options.message) toast.setAttribute('message', options.message);
+    if (options.dismissLabel) toast.setAttribute('dismiss-label', options.dismissLabel);
     if (options.content) {
       toast.innerHTML = options.content;
     }
@@ -164,6 +181,8 @@ export class ToastRegion extends Symbiote {
 
   connectedCallback() {
     super.connectedCallback?.();
+    // A persistent live region announces toasts added later.
+    if (!this.hasAttribute('aria-live')) this.setAttribute('aria-live', 'polite');
     if (!ToastRegion.#defaultRegion) {
       ToastRegion.#defaultRegion = this;
     }

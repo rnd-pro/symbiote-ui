@@ -1,5 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
+import '../Progress/Progress.js';
 import template from './Banner.tpl.js';
 import css from './Banner.css.js';
 

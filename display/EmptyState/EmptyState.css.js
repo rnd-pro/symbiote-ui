@@ -25,6 +25,28 @@ sn-empty-state[variant="error"] {
   color: var(--sn-empty-state-error-color);
 }
 
+sn-empty-state:has(> .sn-empty-state-title:not(:empty), > .sn-empty-state-action:not(:empty)) {
+  flex-wrap: wrap;
+}
+
+sn-empty-state > .sn-empty-state-title,
+sn-empty-state > .sn-empty-state-action {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: center;
+  gap: var(--sn-empty-state-gap);
+
+  &:empty {
+    display: none;
+  }
+}
+
+sn-empty-state > .sn-empty-state-title {
+  color: var(--sn-sys-on-surface);
+  font-style: normal;
+  font-weight: 600;
+}
+
 sn-empty-state .material-symbols-outlined {
   flex: 0 0 auto;
   font-size: var(--sn-empty-state-icon-size);
