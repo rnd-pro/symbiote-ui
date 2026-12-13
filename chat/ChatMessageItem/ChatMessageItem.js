@@ -1,8 +1,11 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
-import { escapeHtml, formatMarkdown } from '../../display/markdown-formatter.js';
+import { escapeHtml, formatMarkdown, sanitizeLinkUrl } from '../../display/markdown-formatter.js';
 import { translate } from '../../locale/index.js';
 import { summarizeToolInput } from '../message-model.js';
+import { renderActionsPart, renderConfirmPart } from './action-parts.js';
+import { renderEventItem } from './event-row.js';
 import css from './ChatMessageItem.css.js';
+import eventCss from './event-row.css.js';
 
 export function stringifyBlock(value) {
   if (value == null) return '';
@@ -33,6 +36,10 @@ export class ChatMessageItem extends Symbiote {
     copyText: '',
     cardItems: [],
     parts: [],
+    id: '',
+    messageIndex: -1,
+    messageSpan: 1,
+    eventGroupTitle: '',
 
     '+messageClass': () => {
       let role = this.$.role || this.$.type;
@@ -42,7 +49,8 @@ export class ChatMessageItem extends Symbiote {
     '+bodyHtml': () => {
       let role = this.$.role || this.$.type;
       let body =
-        this.$.parts && this.$.parts.length > 0 ? this._renderParts()
+        role === 'event' ? renderEventItem(this.$.parts || [], this.$.eventGroupTitle, key => this._openDetails.get(key) === true)
+        : this.$.parts && this.$.parts.length > 0 ? this._renderParts() + (this.$.workSummaryHtml || '')
         : role === 'tool' ? this._renderTool()
         : role === 'board' ? this._renderBoard()
         : role === 'thinking' ? this._renderThinking()
@@ -56,10 +64,17 @@ export class ChatMessageItem extends Symbiote {
     },
   };
 
+  // Rows opened by the user stay open when the item is rendered again (event-row.js `data-open-key`).
+  _openDetails = new Map();
+
   renderCallback() {
     if (!this._confirmClickBound) {
       this._confirmClickBound = true;
       this.addEventListener('click', (event) => this._handleConfirmClick(event));
+      this.addEventListener('toggle', (event) => {
+        let key = event.target?.dataset?.openKey;
+        if (key) this._openDetails.set(key, event.target.open);
+      }, true);
     }
   }
 
@@ -192,9 +207,10 @@ export class ChatMessageItem extends Symbiote {
       } else if (type === 'tool_result') {
         htmlStr += this._renderToolResultPart(part);
       } else if (type === 'source') {
+        let url = sanitizeLinkUrl(part.url);
         let title = part.title || part.name || part.url || translate('chat.message.source');
-        let sourceBody = part.url
-          ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank">${escapeHtml(title)}</a>`
+        let sourceBody = url
+          ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>`
           : `<span>${escapeHtml(title)}</span>`;
         htmlStr += `<div class="source-badge">
           <span class="material-symbols-outlined">menu_book</span>
@@ -203,8 +219,9 @@ export class ChatMessageItem extends Symbiote {
       } else if (type === 'footnote') {
         let referenceId = part.meta?.referenceId || part.id || '';
         let referenceAttr = referenceId ? ` data-reference-id="${escapeHtml(referenceId)}"` : '';
-        let body = part.url
-          ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(part.text || part.title || part.url)}</a>`
+        let url = sanitizeLinkUrl(part.url);
+        let body = url
+          ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(part.text || part.title || url)}</a>`
           : escapeHtml(part.text || part.title || '');
         htmlStr += `<aside class="footnote-card"${referenceAttr}>
           <span class="material-symbols-outlined" aria-hidden="true">info</span>
@@ -212,6 +229,7 @@ export class ChatMessageItem extends Symbiote {
         </aside>`;
       } else if (type === 'attachment') {
         let title = part.title || part.name || translate('chat.message.attachment');
+        let url = sanitizeLinkUrl(part.url);
         let icon = 'attachment';
         if (part.mimeType?.startsWith('image/')) icon = 'image';
         else if (part.mimeType?.startsWith('video/')) icon = 'video_file';
@@ -220,7 +238,7 @@ export class ChatMessageItem extends Symbiote {
           <span class="material-symbols-outlined">${icon}</span>
           <div class="attachment-info">
             <span class="attachment-title">${escapeHtml(title)}</span>
-            ${part.url ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank">${escapeHtml(translate('chat.message.download'))}</a>` : ''}
+            ${url ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(translate('chat.message.download'))}</a>` : ''}
           </div>
         </div>`;
       } else if (type === 'artifact') {
@@ -265,9 +283,9 @@ export class ChatMessageItem extends Symbiote {
           </div>
         </div>`;
       } else if (type === 'confirm') {
-        htmlStr += this._renderConfirmPart(part);
+        htmlStr += renderConfirmPart(part);
       } else if (type === 'actions') {
-        htmlStr += this._renderActionsPart(part);
+        htmlStr += renderActionsPart(part);
       } else if (type === 'embed') {
         htmlStr += `<div class="chat-embed" data-embed-key="${escapeHtml(part.key || '')}"></div>`;
       } else if (type === 'error' || type === 'cancelled') {
@@ -380,49 +398,6 @@ export class ChatMessageItem extends Symbiote {
     </div>`;
   }
 
-  _renderConfirmPart(part) {
-    let title = part.title || part.name || translate('chat.message.confirmTitle');
-    let id = part.id || '';
-    let text = part.text || translate('chat.message.confirmText');
-    let confirmLabel = part.meta?.confirmLabel || translate('chat.message.confirm');
-    let cancelLabel = part.meta?.cancelLabel || translate('chat.message.cancel');
-    let resolved = part.resolved || (part.status === 'confirmed' || part.status === 'cancelled' ? part.status : '');
-    let isConfirmed = resolved === 'confirm' || resolved === 'confirmed';
-    let isCancelled = resolved === 'cancel' || resolved === 'cancelled';
-    let isResolved = isConfirmed || isCancelled;
-    let resolvedAttr = isResolved ? ` data-resolved="${escapeHtml(isConfirmed ? 'confirm' : 'cancel')}"` : '';
-    let icon = isConfirmed ? 'check_circle' : isCancelled ? 'cancel' : 'help';
-    let disabledAttr = isResolved ? ' disabled' : '';
-    let confirmActive = isConfirmed ? ' is-chosen' : '';
-    let cancelActive = isCancelled ? ' is-chosen' : '';
-    return `<div class="confirm-pill${isResolved ? ' resolved' : ''}" data-confirm-id="${escapeHtml(id)}"${resolvedAttr}>
-      <span class="material-symbols-outlined confirm-pill-icon">${icon}</span>
-      <div class="confirm-pill-info">
-        <span class="confirm-pill-title">${escapeHtml(title)}</span>
-        ${text ? `<span class="confirm-pill-text">${escapeHtml(text)}</span>` : ''}
-      </div>
-      <div class="confirm-pill-actions">
-        <button class="sn-btn confirm-pill-btn confirm-btn confirm${confirmActive}" type="button" data-confirm-action="confirm" data-id="${escapeHtml(id)}"${disabledAttr}>${escapeHtml(confirmLabel)}</button>
-        <button class="sn-btn confirm-pill-btn confirm-btn cancel${cancelActive}" type="button" data-confirm-action="cancel" data-id="${escapeHtml(id)}"${disabledAttr}>${escapeHtml(cancelLabel)}</button>
-      </div>
-    </div>`;
-  }
-
-  _renderActionsPart(part) {
-    let id = part.id || '';
-    let actions = Array.isArray(part.actions) ? part.actions : [];
-    let actionState = part.meta?.actionState === 'historical' ? 'historical' : 'current';
-    let buttons = actions.map((action) => {
-      let iconHtml = action.icon
-        ? `<span class="material-symbols-outlined">${escapeHtml(action.icon)}</span>`
-        : '';
-      return `<button class="sn-btn action-btn-group" type="button" data-action-id="${escapeHtml(action.id)}" data-variant="${escapeHtml(action.variant || '')}">${iconHtml}${escapeHtml(action.label)}</button>`;
-    }).join('');
-    return `<div class="actions-card" data-actions-id="${escapeHtml(id)}" data-action-state="${actionState}">
-      <div class="actions-group">${buttons}</div>
-    </div>`;
-  }
-
   _renderTool() {
     let icon = this.$.isStreaming ? 'build_circle' : 'build';
     let spinClass = this.$.isStreaming ? 'spin-icon' : '';
@@ -506,6 +481,6 @@ export class ChatMessageItem extends Symbiote {
 ChatMessageItem.template = html`
 <div ${{ className: '+messageClass', innerHTML: '+bodyHtml', onclick: '^onMessageItemClick' }}></div>
 `;
-ChatMessageItem.rootStyles = css;
+ChatMessageItem.rootStyles = css + eventCss;
 
 ChatMessageItem.reg('chat-message-item');

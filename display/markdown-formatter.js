@@ -1,5 +1,7 @@
 import { renderMarkdown } from './highlight.js';
 
+export { sanitizeLinkUrl } from './highlight.js';
+
 /**
  * @param {*} str
  * @returns {string}

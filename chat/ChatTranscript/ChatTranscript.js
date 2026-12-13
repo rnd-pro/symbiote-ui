@@ -1,5 +1,8 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
+import { itemizeProcessor as keyedItemize } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
+import { itemizeProcessor as positionalItemize } from '@symbiotejs/symbiote/core/itemizeProcessor.js';
 import '../ChatMessageItem/ChatMessageItem.js';
+import { withUniqueItemIds } from '../chat-event-items.js';
 import { translate } from '../../locale/index.js';
 import css from './ChatTranscript.css.js';
 
@@ -15,6 +18,17 @@ function emitCancelable(el, type, detail = {}) {
 
 export class ChatTranscript extends Symbiote {
   static isoMode = true;
+
+  // Message items are keyed by their id (message-model.js), so an item keeps its element and its opened rows
+  // when items are inserted, filtered or prepended before it.
+  constructor() {
+    super();
+    this.templateProcessors.delete(positionalItemize);
+    this.templateProcessors = new Set([
+      keyedItemize,
+      ...this.templateProcessors,
+    ]);
+  }
 
   init$ = {
     messageItems: [],
@@ -85,7 +99,7 @@ export class ChatTranscript extends Symbiote {
 
   setMessageItems(items = []) {
     this._messageItemsWasAtBottom = this.isAtBottom(32);
-    let next = Array.isArray(items) ? items : [];
+    let next = withUniqueItemIds(Array.isArray(items) ? items : []);
     this.$.messageItems = next;
     this._setMessageWindow({
       startIndex: 0,
@@ -97,7 +111,7 @@ export class ChatTranscript extends Symbiote {
   }
 
   replaceMessageWindow(items = [], window = {}) {
-    let next = Array.isArray(items) ? items : [];
+    let next = withUniqueItemIds(Array.isArray(items) ? items : []);
     this._messageItemsWasAtBottom = this.isAtBottom(32);
     this.$.messageItems = next;
     this._setMessageWindowFromOptions(next, window);
@@ -115,7 +129,7 @@ export class ChatTranscript extends Symbiote {
     let previousScrollTop = container?.scrollTop || 0;
 
     this._messageItemsWasAtBottom = false;
-    this.$.messageItems = [...next, ...this.$.messageItems];
+    this.$.messageItems = withUniqueItemIds([...next, ...this.$.messageItems]);
 
     let current = this.getMessageWindow();
     this._setMessageWindow({
@@ -148,6 +162,25 @@ export class ChatTranscript extends Symbiote {
       hasOlder: Boolean(win.hasOlder),
       hasNewer: Boolean(win.hasNewer),
     };
+  }
+
+  /**
+   * The element showing a message of the full history: the item whose range holds the index, else the last
+   * item before it (a merged turn summary or a hidden event).
+   * @param {number} messageIndex absolute index
+   * @returns {HTMLElement|null}
+   */
+  findMessageItem(messageIndex) {
+    let container = this.getScrollContainer();
+    let items = container ? [...container.querySelectorAll('chat-message-item')] : [];
+    let found = null;
+    for (let item of items) {
+      if (item.hasAttribute('inert')) continue;
+      let start = item.$?.messageIndex;
+      if (!Number.isFinite(start) || start < 0 || start > messageIndex) continue;
+      if (!found || start >= found.$.messageIndex) found = item;
+    }
+    return found;
   }
 
   getScrollContainer() {
@@ -338,6 +371,17 @@ export class ChatTranscript extends Symbiote {
       let id = actionBtn.dataset.id || '';
       let action = actionBtn.dataset.action || '';
       emitCancelable(this, 'chat-action', { id, action, button: actionBtn });
+      return;
+    }
+
+    let eventLink = event.target.closest('.event-link');
+    if (eventLink) {
+      event.preventDefault();
+      event.stopPropagation();
+      emit(this, 'chat-event-link-open', {
+        kind: eventLink.dataset.eventLinkKind || '',
+        id: eventLink.dataset.eventLinkId || '',
+      });
       return;
     }
 

@@ -590,6 +590,8 @@ h4.md-h {
 .meta-chip.meta-err {
   color: var(--sn-sys-danger);
   background: var(--sn-status-error-bg);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .meta-chip.meta-sid {

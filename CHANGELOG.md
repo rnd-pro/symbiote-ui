@@ -19,6 +19,15 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 - `sn-data-table`: `--sn-data-table-header-white-space` (default `nowrap`) lets a host wrap long header labels, so a
   column is as wide as its cells rather than its label.
+- Chat events in the transcript: messages with `role: 'event'` render as compact rows (icon, class marker, title,
+  summary, status, source, time) with their details and links collapsed, observed events with a solid rule and
+  configuration with a dashed one. Consecutive events fold into one collapsed group. All text comes from the host:
+  the `event` part (`chat/chat-event-items.js`) and the `eventGroupTitle` and `eventFilter` options of
+  `buildChatMessageItems`, which also takes `startIndex`. Event links emit `chat-event-link-open` with `kind` and
+  `id`. Run summary meta accepts host-described `chips`.
+- `chat-transcript` is keyed by item id (keyed Itemize): items get stable ids (`id`, the idempotency `key` or the
+  absolute position) and their message range, so an item keeps its element and its opened rows when items are
+  inserted before it; `findMessageItem(index)` returns the element of a message index.
 - `sn-tree-panel` options: `horizontal-overflow="scroll"` keeps full item names on one line and scrolls only the
   tree content sideways (trackpad and Shift + wheel), with the filter fixed; the default `ellipsis` keeps truncating
   names to the panel width. `hide-kind` keeps each item kind in the accessible text of its row without drawing it.
@@ -72,6 +81,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- A finished answer stored with `parts` shows its run summary ("Worked for", with the meta chips) like a plain
+  text answer.
+- `chat-composer` footer selects follow the host value when the controls are set again after the user picked an
+  option (the option `selected` state is set as a property).
+- A run summary error chip wraps its text instead of widening the transcript.
 - `sn-tree-view` keyboard navigation brings the focused row into view inside its own scroll container, including the
   icon and label of a deeply indented row when the tree scrolls sideways; `scrollSelectedIntoView()` does the same.
   A refresh of the items keeps keyboard focus on the row with the same id.

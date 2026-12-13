@@ -1,59 +1,21 @@
-import { escapeHtml, formatElapsed } from '../display/markdown-formatter.js';
-import { translate } from '../locale/index.js';
+import { formatElapsed, sanitizeLinkUrl } from '../display/markdown-formatter.js';
+import { buildWorkMetaHtml, buildWorkSummaryHtml } from './work-meta.js';
+import {
+  chatEventPart,
+  chatMessageItemId,
+  createItemIdRegistry,
+  isChatEventMessage,
+} from './chat-event-items.js';
 
-export function buildSessionMetaHtml(text) {
-  if (!text) return '';
-  let chips = [];
-  let modeMatch = text.match(/- Mode:\s*(.+)/i);
-  if (modeMatch) {
-    let mode = modeMatch[1].trim();
-    let iconName = mode === 'yolo' ? 'bolt' : mode === 'plan' ? 'lock' : 'settings';
-    chips.push(`<span class="meta-chip"><span class="material-symbols-outlined meta-chip-icon">${iconName}</span> ${escapeHtml(mode)}</span>`);
-  }
-  let exitMatch = text.match(/- Exit code:\s*(\d+)/i);
-  if (exitMatch) {
-    let code = parseInt(exitMatch[1]);
-    let cls = code === 0 ? 'meta-ok' : 'meta-err';
-    chips.push(`<span class="meta-chip ${cls}">${escapeHtml(translate('chat.meta.exit', { code }))}</span>`);
-  }
-  let sidMatch = text.match(/- Session ID:\s*`([^`]+)`/i);
-  if (sidMatch) {
-    chips.push(`<span class="meta-chip meta-sid" title="${escapeHtml(sidMatch[1])}">${escapeHtml(sidMatch[1].substring(0, 12))}...</span>`);
-  }
-  let tokensMatch = text.match(/- Tokens:\s*(\d+)/i);
-  if (tokensMatch) {
-    chips.push(`<span class="meta-chip meta-info" title="${escapeHtml(translate('chat.meta.tokens'))}">${tokensMatch[1]} tks</span>`);
-  }
-  let costMatch = text.match(/- Cost:\s*\$?([\d.]+)/i);
-  if (costMatch) {
-    chips.push(`<span class="meta-chip meta-info" title="${escapeHtml(translate('chat.meta.cost'))}">$${costMatch[1]}</span>`);
-  }
-  return chips.join('');
-}
+export { buildSessionMetaHtml, buildWorkMetaHtml, buildWorkSummaryHtml } from './work-meta.js';
 
-export function buildWorkMetaHtml(meta) {
-  if (!meta) return '';
-  let items = [];
-  if (meta.mode) {
-    let iconName = meta.mode === 'yolo' ? 'bolt' : 'settings';
-    items.push(`<span class="meta-chip"><span class="material-symbols-outlined meta-chip-icon">${iconName}</span> ${escapeHtml(meta.mode)}</span>`);
-  }
-  if (meta.exitCode != null) {
-    let cls = meta.exitCode === 0 ? 'meta-ok' : 'meta-err';
-    items.push(`<span class="meta-chip ${cls}">${escapeHtml(translate('chat.meta.exit', { code: meta.exitCode }))}</span>`);
-  }
-  if (meta.sessionId) {
-    items.push(`<span class="meta-chip meta-sid" title="${escapeHtml(meta.sessionId)}">${escapeHtml(meta.sessionId.substring(0, 16))}...</span>`);
-  }
-  if (meta.tools) {
-    let key = meta.tools > 1 ? 'chat.meta.toolCalls' : 'chat.meta.toolCall';
-    items.push(`<span class="meta-chip">${escapeHtml(translate(key, { count: meta.tools }))}</span>`);
-  }
-  if (meta.tokens != null) items.push(`<span class="meta-chip meta-info">${meta.tokens} tks</span>`);
-  if (meta.cost != null) items.push(`<span class="meta-chip meta-info">$${meta.cost.toFixed(4)}</span>`);
-  if (meta.errors) items.push(`<span class="meta-chip meta-err">${escapeHtml(meta.errors)}</span>`);
-  return items.join('');
-}
+// Parts whose url becomes a link: only allow-listed schemes reach them (sanitizeLinkUrl). A status part's url
+// is a link id for its host, not an address.
+const LINK_PART_TYPES = new Set([
+  'source',
+  'footnote',
+  'attachment',
+]);
 
 export function findPreviousAgentText(messages, fromIndex) {
   for (let i = fromIndex - 1; i >= 0; i--) {
@@ -84,15 +46,6 @@ export function summarizeToolInput(input) {
   return compactText(JSON.stringify(input));
 }
 
-export function buildWorkSummaryHtml(msg, copyText) {
-  let metaHtml = buildWorkMetaHtml(msg?.meta);
-  let bodyHtml = metaHtml ? `<div class="work-body">${metaHtml}</div>` : '';
-  let copyBtn = copyText
-    ? `<button class="work-copy-btn" type="button" title="${escapeHtml(translate('chat.message.copyResponse'))}" data-copy-text="${escapeHtml(copyText)}"><span class="material-symbols-outlined">content_copy</span></button>`
-    : '';
-  let elapsed = formatElapsed(msg?.elapsed || 0);
-  return `<div class="work-summary-wrap"><details class="work-summary"><summary><span class="material-symbols-outlined work-summary-icon">check_circle</span>${escapeHtml(translate('chat.message.workedFor', { elapsed }))}${copyBtn}</summary>${bodyHtml}</details></div>`;
-}
 
 export const MESSAGE_PART_KINDS = {
   TEXT: 'text',
@@ -115,6 +68,7 @@ export const MESSAGE_PART_KINDS = {
   CANCEL: 'cancel',
   ERROR: 'error',
   CANCELLED: 'cancelled',
+  EVENT: 'event',
 };
 
 const TOOL_RESULT_ENVELOPE_KIND = 'tool-result/v1';
@@ -225,7 +179,7 @@ export function normalizeChatMessagePart(part) {
     status: part.status ?? '',
     resolved: part.resolved ?? '',
     title: part.title ?? part.label ?? '',
-    url: part.url ?? part.href ?? '',
+    url: LINK_PART_TYPES.has(type) ? sanitizeLinkUrl(part.url ?? part.href ?? '') : part.url ?? part.href ?? '',
     mimeType: part.mimeType ?? part.mime ?? part.contentType ?? '',
     meta: part.meta && typeof part.meta === 'object' ? part.meta : {},
     display: normalizeDisplayPayload(part.display),
@@ -271,7 +225,9 @@ export function serializeTranscript(messages = [], options = {}) {
 export function toChatMessageItem(msg, options = {}) {
   let role = normalizeChatMessageRole(msg?.role ?? msg?.type);
   let parts = [];
-  if (Array.isArray(msg?.parts)) {
+  if (isChatEventMessage(msg)) {
+    parts = [chatEventPart(msg, normalizeChatMessagePart)];
+  } else if (Array.isArray(msg?.parts)) {
     parts = msg.parts.map(normalizeChatMessagePart);
   } else {
     if (role === 'tool') {
@@ -378,7 +334,11 @@ export function toChatMessageItem(msg, options = {}) {
   }
 
   return {
-    type: normalizeChatMessageRole(msg?.type ?? role),
+    id: options.id ?? '',
+    messageIndex: Number.isFinite(options.messageIndex) ? options.messageIndex : -1,
+    messageSpan: 1,
+    eventGroupTitle: '',
+    type: isChatEventMessage(msg) ? 'event' : normalizeChatMessageRole(msg?.type ?? role),
     role,
     text: msg?.text ?? msg?.content ?? '',
     isStreaming: Boolean(options.isLatestStreaming),
@@ -398,14 +358,30 @@ export function toChatMessageItem(msg, options = {}) {
   };
 }
 
+/**
+ * Transcript items of a message list. Consecutive chat events fold into one item (a collapsed group when there
+ * are two or more); a host filter hides events without changing positions.
+ *
+ * @param {object[]} [messages]
+ * @param {object} [options]
+ * @param {boolean} [options.hasActiveStream]
+ * @param {number} [options.startIndex] absolute index of `messages[0]` in the full history
+ * @param {(msg: object) => boolean} [options.eventFilter] keeps an event message when it returns true
+ * @param {(count: number, events: object[]) => string} [options.eventGroupTitle] host text of a group
+ */
 export function buildChatMessageItems(messages = [], options = {}) {
   let source = Array.isArray(messages) ? messages : [];
   let hasActiveStream = Boolean(options.hasActiveStream);
+  let startIndex = Number.isFinite(options.startIndex) ? options.startIndex : 0;
+  let eventFilter = typeof options.eventFilter === 'function' ? options.eventFilter : null;
+  let takeId = createItemIdRegistry();
   let items = [];
   let streamingBoards = [];
   let lastAgentItem = null;
   let lastStreamingIndex = -1;
   let lastToolIndex = -1;
+  let eventItem = null;
+  let groups = new Map();
 
   for (let i = 0; i < source.length; i++) {
     let msg = source[i];
@@ -416,7 +392,25 @@ export function buildChatMessageItems(messages = [], options = {}) {
   for (let i = 0; i < source.length; i++) {
     let msg = source[i];
     let role = normalizeChatMessageRole(msg?.role);
+    let absoluteIndex = startIndex + i;
     let isLatestStreaming = hasActiveStream && i === lastStreamingIndex && Boolean(msg?.streaming);
+
+    if (isChatEventMessage(msg)) {
+      if (eventFilter && !eventFilter(msg)) continue;
+      if (eventItem) {
+        eventItem.parts.push(chatEventPart(msg, normalizeChatMessagePart));
+        eventItem.messageSpan = absoluteIndex - eventItem.messageIndex + 1;
+        groups.get(eventItem).push(msg);
+        continue;
+      }
+      eventItem = toChatMessageItem(msg, {
+        id: takeId(chatMessageItemId(msg, absoluteIndex), absoluteIndex),
+        messageIndex: absoluteIndex,
+      });
+      groups.set(eventItem, [msg]);
+      items.push(eventItem);
+      continue;
+    }
 
     if (role === 'thinking' && msg.done) {
       let copyText = findPreviousAgentText(source, i);
@@ -429,16 +423,26 @@ export function buildChatMessageItems(messages = [], options = {}) {
     let item = toChatMessageItem(msg, {
       isLatestStreaming,
       isLatestTool: i === lastToolIndex,
+      id: takeId(chatMessageItemId(msg, absoluteIndex), absoluteIndex),
+      messageIndex: absoluteIndex,
     });
     if (role === 'thinking' && msg.done) {
       item.copyText = findPreviousAgentText(source, i);
     }
     items.push(item);
+    eventItem = null;
 
     if (role === 'agent') lastAgentItem = item;
     if (role === 'board' && item.isStreaming && item.cardItems?.length) {
       streamingBoards.push(item.cardItems.map((card) => card.id).filter(Boolean));
     }
+  }
+
+  for (let [item, events] of groups) {
+    if (events.length < 2) continue;
+    item.eventGroupTitle = typeof options.eventGroupTitle === 'function'
+      ? String(options.eventGroupTitle(events.length, events) ?? '')
+      : String(events.length);
   }
 
   return { items, streamingBoards };
