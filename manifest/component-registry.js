@@ -3673,6 +3673,9 @@ export let COMPONENTS = [
       attributes: [
         { name: 'connection-engine', type: 'string', description: 'Connection renderer engine selection.' },
         { name: 'presentation', type: 'boolean', description: 'Enables presentation mode for the canvas when present.' },
+        { name: 'label-min-px', type: 'number', description: 'Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden.' },
+        { name: 'edge-filter', type: 'string', description: '`selection` draws only the connections of selected nodes and selected connections.' },
+        { name: 'dependency-focus', type: 'boolean', description: 'When present, a selection dims unrelated nodes and outlines its direct neighbours.' },
       ],
       properties: [
         { name: 'zoom', type: 'number', description: 'Current canvas zoom.' },
@@ -3699,6 +3702,8 @@ export let COMPONENTS = [
         { name: 'flyToNode', type: 'function', description: 'Focuses one node by id, or fits a supplied node id array into view.' },
         { name: 'flyToNodes', type: 'function', description: 'Fits a supplied set of node ids into the visible viewport.' },
         { name: 'focusNodes', type: 'function', description: 'Agent-facing alias for focusing one or more nodes in the viewport.' },
+        { name: 'focusNeighborhood', type: 'function', description: 'Selects a node and fits it together with its nearest connected neighbours.' },
+        { name: 'setViewport', type: 'function', description: 'Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom.' },
         { name: 'suspendLayout', type: 'function', description: 'Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups.' },
         { name: 'resumeLayout', type: 'function', description: 'Resumes viewport sync after a hidden layout group becomes active again.' },
         { name: 'setNodePosition', type: 'function', description: 'Positions one node in canvas coordinates.' },

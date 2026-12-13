@@ -17,6 +17,7 @@ export { analyzePcbRoute, analyzePcbRouteSet, summarizePcbRouteQuality } from '.
 export {
   addNodesToGroup,
   createCanvasGraphStore,
+  findSingleRootGroup,
   groupNodes,
   normalizeCanvasGraphGroups,
   normalizeCanvasGraphModel,

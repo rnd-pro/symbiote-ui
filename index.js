@@ -124,6 +124,7 @@ export { computeAutoLayout, computeTreeLayout } from './canvas/AutoLayout.js';
 export {
   addNodesToGroup,
   createCanvasGraphStore,
+  findSingleRootGroup,
   groupNodes,
   normalizeCanvasGraphGroups,
   normalizeCanvasGraphModel,

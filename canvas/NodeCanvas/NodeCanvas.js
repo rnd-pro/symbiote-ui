@@ -53,6 +53,8 @@ import { computeAutoLayout, computeTreeLayout } from '../AutoLayout.js';
 import { computeCrystalLayout } from '../CrystalLayout.js';
 import { NodeEditor } from '../../core/Editor.js';
 import { translate } from '../../locale/index.js';
+import { LABEL_MIN_PX_ATTRIBUTE, ReadableLabels } from '../ReadableLabels.js';
+import { pickFocusNeighborhood } from '../NeighborhoodFocus.js';
 import {
   createNodeCanvasRenderSnapshotReceipt,
   readNodeCanvasLogicalSize,
@@ -175,7 +177,7 @@ function baseFlowMenuActions({ running = false, flowing = false, hasConnections 
 }
 
 export class NodeCanvas extends Symbiote {
-  static observedAttributes = ['presentation'];
+  static observedAttributes = ['presentation', LABEL_MIN_PX_ATTRIBUTE, 'edge-filter'];
 
   init$ = {
     zoom: 1,
@@ -193,6 +195,9 @@ export class NodeCanvas extends Symbiote {
 
   /** @type {Drag|null} */
   _drag = null;
+
+  /** @type {ReadableLabels} */
+  _readableLabels = new ReadableLabels(this);
 
   /** @type {Zoom|null} */
   _zoom = null;
@@ -535,6 +540,7 @@ export class NodeCanvas extends Symbiote {
     if (this._pathStyle !== 'bezier') {
       this._connRenderer.setPathStyle(this._pathStyle);
     }
+    this._connRenderer.setConnectionFilter?.(this.getAttribute('edge-filter'));
     for (const [source, request] of this._transientPathStyleRequests) {
       this._connRenderer.setTransientPathStyle?.(request.style, {
         source,
@@ -750,6 +756,7 @@ export class NodeCanvas extends Symbiote {
 
     this._emitPanelMenuActions();
     this._scheduleConnectionSettleRefresh(3);
+    requestAnimationFrame(() => this._readableLabels.reset());
   }
 
   /** @returns {ConnectFlow|null} */
@@ -785,6 +792,10 @@ export class NodeCanvas extends Symbiote {
     if (oldValue === newValue) return;
     if (name === 'presentation') {
       this.presentation = newValue !== null;
+    } else if (name === LABEL_MIN_PX_ATTRIBUTE) {
+      if (this.connectedOnce) this._readableLabels.update();
+    } else if (name === 'edge-filter') {
+      this._connRenderer?.setConnectionFilter?.(newValue);
     } else {
       super.attributeChangedCallback?.(name, oldValue, newValue);
     }
@@ -1954,6 +1965,42 @@ export class NodeCanvas extends Symbiote {
   }
 
   /**
+   * Select a node and fit it together with its nearest connected neighbours.
+   * @param {string} nodeId
+   * @param {Object} [opts] - flyToNodes options, plus `limit` (most neighbours to include)
+   * @returns {boolean}
+   */
+  focusNeighborhood(nodeId, opts = {}) {
+    let { limit, ...flyOptions } = opts;
+    let ids = pickFocusNeighborhood({
+      nodeId,
+      connections: this._editor?.getConnections() || [],
+      positions: this._viewport?.getPositions() || {},
+      limit,
+    });
+    return this.flyToNodes(ids, {
+      select: nodeId,
+      ...flyOptions,
+    });
+  }
+
+  /**
+   * Apply a viewport chosen by the host, for example one saved for this project.
+   * Like a manual pan or zoom, it stops the automatic refit on resize.
+   * @param {{zoom: number, panX: number, panY: number}} viewport
+   * @returns {boolean}
+   */
+  setViewport({ zoom, panX, panY }) {
+    if (![zoom, panX, panY].every(Number.isFinite) || zoom <= 0) return false;
+    this._cancelViewportMotionForManualInteraction();
+    this.$.zoom = zoom;
+    this.$.panX = panX;
+    this.$.panY = panY;
+    this._updateTransform();
+    return true;
+  }
+
+  /**
    * Pause transient viewport work while the host hides this renderer.
    * Host-owned editor data and DOM node state stay intact for fast resume.
    * @param {{reason?: string, releaseDom?: boolean}} [context]
@@ -2952,6 +2999,7 @@ export class NodeCanvas extends Symbiote {
       }
       this._connRenderer?.refreshViewportTransform?.();
     });
+    this.sub('zoom', (zoom) => this._readableLabels.update(zoom));
 
     this._updateTransform();
 

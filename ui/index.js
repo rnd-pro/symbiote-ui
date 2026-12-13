@@ -155,6 +155,7 @@ export { ForceLayout } from '../canvas/ForceLayout.js';
 export {
   addNodesToGroup,
   createCanvasGraphStore,
+  findSingleRootGroup,
   groupNodes,
   normalizeCanvasGraphGroups,
   normalizeCanvasGraphModel,

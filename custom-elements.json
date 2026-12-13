@@ -2846,6 +2846,27 @@
         "text": "boolean"
        },
        "description": "Enables presentation mode for the canvas when present."
+      },
+      {
+       "name": "label-min-px",
+       "type": {
+        "text": "number"
+       },
+       "description": "Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden."
+      },
+      {
+       "name": "edge-filter",
+       "type": {
+        "text": "string"
+       },
+       "description": "`selection` draws only the connections of selected nodes and selected connections."
+      },
+      {
+       "name": "dependency-focus",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "When present, a selection dims unrelated nodes and outlines its direct neighbours."
       }
      ],
      "members": [
@@ -2970,6 +2991,16 @@
        "kind": "method",
        "name": "focusNodes",
        "description": "Agent-facing alias for focusing one or more nodes in the viewport."
+      },
+      {
+       "kind": "method",
+       "name": "focusNeighborhood",
+       "description": "Selects a node and fits it together with its nearest connected neighbours."
+      },
+      {
+       "kind": "method",
+       "name": "setViewport",
+       "description": "Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom."
       },
       {
        "kind": "method",
@@ -3154,6 +3185,21 @@
         "name": "presentation",
         "type": "boolean",
         "description": "Enables presentation mode for the canvas when present."
+       },
+       {
+        "name": "label-min-px",
+        "type": "number",
+        "description": "Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden."
+       },
+       {
+        "name": "edge-filter",
+        "type": "string",
+        "description": "`selection` draws only the connections of selected nodes and selected connections."
+       },
+       {
+        "name": "dependency-focus",
+        "type": "boolean",
+        "description": "When present, a selection dims unrelated nodes and outlines its direct neighbours."
        }
       ],
       "properties": [
@@ -3268,6 +3314,16 @@
         "name": "focusNodes",
         "type": "function",
         "description": "Agent-facing alias for focusing one or more nodes in the viewport."
+       },
+       {
+        "name": "focusNeighborhood",
+        "type": "function",
+        "description": "Selects a node and fits it together with its nearest connected neighbours."
+       },
+       {
+        "name": "setViewport",
+        "type": "function",
+        "description": "Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom."
        },
        {
         "name": "suspendLayout",

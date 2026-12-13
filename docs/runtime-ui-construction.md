@@ -153,7 +153,16 @@ connection id; the project graph builders derive theirs from file and folder
 paths, so the same skeleton gives the same ids. `node-canvas.setInspector(false)` keeps the
 node inspector closed when the host shows the selection elsewhere, and the
 `data-label-mode` attribute (`hover` or `focus`) limits node labels to hovered,
-selected or neighbouring nodes. `graph-explorer-shell` keeps its toolbar on
+selected or neighbouring nodes. `label-min-px` keeps node labels at that
+on-screen size when zoomed out (they scale within the node width, secondary
+node detail hides, hover, focus and selection show the full label);
+`edge-filter="selection"` draws only the connections of the selection; and
+`dependency-focus` dims nodes unrelated to the selection. `focusNeighborhood(id, { limit })`
+fits a node with its nearest connected neighbours (`SubgraphRouter` uses it
+when configured with `focusNeighborhood` options), `setViewport({ zoom, panX, panY })`
+applies a host-saved camera and, like a manual move, stops the automatic refit,
+and `findSingleRootGroup(store)` names the group to open when a flat graph has a
+single root. `graph-explorer-shell` keeps its toolbar on
 one row in containers up to 720px wide and shows only the icons of icon
 buttons there.
 Use `getViewport()` to capture the current `{ zoom, panX, panY }` camera and
