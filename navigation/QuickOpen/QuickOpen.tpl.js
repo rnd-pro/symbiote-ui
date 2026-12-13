@@ -14,8 +14,11 @@ export default html`
           ${{placeholder: 'placeholder', oninput: 'onInput', onkeydown: 'onKeydown'}}>
         <kbd class="qo-kbd">ESC</kbd>
       </div>
-      <div class="qo-results" id="qo-results-list" role="listbox" aria-label="Search results" bind="innerHTML: resultsHTML"
-        ${{onclick: 'onResultClick'}}></div>
+      <div class="qo-results" id="qo-results-list" role="listbox" aria-label="Search results"
+        ${{
+          innerHTML: 'resultsHTML',
+          onclick: 'onResultClick',
+        }}></div>
     </div>
   </div>
 `;
