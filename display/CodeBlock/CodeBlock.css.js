@@ -224,7 +224,7 @@ export default `
   code-block .cb-sev-1 { background: var(--sn-diagnostic-warning-bg); border-bottom: 2px wavy var(--sn-diagnostic-warning-border); }
 
   code-block .cb-toolbar {
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     padding: var(--sn-code-toolbar-padding, 6px 12px);
@@ -234,16 +234,15 @@ export default `
     font-size: var(--sn-code-toolbar-font-size, 11px);
     color: var(--sn-sys-on-surface-dim);
   }
-  code-block .cb-toolbar.cb-toolbar-visible {
-    display: flex;
+  code-block .cb-toolbar[hidden],
+  code-block .cb-lang-label[hidden],
+  code-block .cb-copy-btn[hidden] {
+    display: none;
   }
   code-block .cb-lang-label {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px; /* audit-ok: raw 0.5px tracking is standard brand styling for uppercase labels */
-  }
-  code-block .cb-lang-label.cb-lang-hidden {
-    display: none;
   }
   code-block .cb-copy-btn {
     background: transparent;
@@ -260,9 +259,6 @@ export default `
   code-block .cb-copy-btn:hover {
     background: var(--sn-sys-surface-hover, color-mix(in oklch, var(--sn-sys-surface) 90%, black));
     color: var(--sn-sys-on-surface);
-  }
-  code-block .cb-copy-btn.cb-copy-hidden {
-    display: none;
   }
 
   code-block[frameless] .cb-pre,

@@ -153,8 +153,7 @@ export class SourceDiff extends Symbiote {
 
   setDiffData(data = {}) {
     this.#diffData = normalizeDiffData(data) || { path: '', hunks: [] };
-    this.$.path = this.#diffData.path || this.#diffData.modifiedPath || this.#diffData.originalPath || '';
-    
+
     // Compute addition/deletion stats
     let additions = 0;
     let deletions = 0;
@@ -164,7 +163,11 @@ export class SourceDiff extends Symbiote {
         if (line.type === 'deletion') deletions++;
       });
     });
-    this.$.statsText = `+${additions} -${deletions} lines`;
+    // The `$` setter also works before the diff is connected.
+    this.$ = {
+      path: this.#diffData.path || this.#diffData.modifiedPath || this.#diffData.originalPath || '',
+      statsText: `+${additions} -${deletions} lines`,
+    };
 
     this.#render();
   }

@@ -115,12 +115,29 @@ function openDialog(dialog) {
   }
 }
 
-function closeDialog(dialog, resolve, value) {
-  if (typeof dialog.close === 'function') {
-    dialog.close();
-  }
-  dialog.remove();
-  resolve(value);
+/**
+ * Settles the dialog promise once. A dialog dismissed by the browser (Escape or another close request)
+ * settles with the dismiss value. The cancel event is handled too, because the close event can wait for
+ * the next rendered frame.
+ * @param {HTMLDialogElement} dialog
+ * @param {(value: any) => void} resolve
+ * @param {any} dismissValue
+ * @returns {(value: any) => void}
+ */
+function bindDialogResult(dialog, resolve, dismissValue) {
+  let settled = false;
+  let settle = (value) => {
+    if (settled) return;
+    settled = true;
+    if (dialog.open && typeof dialog.close === 'function') {
+      dialog.close();
+    }
+    dialog.remove();
+    resolve(value);
+  };
+  dialog.addEventListener('cancel', () => settle(dismissValue));
+  dialog.addEventListener('close', () => settle(dismissValue));
+  return settle;
 }
 
 function createButton(action, className, label) {
@@ -170,9 +187,10 @@ export function uiConfirm(message) {
       )
     );
     dialog.appendChild(body);
+    let settle = bindDialogResult(dialog, resolve, false);
     openDialog(dialog);
-    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => closeDialog(dialog, resolve, false);
-    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => closeDialog(dialog, resolve, true);
+    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => settle(false);
+    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => settle(true);
   });
 }
 
@@ -195,13 +213,14 @@ export function uiPrompt(message, defaultValue = '') {
       )
     );
     dialog.appendChild(body);
+    let settle = bindDialogResult(dialog, resolve, null);
     openDialog(dialog);
     input.focus();
     input.onkeydown = (event) => {
-      if (event.key === 'Enter') closeDialog(dialog, resolve, input.value);
+      if (event.key === 'Enter') settle(input.value);
     };
-    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => closeDialog(dialog, resolve, null);
-    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => closeDialog(dialog, resolve, input.value);
+    dialog.querySelector('[data-dialog-action="cancel"]').onclick = () => settle(null);
+    dialog.querySelector('[data-dialog-action="confirm"]').onclick = () => settle(input.value);
   });
 }
 
@@ -215,7 +234,8 @@ export function uiAlert(message) {
       createActions(createButton('ok', 'sn-dialog-btn sn-dialog-btn-primary', translate('dialog.ok')))
     );
     dialog.appendChild(body);
+    let settle = bindDialogResult(dialog, resolve, undefined);
     openDialog(dialog);
-    dialog.querySelector('[data-dialog-action="ok"]').onclick = () => closeDialog(dialog, resolve);
+    dialog.querySelector('[data-dialog-action="ok"]').onclick = () => settle(undefined);
   });
 }

@@ -41,7 +41,6 @@ export class Toast extends Symbiote {
     super();
     this.templateProcessors.add(slotProcessor);
     this.init$ = {
-      variantClass: 'sn-toast-info',
       iconName: 'info',
       message: '',
     };
@@ -103,7 +102,6 @@ export class Toast extends Symbiote {
 
   #syncState() {
     const v = this.variant;
-    this.$.variantClass = `sn-toast-${v}`;
     this.$.iconName = VARIANT_ICONS[v] || 'info';
     this.$.message = this.message;
   }

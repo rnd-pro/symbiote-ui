@@ -6,7 +6,10 @@ export let template = html`
     <span class="sn-node-label">{{nodeLabel}}</span>
   </div>
   <div class="sn-node-media" ${{ '@hidden': '!mediaSrc' }}>
-    <img ref="mediaImage" class="sn-node-media-img" draggable="false" alt="{{mediaAlt}}" ${{ src: 'mediaSrc' }}>
+    <img ref="mediaImage" class="sn-node-media-img" draggable="false" ${{
+      src: 'mediaSrc',
+      '@alt': 'mediaAlt',
+    }}>
     <button ref="mediaActivate" type="button" class="sn-node-media-activate" ${{ '@hidden': '!isMediaActivatable', '@aria-label': 'mediaActivateLabel', onpointerdown: 'onMediaPointerDown', onclick: 'onMediaActivate' }}></button>
   </div>
   <div class="sn-node-body">

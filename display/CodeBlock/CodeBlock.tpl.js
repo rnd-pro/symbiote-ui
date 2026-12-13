@@ -1,9 +1,16 @@
 import { html } from '@symbiotejs/symbiote';
 
 export default html`
-  <div class="cb-toolbar" bind="class.cb-toolbar-visible: toolbarVisible">
-    <span class="cb-lang-label" bind="textContent: languageLabel; class.cb-lang-hidden: !languageLabel"></span>
-    <button class="cb-copy-btn" aria-live="polite" bind="textContent: copyBtnText; class.cb-copy-hidden: !copyable" @click="copyContent"></button>
+  <div class="cb-toolbar" ${{'@hidden': '!toolbarVisible'}}>
+    <span class="cb-lang-label" ${{
+      textContent: 'languageLabel',
+      '@hidden': '!languageLabel',
+    }}></span>
+    <button class="cb-copy-btn" type="button" aria-live="polite" ${{
+      textContent: 'copyBtnText',
+      '@hidden': '!copyable',
+      onclick: 'copyContent',
+    }}></button>
   </div>
   <div class="cb-scroll">
     <pre class="cb-gutter" bind="textContent: lineNums"></pre>

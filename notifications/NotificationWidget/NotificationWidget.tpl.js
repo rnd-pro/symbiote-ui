@@ -8,7 +8,7 @@ export default html`
     aria-haspopup="dialog"
     ${{
       onclick: 'onToggle',
-      '@aria-expanded': 'isOpen',
+      '@aria-expanded': '+ariaExpanded',
       '@active': 'isOpen',
       title: 'triggerTitle',
     }}

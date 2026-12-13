@@ -82,7 +82,7 @@ export default html`
           <input
             type="range"
             step="1"
-            ${{ '@id': 'inputId', '@min': 'min', '@max': 'max', value: 'value', '@data-theme-control': 'name', 'style.--cte-range-progress': 'progress', oninput: '^onControlInput' }}
+            ${{ '@id': 'inputId', '@min': 'min', '@max': 'max', value: 'value', '@data-theme-control': 'name', oninput: '^onControlInput' }}
           >
           <output ${{ '@data-theme-output': 'name' }}>{{value}}</output>
         </div>

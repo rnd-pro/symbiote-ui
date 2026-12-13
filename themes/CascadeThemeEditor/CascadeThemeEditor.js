@@ -97,7 +97,6 @@ export class CascadeThemeEditor extends Symbiote {
     targets: [],
     hasTargets: false,
     // reactive slider list rebuilt from #state on every apply (see #syncControls).
-    // Each item carries a precomputed range-fill `progress` string.
     controlsList: [],
     // segmented-control pressed flags, bound to aria-pressed.
     modeDark: 'true',
@@ -785,8 +784,8 @@ export class CascadeThemeEditor extends Symbiote {
   }
 
   // Rebuild the reactive slider list and mode pressed-flags from #state. Reassigning
-  // this.$.controlsList re-renders the itemize template; each item carries a
-  // precomputed --cte-range-progress fill string for the current value.
+  // this.$.controlsList re-renders the itemize template; #syncControlDom then sets the
+  // --cte-range-progress fill, because a binding cannot set a CSS custom property.
   #syncControls() {
     this.$.hasDefaultVariant = this.hasAttribute('default-state');
     this.$.variantDefault = String(this.#state.themeVariant === 'default');
@@ -802,7 +801,6 @@ export class CascadeThemeEditor extends Symbiote {
           min: control.min,
           max: control.max,
           value,
-          progress: rangeProgress(value, control.min, control.max),
         };
       });
     this.$.modeDark = String(this.#state.mode === 'dark');

@@ -28,22 +28,13 @@ export class DescriptionItem extends Symbiote {
     this.templateProcessors.add(slotProcessor);
   }
 
-  renderCallback() {
-    // Sync the initial label after init$ is applied so parser/innerHTML-created
-    // items (where attributeChangedCallback fires before init$) still render it.
-    if (this.hasAttribute('label')) {
-      this.$.label = this.getAttribute('label') || '';
-    }
-  }
-
-  connectedCallback() {
-    super.connectedCallback?.();
-  }
-
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
     if (name === 'label') {
-      this.$.label = newValue || '';
+      // The `$` setter registers the key before connection, so parser-created items keep their label.
+      this.$ = {
+        label: newValue || '',
+      };
     } else {
       super.attributeChangedCallback?.(name, oldValue, newValue);
     }

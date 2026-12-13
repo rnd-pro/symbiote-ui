@@ -72,21 +72,23 @@ sn-toast[data-dismissing] {
   color: var(--sn-sys-on-surface);
 }
 
-/* Variant Styles */
-.sn-toast-card.sn-toast-info .sn-toast-icon {
-  color: var(--sn-sys-info);
-}
+/* Variant Styles: the host variant attribute selects the icon color; info is the default */
+sn-toast {
+  .sn-toast-icon {
+    color: var(--sn-sys-info);
+  }
 
-.sn-toast-card.sn-toast-success .sn-toast-icon {
-  color: var(--sn-sys-success);
-}
+  &[variant="success"] .sn-toast-icon {
+    color: var(--sn-sys-success);
+  }
 
-.sn-toast-card.sn-toast-warning .sn-toast-icon {
-  color: var(--sn-sys-warning);
-}
+  &[variant="warning"] .sn-toast-icon {
+    color: var(--sn-sys-warning);
+  }
 
-.sn-toast-card.sn-toast-error .sn-toast-icon {
-  color: var(--sn-sys-danger);
+  &[variant="error"] .sn-toast-icon {
+    color: var(--sn-sys-danger);
+  }
 }
 
 @keyframes snToastSlideIn {
