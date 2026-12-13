@@ -50,7 +50,7 @@ export class ChatMessageItem extends Symbiote {
       let role = this.$.role || this.$.type;
       let body =
         role === 'event' ? renderEventItem(this.$.parts || [], this.$.eventGroupTitle, key => this._openDetails.get(key) === true)
-        : this.$.parts && this.$.parts.length > 0 ? this._renderParts()
+        : this.$.parts && this.$.parts.length > 0 ? this._renderParts() + (this.$.workSummaryHtml || '')
         : role === 'tool' ? this._renderTool()
         : role === 'board' ? this._renderBoard()
         : role === 'thinking' ? this._renderThinking()

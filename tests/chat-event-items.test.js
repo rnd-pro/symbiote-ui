@@ -259,3 +259,44 @@ test('the transcript keeps an item element when items are inserted before it', a
   assert.equal(transcript.findMessageItem(4), elements[2]);
   transcript.remove();
 });
+
+test('a finished answer with parts keeps its run summary and host chips', async () => {
+  let transcript = document.createElement('chat-transcript');
+  document.body.append(transcript);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  let { items } = buildChatMessageItems([
+    {
+      role: 'user',
+      text: 'Run it.',
+    },
+    {
+      role: 'agent',
+      text: 'Done.',
+      parts: [
+        {
+          type: 'text',
+          text: 'Done.',
+        },
+      ],
+    },
+    {
+      role: 'thinking',
+      done: true,
+      elapsed: 3,
+      meta: {
+        chips: [
+          {
+            text: 'model fixture-large',
+            tone: 'warn',
+          },
+        ],
+      },
+    },
+  ]);
+  transcript.setMessageItems(items);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  let answer = [...transcript.querySelectorAll('chat-message-item')].find(item => item.$.role === 'agent');
+  assert.ok(answer.querySelector('.work-summary'), 'the run summary renders after the parts');
+  assert.equal(answer.querySelector('.meta-chip.meta-warn')?.textContent, 'model fixture-large');
+  transcript.remove();
+});

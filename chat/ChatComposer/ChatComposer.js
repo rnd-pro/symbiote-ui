@@ -1756,7 +1756,7 @@ ChatComposer.template = html`
             <span class="composer-footer-label" ${{ '@hidden': '!hasLabel' }}>{{label}}</span>
             <select class="composer-footer-select" ${{ '@data-footer-control-id': 'id', '@data-footer-control-kind': 'kind', '@disabled': 'disabled', '@aria-label': 'accessibleName' }} itemize="options" item-tag="chat-composer-option-item">
               <template>
-                <option ${{ '@value': 'value', '@selected': 'selected' }}>{{label}}</option>
+                <option ${{ '@value': 'value', selected: 'selected' }}>{{label}}</option>
               </template>
             </select>
             <span class="composer-footer-suffix" ${{ '@hidden': '!hasSuffix' }}>{{suffix}}</span>

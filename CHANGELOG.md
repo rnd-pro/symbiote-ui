@@ -79,6 +79,10 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- A finished answer stored with `parts` shows its run summary ("Worked for", with the meta chips) like a plain
+  text answer.
+- `chat-composer` footer selects follow the host value when the controls are set again after the user picked an
+  option (the option `selected` state is set as a property).
 - `sn-tree-view` keyboard navigation brings the focused row into view inside its own scroll container, including the
   icon and label of a deeply indented row when the tree scrolls sideways; `scrollSelectedIntoView()` does the same.
   A refresh of the items keeps keyboard focus on the row with the same id.
