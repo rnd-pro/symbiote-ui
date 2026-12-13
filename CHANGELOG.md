@@ -48,6 +48,20 @@ All notable changes to `symbiote-ui` will be documented in this file.
   buttons, the hunk actions and the line comment triggers.
 - `parseGitDiffPatch` and `normalizeDiffData` are exported from `symbiote-ui/ui`, so hosts can feed
   `sn-source-diff` from a raw `git diff` patch.
+- `sn-async-state` (`display/AsyncState`): one region element for loading, refreshing, ready, empty, partial and
+  failed states, composed from `sn-skeleton`, `sn-progress-bar`, `sn-empty-state`, `sn-banner` and `sn-button`.
+  All text comes from host attributes; a 250 ms delay and a 400 ms minimum display (`delay`, `min-visible` or the
+  `--sn-async-state-*` tokens) avoid flicker; `aria-busy` on the host, one `status-text` line and an
+  `async-state-retry` event. See docs/runtime-ui-construction.md, "Async Region States".
+- Feedback primitives for async regions: `sn-button` `loading` keeps the tab stop and focus of the pressed button
+  (activation stays blocked); `sn-skeleton` inside a busy region is `aria-hidden` without a role of its own;
+  `sn-empty-state` observes `variant` (error is `role="alert"`), takes `label` as its accessible name and has
+  `title` and `action` slots; `sn-loading-overlay` sets `hidden` after its fade, marks its parent `aria-busy` while
+  shown, takes `label` and `failed-text` and has `fail()`; `sn-spinner` and `sn-progress-ring` carry their own styles
+  and, like `sn-progress-bar`, take `label`; `sn-toast` uses `role="status"`, or `role="alert"` for errors, inside a
+  persistent `aria-live` region, takes `dismiss-label` (`dismissLabel` in `ToastRegion.show`) and emits `dismiss`;
+  `sn-banner` `running` without an icon shows a built-in spinner cue. `prefers-reduced-motion: reduce` maps the
+  motion tokens to the disabled preset in themes/default-provider.css.
 
 ### Changed
 

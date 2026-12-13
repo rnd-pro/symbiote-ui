@@ -253,6 +253,7 @@ export let LoadingOverlay;
 export let StatusBadge;
 export let StatusBanner;
 export let EmptyState;
+export let AsyncState;
 export let MetricItem;
 export let DataTable;
 export let EventFeed;
@@ -785,6 +786,7 @@ if (hasDOMGlobals) {
     statusBadge,
     statusBanner,
     emptyState,
+    asyncState,
     metricItem,
     dataTable,
     eventFeed,
@@ -896,6 +898,7 @@ if (hasDOMGlobals) {
     import('../display/Badge/Badge.js'),
     import('../display/Banner/Banner.js'),
     import('../display/EmptyState/EmptyState.js'),
+    import('../display/AsyncState/AsyncState.js'),
     import('../display/Metric/Metric.js'),
     import('../display/DataTable/DataTable.js'),
     import('../display/EventFeed/EventFeed.js'),
@@ -1008,6 +1011,7 @@ if (hasDOMGlobals) {
   ({ StatusBadge } = statusBadge);
   ({ StatusBanner } = statusBanner);
   ({ EmptyState } = emptyState);
+  ({ AsyncState } = asyncState);
   ({ MetricItem } = metricItem);
   ({ DataTable } = dataTable);
   ({ EventFeed } = eventFeed);
@@ -1133,6 +1137,7 @@ if (hasDOMGlobals) {
     StatusBadge,
     StatusBanner,
     EmptyState,
+    AsyncState,
     MetricItem,
     DataTable,
     EventFeed,

@@ -1817,6 +1817,7 @@ const EXPANDED_CATALOG_COMPONENTS = [
         { name: 'variant', type: 'string', description: 'Toast state type: info, success, warning, or error.' },
         { name: 'duration', type: 'number', description: 'Dismissal timer duration in ms. Set to 0 to disable auto dismiss.' },
         { name: 'message', type: 'string', description: 'Primary message text.' },
+        { name: 'dismiss-label', type: 'string', description: 'Host-supplied accessible name of the dismiss button.' },
       ],
       properties: [
         { name: 'variant', type: 'string', description: 'Toast state type.' },
@@ -1829,7 +1830,9 @@ const EXPANDED_CATALOG_COMPONENTS = [
       slots: [
         { name: 'default', description: 'Custom text/HTML elements.' },
       ],
-      events: [],
+      events: [
+        { name: 'dismiss', description: 'Bubbling event before removal; detail.reason is close, timeout or api.' },
+      ],
       themeAliases: [],
     },
   },
@@ -2280,7 +2283,8 @@ const BATCH_EXPANSION_COMPONENTS = [
       attributes: [
         { name: 'value', type: 'number', description: 'Current progress value.' },
         { name: 'max', type: 'number', description: 'Maximum progress limit.' },
-        { name: 'indeterminate', type: 'boolean', description: 'Enables looping waiting state.' }
+        { name: 'indeterminate', type: 'boolean', description: 'Enables looping waiting state.' },
+        { name: 'label', type: 'string', description: 'Host-supplied accessible name.' }
       ]
     }
   },
@@ -2298,7 +2302,8 @@ const BATCH_EXPANSION_COMPONENTS = [
       attributes: [
         { name: 'value', type: 'number', description: 'Current value.' },
         { name: 'max', type: 'number', description: 'Max value limit.' },
-        { name: 'indeterminate', type: 'boolean', description: 'Enables looping waiting state.' }
+        { name: 'indeterminate', type: 'boolean', description: 'Enables looping waiting state.' },
+        { name: 'label', type: 'string', description: 'Host-supplied accessible name.' }
       ]
     }
   },
@@ -2312,7 +2317,10 @@ const BATCH_EXPANSION_COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
-      capabilities: ['spinner', 'loader']
+      capabilities: ['spinner', 'loader'],
+      attributes: [
+        { name: 'label', type: 'string', description: 'Host-supplied accessible name.' }
+      ]
     }
   },
   {
@@ -2329,6 +2337,45 @@ const BATCH_EXPANSION_COMPONENTS = [
       attributes: [
         { name: 'variant', type: 'string', description: 'Shape variant: text, circle, block.' },
         { name: 'animation', type: 'string', description: 'Animation style: shimmer, pulse, none.' }
+      ]
+    }
+  },
+  {
+    tagName: 'sn-async-state',
+    className: 'AsyncState',
+    exportName: 'AsyncState',
+    module: 'display/AsyncState/AsyncState.js',
+    category: 'display',
+    description: 'Region that owns the load state of host content: placeholder, refresh progress, empty, partial and failed views with host-supplied text.',
+    contract: {
+      status: 'draft',
+      schemaVersion: 'component-descriptor-v2',
+      dataSchema: 'schemas/runtime-ui-v1.json',
+      capabilities: ['async-state', 'loading-placeholder', 'refresh-progress', 'empty-state', 'error-state', 'retry', 'aria-busy', 'status-announcement', 'slots', 'themeable'],
+      attributes: [
+        { name: 'state', type: 'string', description: 'Load state: idle, loading, refreshing, ready, empty, partial or failed.' },
+        { name: 'delay', type: 'number', description: 'Milliseconds before a placeholder or progress bar appears; defaults to --sn-async-state-delay or 250.' },
+        { name: 'min-visible', type: 'number', description: 'Minimum milliseconds a shown indicator stays; defaults to --sn-async-state-min-visible or 400.' },
+        { name: 'empty-text', type: 'string', description: 'Host text of the empty view.' },
+        { name: 'failed-text', type: 'string', description: 'Host text of the failed view and of the refresh-failed notice.' },
+        { name: 'partial-text', type: 'string', description: 'Host text of the partial notice.' },
+        { name: 'error-text', type: 'string', description: 'Error detail; in the ready state it shows a refresh-failed notice above kept content.' },
+        { name: 'retry-text', type: 'string', description: 'Retry button label; without it no retry button is shown.' },
+        { name: 'status-text', type: 'string', description: 'Text of the visually hidden status line; the host sets it only for transitions it wants announced.' }
+      ],
+      slots: [
+        { name: 'default', description: 'Host content; kept in the DOM in every state and hidden while loading, empty or failed.' },
+        { name: 'placeholder', description: 'Loading placeholder; defaults to three sn-skeleton rows.' }
+      ],
+      events: [
+        { name: 'async-state-retry', description: 'Bubbling, composed intent event from the retry button; the host repeats its request.' }
+      ],
+      themeAliases: [
+        '--sn-async-state-delay',
+        '--sn-async-state-min-visible',
+        '--sn-async-state-gap',
+        '--sn-async-state-placeholder-padding',
+        '--sn-async-state-progress-height'
       ]
     }
   },
@@ -4657,10 +4704,16 @@ export let COMPONENTS = [
         { name: 'phase', type: 'string', description: 'Current loading phase.' },
         { name: 'sub', type: 'string', description: 'Secondary loading text.' },
         { name: 'isHidden', type: 'boolean', description: 'Hidden transition state.' },
+        { name: 'failed', type: 'boolean', description: 'Failure state set by fail().' },
+      ],
+      attributes: [
+        { name: 'label', type: 'string', description: 'Host-supplied primary label and accessible name.' },
+        { name: 'failed-text', type: 'string', description: 'Host-supplied failure text shown by fail().' },
       ],
       methods: [
-        { name: 'show', type: 'function', description: 'Shows the overlay.' },
-        { name: 'hide', type: 'function', description: 'Hides the overlay and optionally calls completion after transition.' },
+        { name: 'show', type: 'function', description: 'Shows the overlay and marks its parent region aria-busy.' },
+        { name: 'hide', type: 'function', description: 'Fades the overlay out, then sets hidden so it leaves the accessibility tree, and optionally calls completion.' },
+        { name: 'fail', type: 'function', description: 'Replaces the progress track with the failure text (argument or failed-text) and releases the busy region.' },
         { name: 'setProgress', type: 'function', description: 'Sets clamped progress, phase, and secondary text.' },
       ],
       events: [],
@@ -6353,6 +6406,7 @@ export let COMPONENTS = [
       attributes: [
         { name: 'variant', type: 'string', description: 'Control variant: default, primary, success, danger, or icon.' },
         { name: 'disabled', type: 'boolean', description: 'Disables pointer and keyboard activation.' },
+        { name: 'loading', type: 'boolean', description: 'Busy state: shows the spinner, sets aria-busy and aria-disabled, blocks activation and keeps focus and the tab stop.' },
       ],
       slots: [
         { name: 'default', description: 'Button label and optional icon content.' },
@@ -6838,7 +6892,7 @@ export let COMPONENTS = [
       dataSchema: 'schemas/runtime-ui-v1.json',
       capabilities: ['status', 'banner', 'feedback', 'slots', 'themeable'],
       attributes: [
-        { name: 'variant', type: 'string', description: 'Banner variant: default, info, running, success, warning, or error.' },
+        { name: 'variant', type: 'string', description: 'Banner variant: default, info, running, success, warning, or error. Running without a slotted icon shows a built-in indeterminate cue.' },
       ],
       slots: [
         { name: 'default', description: 'Banner message and optional icon content.' },
@@ -6885,9 +6939,12 @@ export let COMPONENTS = [
       capabilities: ['empty-state', 'placeholder', 'slots', 'themeable'],
       attributes: [
         { name: 'variant', type: 'string', description: 'Placeholder variant: default or error.' },
+        { name: 'label', type: 'string', description: 'Host-supplied accessible name of the region.' },
       ],
       slots: [
         { name: 'default', description: 'Placeholder label and optional icon content.' },
+        { name: 'title', description: 'Optional heading row above the message.' },
+        { name: 'action', description: 'Optional action row, for example a retry button.' },
       ],
       events: [],
       themeAliases: [

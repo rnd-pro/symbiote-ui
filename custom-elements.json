@@ -14583,6 +14583,13 @@
         "text": "boolean"
        },
        "description": "Disables pointer and keyboard activation."
+      },
+      {
+       "name": "loading",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Busy state: shows the spinner, sets aria-busy and aria-disabled, blocks activation and keeps focus and the tab stop."
       }
      ],
      "members": [],
@@ -14775,6 +14782,11 @@
         "name": "disabled",
         "type": "boolean",
         "description": "Disables pointer and keyboard activation."
+       },
+       {
+        "name": "loading",
+        "type": "boolean",
+        "description": "Busy state: shows the spinner, sets aria-busy and aria-disabled, blocks activation and keeps focus and the tab stop."
        }
       ],
       "properties": [],
@@ -14877,6 +14889,11 @@
          "name": "disabled",
          "type": "boolean",
          "description": "Disables pointer and keyboard activation."
+        },
+        {
+         "name": "loading",
+         "type": "boolean",
+         "description": "Busy state: shows the spinner, sets aria-busy and aria-disabled, blocks activation and keeps focus and the tab stop."
         }
        ],
        "properties": [],
@@ -22840,6 +22857,351 @@
    ]
   },
   {
+   "path": "display/AsyncState/AsyncState.js",
+   "declarations": [
+    {
+     "kind": "class",
+     "customElement": true,
+     "name": "AsyncState",
+     "tagName": "sn-async-state",
+     "description": "Region that owns the load state of host content: placeholder, refresh progress, empty, partial and failed views with host-supplied text.",
+     "componentDescription": "Region that owns the load state of host content: placeholder, refresh progress, empty, partial and failed views with host-supplied text. Use this data and content presentation surface when composing display UI. Capabilities: async-state, loading-placeholder, refresh-progress, empty-state, error-state, retry, aria-busy, status-announcement, slots, themeable. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+     "attributes": [
+      {
+       "name": "state",
+       "type": {
+        "text": "string"
+       },
+       "description": "Load state: idle, loading, refreshing, ready, empty, partial or failed."
+      },
+      {
+       "name": "delay",
+       "type": {
+        "text": "number"
+       },
+       "description": "Milliseconds before a placeholder or progress bar appears; defaults to --sn-async-state-delay or 250."
+      },
+      {
+       "name": "min-visible",
+       "type": {
+        "text": "number"
+       },
+       "description": "Minimum milliseconds a shown indicator stays; defaults to --sn-async-state-min-visible or 400."
+      },
+      {
+       "name": "empty-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text of the empty view."
+      },
+      {
+       "name": "failed-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text of the failed view and of the refresh-failed notice."
+      },
+      {
+       "name": "partial-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text of the partial notice."
+      },
+      {
+       "name": "error-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Error detail; in the ready state it shows a refresh-failed notice above kept content."
+      },
+      {
+       "name": "retry-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Retry button label; without it no retry button is shown."
+      },
+      {
+       "name": "status-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Text of the visually hidden status line; the host sets it only for transitions it wants announced."
+      }
+     ],
+     "members": [],
+     "events": [
+      {
+       "name": "async-state-retry",
+       "description": "Bubbling, composed intent event from the retry button; the host repeats its request.",
+       "detail": []
+      }
+     ],
+     "slots": [
+      {
+       "name": "default",
+       "description": "Host content; kept in the DOM in every state and hidden while loading, empty or failed."
+      },
+      {
+       "name": "placeholder",
+       "description": "Loading placeholder; defaults to three sn-skeleton rows."
+      }
+     ],
+     "cssProperties": [
+      {
+       "name": "--sn-async-state-delay",
+       "description": "Theme CSS custom property consumed by sn-async-state."
+      },
+      {
+       "name": "--sn-async-state-min-visible",
+       "description": "Theme CSS custom property consumed by sn-async-state."
+      },
+      {
+       "name": "--sn-async-state-gap",
+       "description": "Theme CSS custom property consumed by sn-async-state."
+      },
+      {
+       "name": "--sn-async-state-placeholder-padding",
+       "description": "Theme CSS custom property consumed by sn-async-state."
+      },
+      {
+       "name": "--sn-async-state-progress-height",
+       "description": "Theme CSS custom property consumed by sn-async-state."
+      }
+     ],
+     "contract": {
+      "capabilities": [
+       "async-state",
+       "loading-placeholder",
+       "refresh-progress",
+       "empty-state",
+       "error-state",
+       "retry",
+       "aria-busy",
+       "status-announcement",
+       "slots",
+       "themeable"
+      ],
+      "attributes": [
+       {
+        "name": "state",
+        "type": "string",
+        "description": "Load state: idle, loading, refreshing, ready, empty, partial or failed."
+       },
+       {
+        "name": "delay",
+        "type": "number",
+        "description": "Milliseconds before a placeholder or progress bar appears; defaults to --sn-async-state-delay or 250."
+       },
+       {
+        "name": "min-visible",
+        "type": "number",
+        "description": "Minimum milliseconds a shown indicator stays; defaults to --sn-async-state-min-visible or 400."
+       },
+       {
+        "name": "empty-text",
+        "type": "string",
+        "description": "Host text of the empty view."
+       },
+       {
+        "name": "failed-text",
+        "type": "string",
+        "description": "Host text of the failed view and of the refresh-failed notice."
+       },
+       {
+        "name": "partial-text",
+        "type": "string",
+        "description": "Host text of the partial notice."
+       },
+       {
+        "name": "error-text",
+        "type": "string",
+        "description": "Error detail; in the ready state it shows a refresh-failed notice above kept content."
+       },
+       {
+        "name": "retry-text",
+        "type": "string",
+        "description": "Retry button label; without it no retry button is shown."
+       },
+       {
+        "name": "status-text",
+        "type": "string",
+        "description": "Text of the visually hidden status line; the host sets it only for transitions it wants announced."
+       }
+      ],
+      "properties": [],
+      "methods": [],
+      "events": [
+       {
+        "name": "async-state-retry",
+        "description": "Bubbling, composed intent event from the retry button; the host repeats its request."
+       }
+      ],
+      "slots": [
+       {
+        "name": "default",
+        "description": "Host content; kept in the DOM in every state and hidden while loading, empty or failed."
+       },
+       {
+        "name": "placeholder",
+        "description": "Loading placeholder; defaults to three sn-skeleton rows."
+       }
+      ],
+      "themeAliases": [
+       "--sn-async-state-delay",
+       "--sn-async-state-min-visible",
+       "--sn-async-state-gap",
+       "--sn-async-state-placeholder-padding",
+       "--sn-async-state-progress-height"
+      ],
+      "status": "draft",
+      "schemaVersion": "component-descriptor-v2",
+      "dataSchema": "schemas/runtime-ui-v1.json",
+      "ssr": {
+       "mode": "hydrate-only",
+       "importSafe": false,
+       "jsdaRenderable": false,
+       "requiresDom": true,
+       "browserApis": [
+        "events"
+       ],
+       "notes": "Default browser component classification pending component-specific JSDA SSR smoke coverage."
+      }
+     },
+     "agent": {
+      "componentDescription": "Region that owns the load state of host content: placeholder, refresh progress, empty, partial and failed views with host-supplied text. Use this data and content presentation surface when composing display UI. Capabilities: async-state, loading-placeholder, refresh-progress, empty-state, error-state, retry, aria-busy, status-announcement, slots, themeable. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+      "semanticRole": "data and content presentation surface",
+      "usage": "Render or compose <sn-async-state> when the host needs region that owns the load state of host content: placeholder, refresh progress, empty, partial and failed views with host-supplied text.",
+      "dataOwnership": "host-owned props and attributes; component owns presentation state",
+      "webmcp": {
+       "mode": "described-only",
+       "toolNames": [],
+       "toolNaming": "Use stable component-scoped tool names and typed input schemas; do not infer actions from pixels.",
+       "componentContext": "componentDescription is agent-facing context appended to component tool descriptions when a host exposes WebMCP tools.",
+       "bindVisibility": "Symbiote bind attributes and custom element tags preserve semantic boundaries for agents and browser tooling.",
+       "globalToolMode": "Do not enable global Symbiote.mcpToolMode by default in symbiote-ui; hosts opt in per component or descriptor.",
+       "references": [
+        "https://rnd-pro.com/pulse/symbiote-webmcp-support/",
+        "https://github.com/symbiotejs/symbiote.js/blob/webmcp/docs/webmcp.md"
+       ]
+      }
+     },
+     "metadata": {
+      "contract": {
+       "capabilities": [
+        "async-state",
+        "loading-placeholder",
+        "refresh-progress",
+        "empty-state",
+        "error-state",
+        "retry",
+        "aria-busy",
+        "status-announcement",
+        "slots",
+        "themeable"
+       ],
+       "attributes": [
+        {
+         "name": "state",
+         "type": "string",
+         "description": "Load state: idle, loading, refreshing, ready, empty, partial or failed."
+        },
+        {
+         "name": "delay",
+         "type": "number",
+         "description": "Milliseconds before a placeholder or progress bar appears; defaults to --sn-async-state-delay or 250."
+        },
+        {
+         "name": "min-visible",
+         "type": "number",
+         "description": "Minimum milliseconds a shown indicator stays; defaults to --sn-async-state-min-visible or 400."
+        },
+        {
+         "name": "empty-text",
+         "type": "string",
+         "description": "Host text of the empty view."
+        },
+        {
+         "name": "failed-text",
+         "type": "string",
+         "description": "Host text of the failed view and of the refresh-failed notice."
+        },
+        {
+         "name": "partial-text",
+         "type": "string",
+         "description": "Host text of the partial notice."
+        },
+        {
+         "name": "error-text",
+         "type": "string",
+         "description": "Error detail; in the ready state it shows a refresh-failed notice above kept content."
+        },
+        {
+         "name": "retry-text",
+         "type": "string",
+         "description": "Retry button label; without it no retry button is shown."
+        },
+        {
+         "name": "status-text",
+         "type": "string",
+         "description": "Text of the visually hidden status line; the host sets it only for transitions it wants announced."
+        }
+       ],
+       "properties": [],
+       "methods": [],
+       "events": [
+        {
+         "name": "async-state-retry",
+         "description": "Bubbling, composed intent event from the retry button; the host repeats its request."
+        }
+       ],
+       "slots": [
+        {
+         "name": "default",
+         "description": "Host content; kept in the DOM in every state and hidden while loading, empty or failed."
+        },
+        {
+         "name": "placeholder",
+         "description": "Loading placeholder; defaults to three sn-skeleton rows."
+        }
+       ],
+       "themeAliases": [
+        "--sn-async-state-delay",
+        "--sn-async-state-min-visible",
+        "--sn-async-state-gap",
+        "--sn-async-state-placeholder-padding",
+        "--sn-async-state-progress-height"
+       ],
+       "status": "draft",
+       "schemaVersion": "component-descriptor-v2",
+       "dataSchema": "schemas/runtime-ui-v1.json",
+       "ssr": {
+        "mode": "hydrate-only",
+        "importSafe": false,
+        "jsdaRenderable": false,
+        "requiresDom": true,
+        "browserApis": [
+         "events"
+        ],
+        "notes": "Default browser component classification pending component-specific JSDA SSR smoke coverage."
+       }
+      }
+     }
+    }
+   ],
+   "exports": [
+    {
+     "kind": "custom-element-definition",
+     "name": "sn-async-state",
+     "declaration": {
+      "name": "AsyncState"
+     }
+    }
+   ]
+  },
+  {
    "path": "display/Avatar/Avatar.js",
    "declarations": [
     {
@@ -23297,7 +23659,7 @@
        "type": {
         "text": "string"
        },
-       "description": "Banner variant: default, info, running, success, warning, or error."
+       "description": "Banner variant: default, info, running, success, warning, or error. Running without a slotted icon shows a built-in indeterminate cue."
       }
      ],
      "members": [],
@@ -23418,7 +23780,7 @@
        {
         "name": "variant",
         "type": "string",
-        "description": "Banner variant: default, info, running, success, warning, or error."
+        "description": "Banner variant: default, info, running, success, warning, or error. Running without a slotted icon shows a built-in indeterminate cue."
        }
       ],
       "properties": [],
@@ -23499,7 +23861,7 @@
         {
          "name": "variant",
          "type": "string",
-         "description": "Banner variant: default, info, running, success, warning, or error."
+         "description": "Banner variant: default, info, running, success, warning, or error. Running without a slotted icon shows a built-in indeterminate cue."
         }
        ],
        "properties": [],
@@ -25877,6 +26239,13 @@
         "text": "string"
        },
        "description": "Placeholder variant: default or error."
+      },
+      {
+       "name": "label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied accessible name of the region."
       }
      ],
      "members": [],
@@ -25885,6 +26254,14 @@
       {
        "name": "default",
        "description": "Placeholder label and optional icon content."
+      },
+      {
+       "name": "title",
+       "description": "Optional heading row above the message."
+      },
+      {
+       "name": "action",
+       "description": "Optional action row, for example a retry button."
       }
      ],
      "cssProperties": [
@@ -25941,6 +26318,11 @@
         "name": "variant",
         "type": "string",
         "description": "Placeholder variant: default or error."
+       },
+       {
+        "name": "label",
+        "type": "string",
+        "description": "Host-supplied accessible name of the region."
        }
       ],
       "properties": [],
@@ -25950,6 +26332,14 @@
        {
         "name": "default",
         "description": "Placeholder label and optional icon content."
+       },
+       {
+        "name": "title",
+        "description": "Optional heading row above the message."
+       },
+       {
+        "name": "action",
+        "description": "Optional action row, for example a retry button."
        }
       ],
       "themeAliases": [
@@ -26007,6 +26397,11 @@
          "name": "variant",
          "type": "string",
          "description": "Placeholder variant: default or error."
+        },
+        {
+         "name": "label",
+         "type": "string",
+         "description": "Host-supplied accessible name of the region."
         }
        ],
        "properties": [],
@@ -26016,6 +26411,14 @@
         {
          "name": "default",
          "description": "Placeholder label and optional icon content."
+        },
+        {
+         "name": "title",
+         "description": "Optional heading row above the message."
+        },
+        {
+         "name": "action",
+         "description": "Optional action row, for example a retry button."
         }
        ],
        "themeAliases": [
@@ -26411,7 +26814,22 @@
      "tagName": "sn-loading-overlay",
      "description": "Generic loading overlay with label, phase, progress, and secondary status text.",
      "componentDescription": "Generic loading overlay with label, phase, progress, and secondary status text. Use this data and content presentation surface when composing display UI. Capabilities: loading-state, progress, hide-transition. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
-     "attributes": [],
+     "attributes": [
+      {
+       "name": "label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied primary label and accessible name."
+      },
+      {
+       "name": "failed-text",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied failure text shown by fail()."
+      }
+     ],
      "members": [
       {
        "kind": "field",
@@ -26454,14 +26872,27 @@
        "description": "Hidden transition state."
       },
       {
+       "kind": "field",
+       "name": "failed",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Failure state set by fail()."
+      },
+      {
        "kind": "method",
        "name": "show",
-       "description": "Shows the overlay."
+       "description": "Shows the overlay and marks its parent region aria-busy."
       },
       {
        "kind": "method",
        "name": "hide",
-       "description": "Hides the overlay and optionally calls completion after transition."
+       "description": "Fades the overlay out, then sets hidden so it leaves the accessibility tree, and optionally calls completion."
+      },
+      {
+       "kind": "method",
+       "name": "fail",
+       "description": "Replaces the progress track with the failure text (argument or failed-text) and releases the busy region."
       },
       {
        "kind": "method",
@@ -26495,7 +26926,18 @@
        "progress",
        "hide-transition"
       ],
-      "attributes": [],
+      "attributes": [
+       {
+        "name": "label",
+        "type": "string",
+        "description": "Host-supplied primary label and accessible name."
+       },
+       {
+        "name": "failed-text",
+        "type": "string",
+        "description": "Host-supplied failure text shown by fail()."
+       }
+      ],
       "properties": [
        {
         "name": "label",
@@ -26521,18 +26963,28 @@
         "name": "isHidden",
         "type": "boolean",
         "description": "Hidden transition state."
+       },
+       {
+        "name": "failed",
+        "type": "boolean",
+        "description": "Failure state set by fail()."
        }
       ],
       "methods": [
        {
         "name": "show",
         "type": "function",
-        "description": "Shows the overlay."
+        "description": "Shows the overlay and marks its parent region aria-busy."
        },
        {
         "name": "hide",
         "type": "function",
-        "description": "Hides the overlay and optionally calls completion after transition."
+        "description": "Fades the overlay out, then sets hidden so it leaves the accessibility tree, and optionally calls completion."
+       },
+       {
+        "name": "fail",
+        "type": "function",
+        "description": "Replaces the progress track with the failure text (argument or failed-text) and releases the busy region."
        },
        {
         "name": "setProgress",
@@ -26587,7 +27039,18 @@
         "progress",
         "hide-transition"
        ],
-       "attributes": [],
+       "attributes": [
+        {
+         "name": "label",
+         "type": "string",
+         "description": "Host-supplied primary label and accessible name."
+        },
+        {
+         "name": "failed-text",
+         "type": "string",
+         "description": "Host-supplied failure text shown by fail()."
+        }
+       ],
        "properties": [
         {
          "name": "label",
@@ -26613,18 +27076,28 @@
          "name": "isHidden",
          "type": "boolean",
          "description": "Hidden transition state."
+        },
+        {
+         "name": "failed",
+         "type": "boolean",
+         "description": "Failure state set by fail()."
         }
        ],
        "methods": [
         {
          "name": "show",
          "type": "function",
-         "description": "Shows the overlay."
+         "description": "Shows the overlay and marks its parent region aria-busy."
         },
         {
          "name": "hide",
          "type": "function",
-         "description": "Hides the overlay and optionally calls completion after transition."
+         "description": "Fades the overlay out, then sets hidden so it leaves the accessibility tree, and optionally calls completion."
+        },
+        {
+         "name": "fail",
+         "type": "function",
+         "description": "Replaces the progress track with the failure text (argument or failed-text) and releases the busy region."
         },
         {
          "name": "setProgress",
@@ -27592,6 +28065,13 @@
         "text": "boolean"
        },
        "description": "Enables looping waiting state."
+      },
+      {
+       "name": "label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied accessible name."
       }
      ],
      "members": [],
@@ -27619,6 +28099,11 @@
         "name": "indeterminate",
         "type": "boolean",
         "description": "Enables looping waiting state."
+       },
+       {
+        "name": "label",
+        "type": "string",
+        "description": "Host-supplied accessible name."
        }
       ],
       "properties": [],
@@ -27680,6 +28165,11 @@
          "name": "indeterminate",
          "type": "boolean",
          "description": "Enables looping waiting state."
+        },
+        {
+         "name": "label",
+         "type": "string",
+         "description": "Host-supplied accessible name."
         }
        ],
        "properties": [],
@@ -27731,6 +28221,13 @@
         "text": "boolean"
        },
        "description": "Enables looping waiting state."
+      },
+      {
+       "name": "label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied accessible name."
       }
      ],
      "members": [],
@@ -27758,6 +28255,11 @@
         "name": "indeterminate",
         "type": "boolean",
         "description": "Enables looping waiting state."
+       },
+       {
+        "name": "label",
+        "type": "string",
+        "description": "Host-supplied accessible name."
        }
       ],
       "properties": [],
@@ -27819,6 +28321,11 @@
          "name": "indeterminate",
          "type": "boolean",
          "description": "Enables looping waiting state."
+        },
+        {
+         "name": "label",
+         "type": "string",
+         "description": "Host-supplied accessible name."
         }
        ],
        "properties": [],
@@ -27848,8 +28355,16 @@
      "name": "Spinner",
      "tagName": "sn-spinner",
      "description": "Standard loading circle spinner widget.",
-     "componentDescription": "Standard loading circle spinner widget. Use this data and content presentation surface when composing display UI. Capabilities: spinner, loader. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
-     "attributes": [],
+     "componentDescription": "Standard loading circle spinner widget. Use this data and content presentation surface when composing display UI. Capabilities: spinner, loader. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+     "attributes": [
+      {
+       "name": "label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied accessible name."
+      }
+     ],
      "members": [],
      "events": [],
      "slots": [],
@@ -27859,7 +28374,13 @@
        "spinner",
        "loader"
       ],
-      "attributes": [],
+      "attributes": [
+       {
+        "name": "label",
+        "type": "string",
+        "description": "Host-supplied accessible name."
+       }
+      ],
       "properties": [],
       "methods": [],
       "events": [],
@@ -27880,10 +28401,10 @@
       }
      },
      "agent": {
-      "componentDescription": "Standard loading circle spinner widget. Use this data and content presentation surface when composing display UI. Capabilities: spinner, loader. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+      "componentDescription": "Standard loading circle spinner widget. Use this data and content presentation surface when composing display UI. Capabilities: spinner, loader. Data ownership: host-owned props and attributes; component owns presentation state. WebMCP tools are not enabled unless an explicit descriptor is declared.",
       "semanticRole": "data and content presentation surface",
       "usage": "Render or compose <sn-spinner> when the host needs standard loading circle spinner widget.",
-      "dataOwnership": "host-owned content or slotted DOM",
+      "dataOwnership": "host-owned props and attributes; component owns presentation state",
       "webmcp": {
        "mode": "described-only",
        "toolNames": [],
@@ -27903,7 +28424,13 @@
         "spinner",
         "loader"
        ],
-       "attributes": [],
+       "attributes": [
+        {
+         "name": "label",
+         "type": "string",
+         "description": "Host-supplied accessible name."
+        }
+       ],
        "properties": [],
        "methods": [],
        "events": [],
@@ -31199,6 +31726,13 @@
         "text": "string"
        },
        "description": "Primary message text."
+      },
+      {
+       "name": "dismiss-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host-supplied accessible name of the dismiss button."
       }
      ],
      "members": [
@@ -31232,7 +31766,13 @@
        "description": "Triggers fade-out and removes the toast."
       }
      ],
-     "events": [],
+     "events": [
+      {
+       "name": "dismiss",
+       "description": "Bubbling event before removal; detail.reason is close, timeout or api.",
+       "detail": []
+      }
+     ],
      "slots": [
       {
        "name": "default",
@@ -31262,6 +31802,11 @@
         "name": "message",
         "type": "string",
         "description": "Primary message text."
+       },
+       {
+        "name": "dismiss-label",
+        "type": "string",
+        "description": "Host-supplied accessible name of the dismiss button."
        }
       ],
       "properties": [
@@ -31288,7 +31833,12 @@
         "description": "Triggers fade-out and removes the toast."
        }
       ],
-      "events": [],
+      "events": [
+       {
+        "name": "dismiss",
+        "description": "Bubbling event before removal; detail.reason is close, timeout or api."
+       }
+      ],
       "slots": [
        {
         "name": "default",
@@ -31349,6 +31899,11 @@
          "name": "message",
          "type": "string",
          "description": "Primary message text."
+        },
+        {
+         "name": "dismiss-label",
+         "type": "string",
+         "description": "Host-supplied accessible name of the dismiss button."
         }
        ],
        "properties": [
@@ -31375,7 +31930,12 @@
          "description": "Triggers fade-out and removes the toast."
         }
        ],
-       "events": [],
+       "events": [
+        {
+         "name": "dismiss",
+         "description": "Bubbling event before removal; detail.reason is close, timeout or api."
+        }
+       ],
        "slots": [
         {
          "name": "default",
@@ -42430,8 +42990,8 @@
      "customElement": true,
      "name": "Dropdown",
      "tagName": "sn-dropdown",
-     "description": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot \u2014 no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus).",
-     "componentDescription": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot \u2014 no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus). Use this menu UI component when composing menu UI. Capabilities: dropdown, native-popover, anchor-positioned, trigger, light-dismiss. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+     "description": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot — no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus).",
+     "componentDescription": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot — no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus). Use this menu UI component when composing menu UI. Capabilities: dropdown, native-popover, anchor-positioned, trigger, light-dismiss. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
      "attributes": [],
      "members": [],
      "events": [],
@@ -42524,9 +43084,9 @@
       }
      },
      "agent": {
-      "componentDescription": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot \u2014 no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus). Use this menu UI component when composing menu UI. Capabilities: dropdown, native-popover, anchor-positioned, trigger, light-dismiss. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+      "componentDescription": "Toggle button dropdown menu overlay. The floating panel is a native `popover` (popover=\"auto\") positioned with CSS anchor positioning (position-anchor / position-area) against the trigger slot — no JS-computed coordinates. Reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus). Use this menu UI component when composing menu UI. Capabilities: dropdown, native-popover, anchor-positioned, trigger, light-dismiss. Data ownership: host-owned content or slotted DOM. WebMCP tools are not enabled unless an explicit descriptor is declared.",
       "semanticRole": "menu UI component",
-      "usage": "Render or compose <sn-dropdown> when the host needs toggle button dropdown menu overlay. the floating panel is a native `popover` (popover=\"auto\") positioned with css anchor positioning (position-anchor / position-area) against the trigger slot \u2014 no js-computed coordinates. reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus).",
+      "usage": "Render or compose <sn-dropdown> when the host needs toggle button dropdown menu overlay. the floating panel is a native `popover` (popover=\"auto\") positioned with css anchor positioning (position-anchor / position-area) against the trigger slot — no js-computed coordinates. reusable as the base floating-menu primitive for other trigger-anchored menus (e.g. card action menus).",
       "dataOwnership": "host-owned content or slotted DOM",
       "webmcp": {
        "mode": "described-only",

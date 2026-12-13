@@ -39,7 +39,8 @@ const RECIPES_ORDER = [
   'sn-stepper',
   'sn-breadcrumb',
   'sn-pagination',
-  'sn-skeleton'
+  'sn-skeleton',
+  'sn-async-state'
 ];
 
 /**

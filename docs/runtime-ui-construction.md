@@ -395,6 +395,50 @@ host closes or removes UI-invoked panels. Hosts should pass `allowedMethods` or
 `allowMethod()` when applying agent-authored `state.methods`; use the component
 registry or a project policy allowlist to approve method calls.
 
+## Async Region States
+
+`sn-async-state` owns the load state of one region and composes the feedback
+primitives (`sn-skeleton`, `sn-progress-bar`, `sn-empty-state`, `sn-banner`,
+`sn-button`). The host sets the `state` attribute and every text; the element
+ships no text of its own.
+
+```html
+<sn-async-state
+  process-inner-html="false"
+  ${{ '@state': 'listState', '@error-text': 'listError', '@status-text': 'listStatus' }}
+  empty-text="..."
+  failed-text="..."
+  retry-text="...">
+  <div itemize="files" item-tag="file-row"></div>
+</sn-async-state>
+```
+
+- States: `idle`, `loading` (no data for this scope yet: content hidden,
+  placeholder), `refreshing` (same-scope content kept, thin progress bar),
+  `ready`, `empty`, `partial` (content plus a warning notice from
+  `partial-text`) and `failed` (error view from `failed-text` and `error-text`).
+  `ready` with `error-text` keeps the content and shows a refresh-failed notice.
+- Flicker threshold: an indicator appears only after `delay` and, once shown,
+  stays for `min-visible` (attributes in milliseconds, or the
+  `--sn-async-state-delay` and `--sn-async-state-min-visible` tokens; 250 and
+  400 by default). A fast answer shows nothing.
+- Content in the default slot is never removed; scope changes are the host's
+  job: clear the data and set `loading` before another project's data could
+  show. The `placeholder` slot replaces the three default skeleton rows.
+- Accessibility: `aria-busy="true"` on the host while loading or refreshing,
+  placeholders and the progress bar are `aria-hidden`, and one visually hidden
+  `role="status"` line shows `status-text`. Set it only for transitions worth
+  announcing (a failure, a result after a user action); background refreshes
+  stay silent. Focus is never moved.
+- Retry: with `retry-text`, the failed view and the refresh-failed notice show a
+  button that dispatches the bubbling `async-state-retry` intent event.
+- Mark the element `process-inner-html="false"` when its content is bound to the
+  host's state, like other slotted library containers.
+- Busy controls use `sn-button` `loading`: it blocks activation and keeps focus.
+  Under `prefers-reduced-motion: reduce` the default provider maps the motion
+  tokens to the disabled preset, so skeleton, progress, spinner, banner and
+  toast animations stop.
+
 ## Board Construction
 
 Agents constructing workflow boards use `sn-kanban-board` as the top-level

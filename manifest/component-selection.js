@@ -182,6 +182,12 @@ const CURATED_GUIDANCE = {
     when: 'use when reserving layout with a shimmer while content loads',
     antipattern: "don't hand-roll gray placeholder <div>s with a custom shimmer animation",
     alternatives: []
+  },
+  'sn-async-state': {
+    intent: 'async region state',
+    when: 'use when a region loads, refreshes, can be empty or fail and must keep its content on refresh',
+    antipattern: "don't hand-roll loading, empty and error text or busy flags per panel",
+    alternatives: ['sn-skeleton', 'sn-empty-state', 'sn-loading-overlay']
   }
 };
 
