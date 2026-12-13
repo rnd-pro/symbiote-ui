@@ -3246,6 +3246,7 @@ export let COMPONENTS = [
     tagName: 'sn-timeline-editor',
     className: 'TimelineEditor',
     module: 'timeline/TimelineEditor/TimelineEditor.js',
+    specifier: 'symbiote-ui/timeline/editor',
     category: 'timeline',
     description: 'Canvas-backed multi-track timeline projection with accessible semantic clip authoring, playhead, zoom, and transport events.',
     agent: {
@@ -3258,6 +3259,21 @@ export let COMPONENTS = [
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
       capabilities: ['timeline-editor', 'nle-timeline', 'multi-track', 'playhead', 'media-editing', 'semantic-clip-authoring', 'pointer-capture'],
+      attributes: [
+        { name: 'skip-start-label', type: 'string', description: 'Title of the skip-to-start button. Default: Skip to Start.' },
+        { name: 'play-label', type: 'string', description: 'Title of the play and pause button. Default: Play / Pause.' },
+        { name: 'stop-label', type: 'string', description: 'Title of the stop button. Default: Stop.' },
+        { name: 'skip-end-label', type: 'string', description: 'Title of the skip-to-end button. Default: Skip to End.' },
+        { name: 'zoom-out-label', type: 'string', description: 'Title of the zoom-out button. Default: Zoom Out.' },
+        { name: 'zoom-in-label', type: 'string', description: 'Title of the zoom-in button. Default: Zoom In.' },
+        { name: 'fit-label', type: 'string', description: 'Title of the fit-to-view button. Default: Fit to View.' },
+        { name: 'tracks-label', type: 'string', description: 'Heading above the track headers. Default: Tracks.' },
+        { name: 'empty-text', type: 'string', description: 'Text shown without tracks. Default: No timeline data.' },
+        { name: 'mute-label', type: 'string', description: 'Title of each track mute button. Default: Mute.' },
+        { name: 'mute-track-label', type: 'string', description: 'Accessible name of a track mute button; {track} is replaced by the track label. Default: Mute {track}.' },
+        { name: 'clip-label', type: 'string', description: 'Accessible name of a locked clip; {clip} and {track} are replaced by the labels. Default: {clip} clip on {track} track.' },
+        { name: 'move-clip-label', type: 'string', description: 'Accessible name of a draggable clip; {clip} and {track} are replaced by the labels. Default: Move {clip} clip on {track} track.' },
+      ],
       properties: [
         { name: 'currentFrame', type: 'number', description: 'Current playhead frame.' },
         { name: 'currentTime', type: 'number', description: 'Current playhead time in seconds.' }

@@ -235,6 +235,11 @@ const EXPORT_ENTRYPOINTS = [
     description: 'Direct browser component entrypoint for the themeable slider control.',
   },
   {
+    specifier: 'symbiote-ui/timeline/editor',
+    kind: 'browser-component',
+    description: 'Direct browser component entrypoint for the multi-track timeline editor.',
+  },
+  {
     specifier: 'symbiote-ui/board',
     kind: 'browser-component',
     description: 'Direct browser component entrypoint for reusable kanban boards with host-owned columns, cards, actions, selection, and move intents.',

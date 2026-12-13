@@ -271,6 +271,7 @@ test('control/transport entrypoint exports and registers sn-transport', async ()
 for (let [subpath, tagName, className] of [
   ['control/button', 'sn-button', 'ActionButton'],
   ['control/slider', 'sn-slider', 'SliderControl'],
+  ['timeline/editor', 'sn-timeline-editor', 'TimelineEditor'],
 ]) {
   test(`${subpath} entrypoint registers the ${tagName} element`, async () => {
     installDom();
@@ -325,6 +326,7 @@ test('consumer-visible tags advertise their narrowest public specifier in the re
     'sn-transport': 'symbiote-ui/control/transport',
     'source-viewer': 'symbiote-ui/display/source-viewer',
     'sn-media-host': 'symbiote-ui/ui/media',
+    'sn-timeline-editor': 'symbiote-ui/timeline/editor',
   };
   for (let [tagName, specifier] of Object.entries(expected)) {
     assert.equal(getComponentSpecifier(tagName), specifier, `${tagName} specifier`);
@@ -402,6 +404,7 @@ test('package declares media side-effect retention and narrow export subpaths', 
     './control/segmented-control',
     './control/button',
     './control/slider',
+    './timeline/editor',
   ]) {
     assert.ok(pkg.exports[subpath], `missing export subpath ${subpath}`);
   }
@@ -428,6 +431,7 @@ test('discover advertises the narrow public entrypoints', async () => {
   assert.equal(entrypoints.get('symbiote-ui/control/transport')?.kind, 'browser-component');
   assert.equal(entrypoints.get('symbiote-ui/control/button')?.kind, 'browser-component');
   assert.equal(entrypoints.get('symbiote-ui/control/slider')?.kind, 'browser-component');
+  assert.equal(entrypoints.get('symbiote-ui/timeline/editor')?.kind, 'browser-component');
 });
 
 test('custom-elements metadata mirrors narrow specifiers for consumer-visible tags', async () => {
@@ -458,6 +462,7 @@ test('custom-elements metadata mirrors narrow specifiers for consumer-visible ta
     'sn-transport',
     'source-viewer',
     'sn-media-host',
+    'sn-timeline-editor',
   ]) {
     const declaration = declarations.get(tagName);
     assert.ok(declaration, `${tagName} declaration present`);

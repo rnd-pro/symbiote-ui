@@ -50,6 +50,10 @@
       "import": "./control/Slider/Slider.js",
       "default": "./control/Slider/Slider.js"
     },
+    "./timeline/editor": {
+      "import": "./timeline/TimelineEditor/TimelineEditor.js",
+      "default": "./timeline/TimelineEditor/TimelineEditor.js"
+    },
     "./board": {
       "import": "./board/index.js",
       "default": "./board/index.js"

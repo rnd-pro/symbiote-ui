@@ -303,3 +303,49 @@ test('timeline drag is cancelled by lost capture, rehydrate, prevented commit, a
   hit.dispatchEvent(pointerEvent('pointerup', { pointerId: 4, clientX: 60 }));
   assert.equal(moves.length, 1);
 });
+
+test('timeline text comes from host attributes with English defaults', async () => {
+  let data = {
+    fps: 30,
+    duration: 100,
+    tracks: [
+      {
+        id: 'camera',
+        label: 'Camera',
+        clips: [
+          { id: 'key', label: 'Key', start: 10, end: 20 },
+          { id: 'locked', label: 'Locked', start: 30, end: 40, editable: false },
+        ],
+      },
+    ],
+  };
+  let editor = await createEditor(data);
+  let play = editor.querySelector('[data-action="play"]');
+  let mute = editor.querySelector('.te-header-mute');
+  assert.equal(play.getAttribute('title'), 'Play / Pause');
+  assert.equal(editor.querySelector('.te-headers-ruler-pad').textContent, 'Tracks');
+  assert.equal(editor.querySelector('.te-empty').textContent, 'No timeline data');
+  assert.equal(mute.getAttribute('title'), 'Mute');
+  assert.equal(mute.getAttribute('aria-label'), 'Mute Camera');
+  assert.equal(clipHit(editor, 'key').getAttribute('aria-label'), 'Move Key clip on Camera track');
+  assert.equal(clipHit(editor, 'locked').getAttribute('aria-label'), 'Locked clip on Camera track');
+
+  editor.setAttribute('play-label', 'Lecture / Pause');
+  editor.setAttribute('tracks-label', 'Pistes');
+  editor.setAttribute('empty-text', 'Aucune piste');
+  editor.setAttribute('mute-label', 'Muet');
+  editor.setAttribute('mute-track-label', '{track} muet');
+  editor.setAttribute('move-clip-label', 'Deplacer {clip} ({track})');
+  editor.setAttribute('clip-label', '{clip} ({track})');
+  await renderTick();
+
+  assert.equal(play.getAttribute('title'), 'Lecture / Pause');
+  assert.equal(editor.querySelector('.te-headers-ruler-pad').textContent, 'Pistes');
+  assert.equal(editor.querySelector('.te-empty').textContent, 'Aucune piste');
+  mute = editor.querySelector('.te-header-mute');
+  assert.equal(mute.getAttribute('title'), 'Muet');
+  assert.equal(mute.getAttribute('aria-label'), 'Camera muet');
+  assert.equal(clipHit(editor, 'key').getAttribute('aria-label'), 'Deplacer Key (Camera)');
+  assert.equal(clipHit(editor, 'locked').getAttribute('aria-label'), 'Locked (Camera)');
+  editor.remove();
+});

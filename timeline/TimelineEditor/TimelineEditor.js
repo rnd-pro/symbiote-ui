@@ -15,6 +15,11 @@
  *   deltaFrames, fps, source: 'pointer', phase: 'commit' }
  * - transport-change: { action: 'play' | 'pause' | 'stop' }
  * - zoom-change: { pixelsPerFrame: number }
+ *
+ * Text attributes (English defaults): skip-start-label, play-label,
+ * stop-label, skip-end-label, zoom-out-label, zoom-in-label, fit-label,
+ * tracks-label, empty-text, mute-label, mute-track-label ({track}),
+ * clip-label and move-clip-label ({clip}, {track}).
  */
 
 import Symbiote from '@symbiotejs/symbiote';
@@ -55,6 +60,12 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function fillText(template, values) {
+  return String(template ?? '').replace(/\{(\w+)\}/g, (match, key) => {
+    return key in values ? String(values[key]) : match;
+  });
 }
 
 function formatTimecode(frame, fps) {
@@ -211,9 +222,31 @@ export class TimelineEditor extends Symbiote {
     playIcon: 'play_arrow',
     hasData: false,
     zoomLabel: '4 px/fr',
+    '@skip-start-label': 'Skip to Start',
+    '@play-label': 'Play / Pause',
+    '@stop-label': 'Stop',
+    '@skip-end-label': 'Skip to End',
+    '@zoom-out-label': 'Zoom Out',
+    '@zoom-in-label': 'Zoom In',
+    '@fit-label': 'Fit to View',
+    '@tracks-label': 'Tracks',
+    '@empty-text': 'No timeline data',
+    '@mute-label': 'Mute',
+    '@mute-track-label': 'Mute {track}',
+    '@clip-label': '{clip} clip on {track} track',
+    '@move-clip-label': 'Move {clip} clip on {track} track',
 
     timelineScroll: () => this.#handleTimelineScroll(),
   };
+
+  initCallback() {
+    for (let key of ['@mute-label', '@mute-track-label']) {
+      this.sub(key, () => this.#renderHeaders(), false);
+    }
+    for (let key of ['@clip-label', '@move-clip-label']) {
+      this.sub(key, () => this.#syncClipHitTargets(), false);
+    }
+  }
 
   connectedCallback() {
     super.connectedCallback?.();
@@ -574,12 +607,16 @@ export class TimelineEditor extends Symbiote {
 
   #renderHeaders() {
     if (!this.#data || !this.ref.headersList) return;
+    let muteLabel = escapeHtml(this.$['@mute-label']);
     let markup = this.#data.tracks.map((track) => {
       let type = escapeHtml(track.type || 'default');
+      let muteTrackLabel = escapeHtml(fillText(this.$['@mute-track-label'], {
+        track: track.label || track.id,
+      }));
       return `<div class="te-header-track">
         <span class="te-header-icon" data-track-type="${type}" aria-hidden="true"></span>
         <span class="te-header-label">${escapeHtml(track.label || track.id)}</span>
-        <button class="te-header-mute" title="Mute" aria-label="Mute ${escapeHtml(track.label || track.id)}"><span class="material-symbols-outlined" aria-hidden="true">volume_off</span></button>
+        <button class="te-header-mute" title="${muteLabel}" aria-label="${muteTrackLabel}"><span class="material-symbols-outlined" aria-hidden="true">volume_off</span></button>
       </div>`;
     }).join('');
     this.ref.headersList.innerHTML = markup;
@@ -965,8 +1002,11 @@ export class TimelineEditor extends Symbiote {
           ? this.#clipDrag
           : clip;
         let editable = isEditableClip(clip);
-        let label = `${clip.label} clip on ${track.label} track`;
-        target.setAttribute('aria-label', editable ? `Move ${label}` : label);
+        let labelTemplate = editable ? this.$['@move-clip-label'] : this.$['@clip-label'];
+        target.setAttribute('aria-label', fillText(labelTemplate, {
+          clip: clip.label,
+          track: track.label,
+        }));
         target.setAttribute('aria-disabled', String(!editable));
         target.setAttribute('data-draggable', String(editable));
         target.style.left = `${preview.start * this.#pixelsPerFrame}px`;

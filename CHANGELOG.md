@@ -17,6 +17,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `sn-timeline-editor` takes its visible and accessible text from host attributes (`play-label`,
+  `tracks-label`, `empty-text`, `mute-track-label`, `move-clip-label` and others, English defaults
+  kept), and the narrow entrypoint `symbiote-ui/timeline/editor` registers it.
 - Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
   `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
   window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,

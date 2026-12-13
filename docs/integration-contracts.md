@@ -231,6 +231,12 @@ duration, clamps the preview to the timeline bounds, and projects integer frame
 positions. Clips with `generated: true` or `editable: false` remain visible and
 selectable but cannot be dragged.
 
+Its text comes from host attributes with English defaults: the transport titles
+(`skip-start-label`, `play-label`, `stop-label`, `skip-end-label`,
+`zoom-out-label`, `zoom-in-label`, `fit-label`), `tracks-label`, `empty-text`,
+`mute-label`, and the templates `mute-track-label` (`{track}`), `clip-label`
+and `move-clip-label` (`{clip}`, `{track}`).
+
 A successful pointerup emits exactly one bubbling, composed, and cancelable
 `clip-move` event:
 
