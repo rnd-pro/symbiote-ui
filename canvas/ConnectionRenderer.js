@@ -9,6 +9,7 @@
  * @module symbiote-ui/canvas/ConnectionRenderer
  */
 
+import { uid } from '../core/Socket.js';
 import { getShape } from '../shapes/index.js';
 import { CONNECTION_MARKER_METRICS } from '../tokens/scale.js';
 import { routePcbTrace } from './PcbRouter.js';
@@ -192,6 +193,9 @@ export class ConnectionRenderer {
   #markerModels = new Map();
   #activeConnIds = new Set();
   #selectedConnIds = new Set();
+
+  /** Gradient elements by connection id; connection ids may hold any characters, so they never become selectors. */
+  #gradients = new Map();
 
   /** @type {SVGElement} */
   #svgLayer;
@@ -2055,16 +2059,16 @@ export class ConnectionRenderer {
     let toColor = toNode?.inputs[conn.in]?.socket?.color;
 
     if (fromColor && toColor && fromColor !== toColor) {
-      let gradId = `grad-${conn.id}`;
       let defs = this.#svgLayer.querySelector('defs');
       if (!defs) {
         defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
         this.#svgLayer.prepend(defs);
       }
-      let grad = defs.querySelector(`#${gradId}`);
-      if (!grad) {
+      let grad = this.#gradients.get(conn.id);
+      if (!grad?.isConnected) {
         grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-        grad.setAttribute('id', gradId);
+        grad.setAttribute('id', uid('grad'));
+        this.#gradients.set(conn.id, grad);
         let stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
         stop1.setAttribute('offset', '0%');
         let stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
@@ -2080,7 +2084,7 @@ export class ConnectionRenderer {
       grad.setAttribute('y2', String(endY));
       grad.children[0].setAttribute('stop-color', fromColor);
       grad.children[1].setAttribute('stop-color', toColor);
-      path.setAttribute('stroke', `url(#${gradId})`);
+      path.setAttribute('stroke', `url(#${grad.id})`);
     } else if (fromColor) {
       path.setAttribute('stroke', fromColor);
     }

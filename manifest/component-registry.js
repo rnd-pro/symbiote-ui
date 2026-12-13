@@ -3764,6 +3764,7 @@ export let COMPONENTS = [
         { name: 'layoutSettled', type: 'boolean', description: 'Whether the current force-layout run reached its deterministic settled state.' },
         { name: 'activeNodeScale', type: 'number', description: 'Visual scale target for the selected node; defaults to 1.5.' },
         { name: 'infoPanelScale', type: 'number', description: 'Visual scale for the active node information panel; defaults to 1.' },
+        { name: 'infoText', type: 'object', description: 'Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted.' },
       ],
       methods: [
         { name: 'setGraphModel', type: 'function', description: 'Loads normalized graph data into the canvas renderer.' },

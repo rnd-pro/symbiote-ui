@@ -12,6 +12,11 @@ S_IMPORT.color = 'var(--sn-dot-input)'
 const S_EXPORT = new Socket('export')
 S_EXPORT.color = 'var(--sn-dot-output)'
 
+// Import edges are keyed by their file paths, so the same skeleton yields the same connection ids on every build.
+function importConnectionId(srcFile, targetFile) {
+  return `pg-import:${srcFile}->${targetFile}`
+}
+
 /**
  * Build a file-level graph from skeleton data.
  * Each file becomes a Node, each import relationship becomes a Connection.
@@ -82,7 +87,7 @@ function buildFileGraph(skeleton) {
       const srcNode = editor.getNode(srcId)
       const tgtNode = editor.getNode(tgtId)
       try {
-        const conn = new Connection(srcNode, 'out', tgtNode, 'in')
+        const conn = new Connection(srcNode, 'out', tgtNode, 'in', { id: importConnectionId(srcFile, targetFile) })
         // Phase 3: tag cross-directory connections as "via"
         const srcDir = dirOf(srcFile)
         const tgtDir = dirOf(targetFile)
@@ -291,7 +296,7 @@ function buildStructuredGraph(skeleton) {
         const tgtNode = innerEditor.getNode(tgtId)
         if (srcNode && tgtNode) {
           try {
-            innerEditor.addConnection(new Connection(srcNode, 'out', tgtNode, 'in'))
+            innerEditor.addConnection(new Connection(srcNode, 'out', tgtNode, 'in', { id: importConnectionId(srcFile, targetFile) }))
           } catch { /* skip */ }
         }
       }
@@ -382,7 +387,7 @@ function buildStructuredGraph(skeleton) {
       const tgtNode = targetEditor.getNode(tgtDirId)
       if (srcNode && tgtNode) {
         try {
-          targetEditor.addConnection(new Connection(srcNode, 'out', tgtNode, 'in'))
+          targetEditor.addConnection(new Connection(srcNode, 'out', tgtNode, 'in', { id: `pg-dir:${srcDir}->${tgtDir}` }))
         } catch { /* skip */ }
       }
     }

@@ -441,6 +441,10 @@ export class NodeCanvas extends Symbiote {
 
     this._clearViews();
     this._stopFlowAnimation({ emit: false });
+    // A host-bound editor supersedes the one released by a hidden view mode.
+    this._layoutReleasedDom = false;
+    this._suspendedEditor = null;
+    this._suspendedPositions = null;
 
     this._editor = editor;
 
@@ -1983,7 +1987,25 @@ export class NodeCanvas extends Symbiote {
     this._layoutSuspendReason = '';
     this.toggleAttribute('data-layout-suspended', false);
     if (wasLayoutMove) return;
-    if (this._layoutReleasedDom) return;
+    if (this._layoutReleasedDom) {
+      // Still hidden (for example a workspace resume while another view mode is shown): keep the DOM released.
+      if (!this.hidden) this._restoreReleasedDom();
+      return;
+    }
+    this.syncPhantom();
+    this.refreshConnections();
+  }
+
+  /** Rebinds the editor released by `suspendLayout({ releaseDom: true })` at the positions it had. */
+  _restoreReleasedDom() {
+    let editor = this._suspendedEditor;
+    let positions = this._suspendedPositions || {};
+    this.setEditor(editor);
+    this.setBatchMode(true);
+    for (let [nodeId, [x, y]] of Object.entries(positions)) {
+      this.setNodePosition(nodeId, x, y);
+    }
+    this.setBatchMode(false);
     this.syncPhantom();
     this.refreshConnections();
   }

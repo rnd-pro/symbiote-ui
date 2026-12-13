@@ -693,6 +693,8 @@ export class CanvasGraph extends Symbiote {
     crossLinkScale: 0.2,
     activeNodeScale: DEFAULT_ACTIVE_NODE_SCALE,
     infoPanelScale: DEFAULT_INFO_PANEL_SCALE,
+    // Host-supplied info panel labels, see `_buildInfoLines`; a line without its label is not shown.
+    infoText: {},
   };
 
   _bgR = 15;
@@ -877,6 +879,12 @@ export class CanvasGraph extends Symbiote {
     }
 
     this._scheduleCanvasThemeSync();
+
+    this.sub('infoText', () => {
+      this._infoPanel.nodeId = null;
+      this.needsDraw = true;
+      this._wakeLoop();
+    }, false);
   }
 
   disconnectedCallback() {
@@ -3917,48 +3925,34 @@ export class CanvasGraph extends Symbiote {
   }
 
   /**
-   * Build metadata lines for the info panel from skeleton + node data
+   * Builds the info panel lines of a node. Labels come from the host through the `infoText` state:
+   * `{ type, types: { [nodeType]: label }, connections, children, exports, lines }`.
    * @param {object} node - graph node
    * @returns {string[]}
    */
   _buildInfoLines(node) {
-    const lines = [];
-    lines.push(node.label);
-    if (node.id !== node.label) lines.push(node.id);
-    lines.push('');
+    let text = this.$?.infoText || {};
+    let details = [];
+    if (text.type) details.push(`${text.type}: ${text.types?.[node.type] || node.type}`);
 
-    const typeLabels = {
-      data: 'Data',
-      action: 'Action',
-      output: 'Output',
-      config: 'Config',
-      external: 'External',
-      style: 'Style',
-      docs: 'Docs',
-      asset: 'Asset',
-      group: 'Directory'
-    };
-    lines.push(`Type: ${typeLabels[node.type] || node.type}`);
+    let connections = this.adjMap.get(node.id)?.size || 0;
+    if (text.connections && connections > 0) details.push(`${text.connections}: ${connections}`);
+    if (text.children && node.children?.length > 0) details.push(`${text.children}: ${node.children.length}`);
 
-    const conns = this.adjMap.get(node.id)?.size || 0;
-    if (conns > 0) lines.push(`Connections: ${conns}`);
-
-    if (node.children?.length > 0) {
-      lines.push(`Children: ${node.children.length}`);
-    }
-
-    if (Array.isArray(node.exports) && node.exports.length > 0) {
-      lines.push('');
-      lines.push('Exports:');
-      for (const exp of node.exports.slice(0, 8)) {
-        lines.push(`  ${exp}`);
+    if (text.exports && Array.isArray(node.exports) && node.exports.length > 0) {
+      if (details.length) details.push('');
+      details.push(`${text.exports}:`);
+      for (let exportName of node.exports.slice(0, 8)) {
+        details.push(`  ${exportName}`);
       }
-      if (node.exports.length > 8) lines.push(`  ... +${node.exports.length - 8}`);
+      if (node.exports.length > 8) details.push(`  ... +${node.exports.length - 8}`);
     }
 
-    if (node.lines) lines.push(`Lines: ${node.lines}`);
+    if (text.lines && node.lines) details.push(`${text.lines}: ${node.lines}`);
 
-    return lines;
+    let lines = [node.label];
+    if (node.id !== node.label) lines.push(node.id);
+    return details.length ? [...lines, '', ...details] : lines;
   }
 
   /**

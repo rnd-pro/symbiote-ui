@@ -413,8 +413,7 @@ export class NodeEditor {
         tgtNode.addInput(cd.in, new Input(new Socket('any'), cd.in));
       }
 
-      let conn = new Connection(srcNode, cd.out, tgtNode, cd.in);
-      if (cd.id) conn.id = cd.id;
+      let conn = new Connection(srcNode, cd.out, tgtNode, cd.in, { id: cd.id });
       if (cd.kind !== undefined) conn.kind = cd.kind;
       if (cd.direction !== undefined) conn.direction = cd.direction;
       if (cd.design !== undefined) conn.design = cd.design;

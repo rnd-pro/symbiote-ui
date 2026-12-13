@@ -337,6 +337,14 @@
        "description": "Visual scale for the active node information panel; defaults to 1."
       },
       {
+       "kind": "field",
+       "name": "infoText",
+       "type": {
+        "text": "object"
+       },
+       "description": "Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted."
+      },
+      {
        "kind": "method",
        "name": "setGraphModel",
        "description": "Loads normalized graph data into the canvas renderer."
@@ -729,6 +737,11 @@
         "name": "infoPanelScale",
         "type": "number",
         "description": "Visual scale for the active node information panel; defaults to 1."
+       },
+       {
+        "name": "infoText",
+        "type": "object",
+        "description": "Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted."
        }
       ],
       "methods": [

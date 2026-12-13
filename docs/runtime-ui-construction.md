@@ -145,7 +145,12 @@ viewport. `computeTreeLayout(editor, { targetAspect })` wraps top-level
 subtrees into columns near that width/height ratio. Hosts that route graph
 state under another hash segment pass it as the `prefix` argument of
 `parseGraphHash`, `buildFlatPathHash`, `resolveFlatHashChange` and
-`getGraphHashNavigationState`. `node-canvas.setInspector(false)` keeps the
+`getGraphHashNavigationState`. `suspendLayout({ releaseDom: true })` on `node-canvas` (used by the
+graph-explorer view controller for flat mode) clears the node views, and the
+next `resumeLayout()` while the canvas is visible rebinds the same editor at
+its positions. `new Connection(from, out, to, in, { id })` keeps a stable
+connection id; the project graph builders derive theirs from file and folder
+paths, so the same skeleton gives the same ids. `node-canvas.setInspector(false)` keeps the
 node inspector closed when the host shows the selection elsewhere, and the
 `data-label-mode` attribute (`hover` or `focus`) limits node labels to hovered,
 selected or neighbouring nodes. `graph-explorer-shell` keeps its toolbar on
@@ -168,6 +173,10 @@ force-directed baseline.
 `setVisualOptions({ activeNodeScale, infoPanelScale })` adjusts the selected
 node target scale and active-node info panel scale; the equivalent attributes
 are `active-node-scale` and `info-panel-scale`.
+The info panel shows the node label and id; hosts supply the labels of its
+detail lines through the `infoText` state (`canvasGraph.$ = { infoText }` or a
+`$` binding) as `{ type, types, connections, children, exports, lines }`, and
+a line without a label is not shown.
 Use `resetLayoutState()` before replaying the same process graph from the
 beginning when old node positions should not seed the next force-layout run.
 
