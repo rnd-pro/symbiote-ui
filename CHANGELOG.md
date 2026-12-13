@@ -83,6 +83,7 @@ All notable changes to `symbiote-ui` will be documented in this file.
   text answer.
 - `chat-composer` footer selects follow the host value when the controls are set again after the user picked an
   option (the option `selected` state is set as a property).
+- A run summary error chip wraps its text instead of widening the transcript.
 - `sn-tree-view` keyboard navigation brings the focused row into view inside its own scroll container, including the
   icon and label of a deeply indented row when the tree scrolls sideways; `scrollSelectedIntoView()` does the same.
   A refresh of the items keeps keyboard focus on the row with the same id.
