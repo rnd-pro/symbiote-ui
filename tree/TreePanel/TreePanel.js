@@ -24,6 +24,15 @@ export class TreePanel extends Symbiote {
       this.collapseAll();
       emit(this, 'sn-tree-panel-collapse');
     },
+    // A vertical wheel with Shift scrolls a sideways-scrolling tree where the platform does not turn it horizontal.
+    onContentWheel: (event) => {
+      if (!event.shiftKey || event.deltaX || !event.deltaY) return;
+      if (this.getAttribute('horizontal-overflow') !== 'scroll') return;
+      let content = event.currentTarget;
+      if (content.scrollWidth <= content.clientWidth) return;
+      content.scrollLeft += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      event.preventDefault();
+    },
   };
 
   initCallback() {

@@ -1,14 +1,10 @@
 import Symbiote from '@symbiotejs/symbiote';
 import template from './TreeView.tpl.js';
 import css from './TreeView.css.js';
+import { focusTreeRow, replaceTreeRows, revealTreeRow, treeRowById } from './tree-row-reveal.js';
 
 function emit(el, type, detail = {}) {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
-}
-
-function escapeCssValue(value = '') {
-  if (globalThis.CSS?.escape) return globalThis.CSS.escape(String(value));
-  return String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
 function normalizeBadges(badges = []) {
@@ -108,15 +104,13 @@ export class TreeView extends Symbiote {
 
         case 'ArrowDown': {
           event.preventDefault();
-          const nextRow = rows[index + 1];
-          if (nextRow) nextRow.focus();
+          focusTreeRow(rows[index + 1]);
           break;
         }
 
         case 'ArrowUp': {
           event.preventDefault();
-          const prevRow = rows[index - 1];
-          if (prevRow) prevRow.focus();
+          focusTreeRow(rows[index - 1]);
           break;
         }
 
@@ -129,8 +123,7 @@ export class TreeView extends Symbiote {
             if (!expanded) {
               this.#toggleItem(item);
             } else {
-              const nextRow = rows[index + 1];
-              if (nextRow) nextRow.focus();
+              focusTreeRow(rows[index + 1]);
             }
           }
           break;
@@ -153,20 +146,20 @@ export class TreeView extends Symbiote {
                 break;
               }
             }
-            if (parentEl) parentEl.focus();
+            focusTreeRow(parentEl);
           }
           break;
         }
 
         case 'Home': {
           event.preventDefault();
-          rows[0]?.focus();
+          focusTreeRow(rows[0]);
           break;
         }
 
         case 'End': {
           event.preventDefault();
-          rows[rows.length - 1]?.focus();
+          focusTreeRow(rows[rows.length - 1]);
           break;
         }
       }
@@ -344,8 +337,7 @@ export class TreeView extends Symbiote {
 
   scrollSelectedIntoView() {
     if (!this.#selectedId || !this.ref.tree?.querySelector) return;
-    let selector = `.sn-tree-row[data-tree-id="${escapeCssValue(this.#selectedId)}"]`;
-    this.ref.tree.querySelector(selector)?.scrollIntoView?.({ block: 'nearest' });
+    revealTreeRow(treeRowById(this.ref.tree, this.#selectedId));
   }
 
   #toggleItem(item) {
@@ -421,7 +413,7 @@ export class TreeView extends Symbiote {
     let nodes = [];
     let indentSize = this.#getIndentSize();
     this.#appendBranches(nodes, filtered, 0, Boolean(this.#filterText.trim()), indentSize);
-    this.ref.tree.replaceChildren(...nodes);
+    replaceTreeRows(this.ref.tree, nodes);
   }
 
   #appendBranches(parent, branches, depth, forceExpanded, indentSize) {

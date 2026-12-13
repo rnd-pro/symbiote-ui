@@ -17,6 +17,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `sn-tree-panel` options: `horizontal-overflow="scroll"` keeps full item names on one line and scrolls only the
+  tree content sideways (trackpad and Shift + wheel), with the filter fixed; the default `ellipsis` keeps truncating
+  names to the panel width. `hide-kind` keeps each item kind in the accessible text of its row without drawing it.
 - `layout-sidebar` groups: `setPinnedSections()` adds a pinned group after the main list, behind a thin divider, with
   a header labelled by the host (`pinned-label`) that collapses it and emits `sidebar-pinned-toggle`;
   `setPinnedCollapsed()` restores that state silently. Both groups share one scroll area and row styling: the pinned
@@ -67,6 +70,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `sn-tree-view` keyboard navigation brings the focused row into view inside its own scroll container, including the
+  icon and label of a deeply indented row when the tree scrolls sideways; `scrollSelectedIntoView()` does the same.
+  A refresh of the items keeps keyboard focus on the row with the same id.
 - `parseGitDiffPatch` follows the line counts of each hunk header, so a removed `-- text` line or an added
   `++ text` line is shown as hunk content instead of being dropped as a `---` or `+++` file header.
 - `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and

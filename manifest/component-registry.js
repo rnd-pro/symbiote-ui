@@ -6281,6 +6281,8 @@ export let COMPONENTS = [
         { name: 'placeholder', type: 'string', description: 'Placeholder text shown before tree data is available.' },
         { name: 'filter-placeholder', type: 'string', description: 'Search input placeholder.' },
         { name: 'collapse-title', type: 'string', description: 'Accessible title for the collapse-all action.' },
+        { name: 'horizontal-overflow', type: 'string', description: 'Horizontal overflow of item names: ellipsis (default) truncates them to the panel width; scroll keeps full names on one line and scrolls only the tree content sideways, with the filter fixed.' },
+        { name: 'hide-kind', type: 'boolean', description: 'Keeps each item kind in the accessible text of its row without drawing it.' },
       ],
       properties: [
         { name: 'items', type: 'array', description: 'Tree item descriptors forwarded to the embedded tree view.' },

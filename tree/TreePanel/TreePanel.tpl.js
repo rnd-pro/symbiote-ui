@@ -12,7 +12,7 @@ export default html`
       <span class="material-symbols-outlined sn-tree-panel-toolbar-icon">unfold_less</span>
     </sn-button>
   </div>
-  <div class="sn-tree-panel-content">
+  <div class="sn-tree-panel-content" ${{ onwheel: 'onContentWheel' }}>
     <div class="sn-tree-panel-placeholder" ref="placeholder" ${{ textContent: 'placeholder' }}></div>
     <sn-tree-view ref="tree" hidden></sn-tree-view>
   </div>
