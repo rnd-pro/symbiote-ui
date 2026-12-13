@@ -3,6 +3,7 @@ import '../ChatSidebar/ChatSidebar.js';
 import '../ChatTranscript/ChatTranscript.js';
 import '../ChatComposer/ChatComposer.js';
 import '../../effects/CellBg/CellBg.js';
+import '../../display/AsyncState/AsyncState.js';
 import template from './ChatWorkspace.tpl.js';
 import css from './ChatWorkspace.css.js';
 import { normalizeChatNavItem } from './chat-nav-tree.js';
@@ -28,6 +29,18 @@ const BACKGROUND_STOP_STATES = new Set([
   'error',
   'idle',
   'stop',
+]);
+
+const LOAD_ATTRIBUTES = {
+  state: 'state',
+  failedText: 'failed-text',
+  errorText: 'error-text',
+  retryText: 'retry-text',
+  statusText: 'status-text',
+};
+const LOAD_BUSY_STATES = new Set([
+  'loading',
+  'refreshing',
 ]);
 
 function emit(el, type, detail = {}) {
@@ -93,6 +106,7 @@ export class ChatWorkspace extends Symbiote {
     if ('chats' in state) this.setChats(state.chats, { activeId: state.activeChatId });
     if ('activeChatId' in state) this.setActiveChatId(state.activeChatId);
     if ('empty' in state) this.setEmpty(state.empty);
+    if ('load' in state) this.setLoadState(state.load || {});
     if ('messages' in state || 'messageItems' in state) {
       let messageItems = state.messageItems || state.messages || [];
       if ('messageWindow' in state) {
@@ -133,6 +147,32 @@ export class ChatWorkspace extends Symbiote {
 
   setEmpty(empty = true) {
     this.toggleAttribute('empty', Boolean(empty));
+  }
+
+  /**
+   * Load state of the open chat, shown above the transcript through `sn-async-state`: `loading` while the host has
+   * cleared another chat's messages and waits for this chat's, `failed` with the host's text and a retry control
+   * (`chat-workspace-load-retry`), `ready` or `idle` when there is nothing to show. All text comes from the host.
+   * @param {{ state?: string, failedText?: string, errorText?: string, retryText?: string, statusText?: string }} [load]
+   */
+  setLoadState(load = {}) {
+    let region = this.ref.load || this.querySelector('.chat-workspace-load');
+    if (!region || !load || typeof load !== 'object') return;
+    for (let [key, name] of Object.entries(LOAD_ATTRIBUTES)) {
+      if (!(key in load)) continue;
+      if (load[key]) {
+        region.setAttribute(name, String(load[key]));
+      } else {
+        region.removeAttribute(name);
+      }
+    }
+    let busy = LOAD_BUSY_STATES.has(region.getAttribute('state') || '');
+    let transcript = this.getTranscript();
+    if (busy) {
+      transcript?.setAttribute('aria-busy', 'true');
+    } else {
+      transcript?.removeAttribute('aria-busy');
+    }
   }
 
   setMessages(items = [], options = {}) {
@@ -321,6 +361,7 @@ export class ChatWorkspace extends Symbiote {
     route('chat-composer-context-remove', 'chat-workspace-context-intent');
     route('chat-composer-context-drop', 'chat-workspace-context-intent');
     route('chat-transcript-load-older', 'chat-workspace-load-older');
+    route('async-state-retry', 'chat-workspace-load-retry');
     route('chat-message-action', 'chat-workspace-action');
     route('chat-transcript-embeds-ready', 'chat-workspace-embeds-ready');
     for (let name of [

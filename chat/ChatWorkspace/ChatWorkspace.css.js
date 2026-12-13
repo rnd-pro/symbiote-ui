@@ -52,6 +52,12 @@ chat-workspace[sidebar="hidden"] {
   --sn-chat-overlay-stack-reserve: inherit;
 }
 
+.chat-workspace-load {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
 .chat-workspace-composer {
   flex: 0 0 auto;
   position: relative;

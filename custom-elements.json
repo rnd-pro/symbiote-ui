@@ -13447,6 +13447,11 @@
       },
       {
        "kind": "method",
+       "name": "setLoadState",
+       "description": "Shows the host-owned load state of the open chat above the transcript through sn-async-state ({ state, failedText, errorText, retryText, statusText }); busy states set aria-busy on the transcript. All text comes from the host."
+      },
+      {
+       "kind": "method",
        "name": "setMessages",
        "description": "Applies message history with options { scrollToBottom?: boolean, smooth?: boolean }; defaults preserve transcript sticky-bottom state, while scrollToBottom: true forces one immediate bottom scroll."
       },
@@ -13675,6 +13680,11 @@
        "name": "chat-workspace-load-older",
        "description": "Routes product-neutral transcript load-older requests from the composed transcript.",
        "detail": []
+      },
+      {
+       "name": "chat-workspace-load-retry",
+       "description": "Routes the retry intent of a failed chat load from the load state region.",
+       "detail": []
       }
      ],
      "slots": [],
@@ -13827,6 +13837,11 @@
         "name": "setEmpty",
         "type": "function",
         "description": "Sets the host-owned empty conversation presentation state."
+       },
+       {
+        "name": "setLoadState",
+        "type": "function",
+        "description": "Shows the host-owned load state of the open chat above the transcript through sn-async-state ({ state, failedText, errorText, retryText, statusText }); busy states set aria-busy on the transcript. All text comes from the host."
        },
        {
         "name": "setMessages",
@@ -14025,6 +14040,10 @@
        {
         "name": "chat-workspace-load-older",
         "description": "Routes product-neutral transcript load-older requests from the composed transcript."
+       },
+       {
+        "name": "chat-workspace-load-retry",
+        "description": "Routes the retry intent of a failed chat load from the load state region."
        }
       ],
       "slots": [],
@@ -14347,6 +14366,11 @@
          "description": "Sets the host-owned empty conversation presentation state."
         },
         {
+         "name": "setLoadState",
+         "type": "function",
+         "description": "Shows the host-owned load state of the open chat above the transcript through sn-async-state ({ state, failedText, errorText, retryText, statusText }); busy states set aria-busy on the transcript. All text comes from the host."
+        },
+        {
          "name": "setMessages",
          "type": "function",
          "description": "Applies message history with options { scrollToBottom?: boolean, smooth?: boolean }; defaults preserve transcript sticky-bottom state, while scrollToBottom: true forces one immediate bottom scroll."
@@ -14543,6 +14567,10 @@
         {
          "name": "chat-workspace-load-older",
          "description": "Routes product-neutral transcript load-older requests from the composed transcript."
+        },
+        {
+         "name": "chat-workspace-load-retry",
+         "description": "Routes the retry intent of a failed chat load from the load state region."
         }
        ],
        "slots": [],

@@ -794,6 +794,51 @@ test('ChatWorkspace forwards transcript window APIs and load older events', asyn
   workspace.remove();
 });
 
+test('ChatWorkspace shows the host load state above the transcript and forwards its retry', async () => {
+  let workspace = document.createElement('chat-workspace');
+  document.body.append(workspace);
+  await nextRenderTick();
+  let region = workspace.querySelector('.chat-workspace-load');
+  let transcript = workspace.getTranscript();
+  assert.equal(region?.tagName.toLowerCase(), 'sn-async-state');
+  let siblings = [...region.parentElement.children];
+  assert.ok(siblings.indexOf(region) < siblings.indexOf(transcript), 'the region sits above the transcript');
+  assert.equal(region.textContent.trim(), '', 'the library supplies no text');
+
+  workspace.setLoadState({ state: 'loading' });
+  await nextRenderTick();
+  assert.equal(region.getAttribute('state'), 'loading');
+  assert.equal(transcript.getAttribute('aria-busy'), 'true');
+
+  workspace.setWorkspaceState({
+    load: {
+      state: 'failed',
+      failedText: 'Host failed text',
+      errorText: 'Host error detail',
+      retryText: 'Host retry',
+    },
+  });
+  await nextRenderTick();
+  assert.equal(region.getAttribute('state'), 'failed');
+  assert.equal(region.getAttribute('failed-text'), 'Host failed text');
+  assert.equal(region.getAttribute('error-text'), 'Host error detail');
+  assert.equal(transcript.hasAttribute('aria-busy'), false);
+
+  let retry = new Promise((resolve) => {
+    workspace.addEventListener('chat-workspace-load-retry', (event) => resolve(event.detail));
+  });
+  region.querySelector('sn-empty-state sn-button').click();
+  assert.equal((await retry).sourceEvent, 'async-state-retry');
+
+  workspace.setLoadState({ state: 'ready', failedText: '', errorText: '' });
+  await nextRenderTick();
+  assert.equal(region.getAttribute('state'), 'ready');
+  assert.equal(region.hasAttribute('failed-text'), false);
+  assert.equal(region.hasAttribute('error-text'), false);
+
+  workspace.remove();
+});
+
 test('actions and embed parts normalize to forward-compatible shapes', () => {
   assert.equal(MESSAGE_PART_KINDS.ACTIONS, 'actions');
   assert.equal(MESSAGE_PART_KINDS.EMBED, 'embed');
