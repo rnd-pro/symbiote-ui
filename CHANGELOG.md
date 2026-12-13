@@ -17,6 +17,16 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- Chat events in the transcript: messages with `role: 'event'` render as compact rows (icon, class marker, title,
+  summary, status, source, time) with their details and links collapsed, observed events with a solid rule and
+  configuration with a dashed one. Consecutive events fold into one collapsed group. All text comes from the host:
+  the `event` part (`chat/chat-event-items.js`) and the `eventGroupTitle` and `eventFilter` options of
+  `buildChatMessageItems`, which also takes `startIndex`. Event links emit `chat-event-link-open` with `kind` and
+  `id`. Run summary meta accepts host-described `chips`.
+- `chat-transcript` is keyed by item id (keyed Itemize): items get stable ids (`id`, the idempotency `key` or the
+  absolute position) and their message range, so an item keeps its element and its opened rows when items are
+  inserted before it; `findMessageItem(index)` returns the element of a message index.
+
 - `layout-sidebar` groups: `setPinnedSections()` adds a pinned group after the main list, behind a thin divider, with
   a header labelled by the host (`pinned-label`) that collapses it and emits `sidebar-pinned-toggle`;
   `setPinnedCollapsed()` restores that state silently. Both groups share one scroll area and row styling: the pinned

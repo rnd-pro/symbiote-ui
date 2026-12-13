@@ -10585,6 +10585,11 @@
        "description": "Updates a status card by host-owned id."
       },
       {
+       "kind": "method",
+       "name": "findMessageItem",
+       "description": "Returns the rendered item showing a message index of the full history (the item whose range holds it, else the last one before it)."
+      },
+      {
        "kind": "field",
        "name": "messageWindow",
        "type": {
@@ -10629,6 +10634,11 @@
       {
        "name": "status-card-open",
        "description": "Requests opening a linked status card target.",
+       "detail": []
+      },
+      {
+       "name": "chat-event-link-open",
+       "description": "Requests opening a chat event link (detail kind and id; the host resolves the target).",
        "detail": []
       },
       {
@@ -10787,6 +10797,11 @@
         "description": "Updates a status card by host-owned id."
        },
        {
+        "name": "findMessageItem",
+        "type": "function",
+        "description": "Returns the rendered item showing a message index of the full history (the item whose range holds it, else the last one before it)."
+       },
+       {
         "name": "replaceMessageWindow",
         "type": "function",
         "description": "Replaces the visible message window with pure message descriptors and metadata."
@@ -10820,6 +10835,10 @@
        {
         "name": "status-card-open",
         "description": "Requests opening a linked status card target."
+       },
+       {
+        "name": "chat-event-link-open",
+        "description": "Requests opening a chat event link (detail kind and id; the host resolves the target)."
        },
        {
         "name": "message-copy",
@@ -10959,6 +10978,11 @@
          "description": "Updates a status card by host-owned id."
         },
         {
+         "name": "findMessageItem",
+         "type": "function",
+         "description": "Returns the rendered item showing a message index of the full history (the item whose range holds it, else the last one before it)."
+        },
+        {
          "name": "replaceMessageWindow",
          "type": "function",
          "description": "Replaces the visible message window with pure message descriptors and metadata."
@@ -10992,6 +11016,10 @@
         {
          "name": "status-card-open",
          "description": "Requests opening a linked status card target."
+        },
+        {
+         "name": "chat-event-link-open",
+         "description": "Requests opening a chat event link (detail kind and id; the host resolves the target)."
         },
         {
          "name": "message-copy",
