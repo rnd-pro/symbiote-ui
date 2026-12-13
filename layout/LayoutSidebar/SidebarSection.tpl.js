@@ -8,7 +8,7 @@ export let sidebarSectionTemplate = html`
   <div class="sec-drag-handle">
     <span class="material-symbols-outlined">drag_indicator</span>
   </div>
-  <div class="sec-item" ${{ '@data-section-id': 'sectionId' }}>
+  <div class="sec-item" role="link" tabindex="0" ${{ '@data-section-id': 'sectionId', '@aria-label': 'label' }}>
     <span class="material-symbols-outlined sec-icon" ${{ textContent: 'icon' }}></span>
     <span class="sec-label" ${{ textContent: 'label' }}></span>
     <span class="material-symbols-outlined sec-expand">chevron_right</span>

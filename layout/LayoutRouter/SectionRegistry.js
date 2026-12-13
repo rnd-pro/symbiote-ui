@@ -18,11 +18,20 @@ export class SectionRegistry {
     order = 100,
     scope = SECTION_SCOPES.BOTH,
     visible = true,
+    group = '',
     layout,
   } = {}) {
     if (!id) throw new TypeError('Section id is required');
     let normalizedScope = normalizeSectionScope(scope);
-    this.sections.set(id, { id, icon, label, order, scope: normalizedScope, visible: visible !== false });
+    this.sections.set(id, {
+      id,
+      icon,
+      label,
+      order,
+      scope: normalizedScope,
+      visible: visible !== false,
+      group: String(group || ''),
+    });
     if (layout) this.layouts.set(id, layout);
     return this.getSection(id);
   }
@@ -35,6 +44,9 @@ export class SectionRegistry {
     let result = [...this.sections.values()];
     if (filter.scope) {
       result = result.filter((section) => sectionMatchesScope(section, filter.scope));
+    }
+    if (filter.group !== undefined) {
+      result = result.filter((section) => section.group === filter.group);
     }
     return result.sort((a, b) => a.order - b.order);
   }

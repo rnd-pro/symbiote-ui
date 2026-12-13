@@ -147,9 +147,30 @@ export let sidebarStyles = css`
     transform: rotate(180deg);
   }
 
+  /* ═══════════════════════ Group heading (host text) ═══════════════════════ */
+  layout-sidebar .sb-heading {
+    flex-shrink: 0;
+    padding: var(--sn-step-4) var(--sn-step-7) var(--sn-step-1);
+    font-size: var(--sn-text-sm);
+    font-weight: 600;
+    color: var(--sn-sys-on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:empty {
+      display: none;
+    }
+
+    layout-sidebar[collapsed] & {
+      display: none;
+    }
+  }
+
   /* ═══════════════════════ Sections container ═══════════════════════ */
   layout-sidebar .sb-sections {
-    flex: 1;
+    flex: 1 1 auto;
+    min-block-size: var(--sn-layout-sidebar-sections-min-block-size, 64px);
     overflow-y: auto;
     overflow-x: hidden;
     ${themedScrollFadeBlockStyles}
@@ -157,6 +178,99 @@ export let sidebarStyles = css`
 
     layout-sidebar[collapsed] & {
       padding: var(--sn-sidebar-collapsed-sections-padding, var(--sn-step-2, 4px) 0);
+    }
+  }
+
+  /* ═══════════════════════ Pinned group ═══════════════════════ */
+  layout-sidebar .sb-pinned {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    max-block-size: var(--sn-layout-sidebar-pinned-max-block-size, 50%);
+    border-top: 1px solid var(--sn-layout-sidebar-pinned-border, var(--sn-sys-outline));
+    background: var(--sn-layout-sidebar-pinned-bg, color-mix(in oklab, var(--sn-sys-surface) 96%, var(--sn-sys-on-surface) 4%));
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  layout-sidebar .sb-pinned-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--sn-step-3);
+    flex-shrink: 0;
+    inline-size: 100%;
+    min-block-size: var(--sn-layout-header-button-block-size, 24px);
+    padding: var(--sn-step-2) var(--sn-step-7);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--sn-sys-on-surface-dim);
+    font: inherit;
+    font-size: var(--sn-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: start;
+
+    &:hover {
+      background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), transparent);
+      color: var(--sn-sys-on-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sn-sys-focus-ring, var(--sn-sys-accent));
+      outline-offset: -2px;
+    }
+
+    layout-sidebar[collapsed] & {
+      justify-content: center;
+      padding: var(--sn-step-2) 0;
+    }
+  }
+
+  layout-sidebar .sb-pinned-icon {
+    font-size: var(--sn-text-lg);
+    transition: transform var(--sn-transition-fast) var(--sn-transition-easing);
+
+    layout-sidebar[pinned-collapsed] & {
+      transform: rotate(-90deg);
+    }
+  }
+
+  layout-sidebar .sb-pinned-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    layout-sidebar[collapsed] & {
+      display: none;
+    }
+  }
+
+  layout-sidebar .sb-pinned-sections {
+    min-block-size: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: var(--sn-step-2);
+
+    layout-sidebar[pinned-collapsed] & {
+      display: none;
+    }
+
+    & .sec-item {
+      font-size: var(--sn-text-sm);
+    }
+
+    & .sec-icon {
+      font-size: var(--sn-text-lg);
+    }
+
+    & .sec-label {
+      font-size: var(--sn-text-sm);
+      font-weight: 400;
     }
   }
 
@@ -252,6 +366,11 @@ export let sidebarStyles = css`
     &:hover {
       background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), var(--sn-sys-surface));
       color: var(--sn-sys-on-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sn-sys-focus-ring, var(--sn-sys-accent));
+      outline-offset: -2px;
     }
 
     layout-sidebar[collapsed] & {

@@ -38162,7 +38162,7 @@
      "name": "LayoutSidebar",
      "tagName": "layout-sidebar",
      "description": "Sidebar navigation component for the panel layout.",
-     "componentDescription": "Sidebar navigation component for the panel layout. Use this layout sidebar and group navigation surface when composing layout UI. Capabilities: sidebar-sections, section-select-intent, router-sync-opt-out, panel-drag, collapse-state, local-storage. Data ownership: host-owned sections and active section id; component emits selection, panel-close, and reset intents. WebMCP tools: layout_sidebar_set_sections, layout_sidebar_set_active_section.",
+     "componentDescription": "Sidebar navigation component for the panel layout. Use this layout sidebar and group navigation surface when composing layout UI. Capabilities: sidebar-sections, section-select-intent, router-sync-opt-out, panel-drag, collapse-state, local-storage, group-heading, pinned-group, keyboard-navigation. Data ownership: host-owned sections and active section id; component emits selection, panel-close, and reset intents. WebMCP tools: layout_sidebar_set_sections, layout_sidebar_set_active_section.",
      "attributes": [
       {
        "name": "disabled",
@@ -38177,6 +38177,27 @@
         "text": "boolean"
        },
        "description": "Host alias for disabling sidebar interactions without colliding with nested controls."
+      },
+      {
+       "name": "heading",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text shown above the main section list while the sidebar is expanded."
+      },
+      {
+       "name": "pinned-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text of the pinned group header and its accessible name."
+      },
+      {
+       "name": "pinned-collapsed",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Reflected state: the pinned group is collapsed to its header."
       }
      ],
      "members": [
@@ -38195,6 +38216,22 @@
         "text": "array"
        },
        "description": "Sidebar section descriptors with nested panel entries."
+      },
+      {
+       "kind": "field",
+       "name": "pinnedSections",
+       "type": {
+        "text": "array"
+       },
+       "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+      },
+      {
+       "kind": "field",
+       "name": "pinnedCollapsed",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Whether the pinned group is collapsed to its header."
       },
       {
        "kind": "field",
@@ -38227,8 +38264,18 @@
       },
       {
        "kind": "method",
+       "name": "setPinnedSections",
+       "description": "Replaces the pinned group section data; an empty list hides the group."
+      },
+      {
+       "kind": "method",
+       "name": "setPinnedCollapsed",
+       "description": "Restores the pinned group collapse state without emitting sidebar-pinned-toggle."
+      },
+      {
+       "kind": "method",
        "name": "setActiveSection",
-       "description": "Sets active section id."
+       "description": "Sets active section id in either group."
       },
       {
        "kind": "method",
@@ -38264,6 +38311,18 @@
        "name": "panel-close",
        "description": "Requests closing a panel from the sidebar.",
        "detail": []
+      },
+      {
+       "name": "sidebar-pinned-toggle",
+       "description": "The pinned group header collapsed or expanded the group; the host persists the state.",
+       "detail": [
+        {
+         "name": "collapsed",
+         "type": {
+          "text": "boolean"
+         }
+        }
+       ]
       },
       {
        "name": "layout-sidebar-reset",
@@ -38384,6 +38443,26 @@
       {
        "name": "--sn-sidebar-collapsed-sections-padding",
        "description": "Theme CSS custom property consumed by layout-sidebar."
+      },
+      {
+       "name": "--sn-layout-sidebar-sections-min-block-size",
+       "description": "Theme CSS custom property consumed by layout-sidebar."
+      },
+      {
+       "name": "--sn-layout-sidebar-pinned-max-block-size",
+       "description": "Theme CSS custom property consumed by layout-sidebar."
+      },
+      {
+       "name": "--sn-layout-sidebar-pinned-border",
+       "description": "Theme CSS custom property consumed by layout-sidebar."
+      },
+      {
+       "name": "--sn-layout-sidebar-pinned-bg",
+       "description": "Theme CSS custom property consumed by layout-sidebar."
+      },
+      {
+       "name": "--sn-sys-focus-ring",
+       "description": "Theme CSS custom property consumed by layout-sidebar."
       }
      ],
      "contract": {
@@ -38393,7 +38472,10 @@
        "router-sync-opt-out",
        "panel-drag",
        "collapse-state",
-       "local-storage"
+       "local-storage",
+       "group-heading",
+       "pinned-group",
+       "keyboard-navigation"
       ],
       "attributes": [
        {
@@ -38405,6 +38487,21 @@
         "name": "sidebar-disabled",
         "type": "boolean",
         "description": "Host alias for disabling sidebar interactions without colliding with nested controls."
+       },
+       {
+        "name": "heading",
+        "type": "string",
+        "description": "Host text shown above the main section list while the sidebar is expanded."
+       },
+       {
+        "name": "pinned-label",
+        "type": "string",
+        "description": "Host text of the pinned group header and its accessible name."
+       },
+       {
+        "name": "pinned-collapsed",
+        "type": "boolean",
+        "description": "Reflected state: the pinned group is collapsed to its header."
        }
       ],
       "properties": [
@@ -38417,6 +38514,16 @@
         "name": "sections",
         "type": "array",
         "description": "Sidebar section descriptors with nested panel entries."
+       },
+       {
+        "name": "pinnedSections",
+        "type": "array",
+        "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+       },
+       {
+        "name": "pinnedCollapsed",
+        "type": "boolean",
+        "description": "Whether the pinned group is collapsed to its header."
        },
        {
         "name": "activeSection",
@@ -38441,9 +38548,19 @@
         "description": "Replaces sidebar section data."
        },
        {
+        "name": "setPinnedSections",
+        "type": "function",
+        "description": "Replaces the pinned group section data; an empty list hides the group."
+       },
+       {
+        "name": "setPinnedCollapsed",
+        "type": "function",
+        "description": "Restores the pinned group collapse state without emitting sidebar-pinned-toggle."
+       },
+       {
         "name": "setActiveSection",
         "type": "function",
-        "description": "Sets active section id."
+        "description": "Sets active section id in either group."
        },
        {
         "name": "setDisabledSections",
@@ -38476,6 +38593,17 @@
        {
         "name": "panel-close",
         "description": "Requests closing a panel from the sidebar."
+       },
+       {
+        "name": "sidebar-pinned-toggle",
+        "description": "The pinned group header collapsed or expanded the group; the host persists the state.",
+        "detail": [
+         {
+          "name": "collapsed",
+          "type": "boolean",
+          "required": true
+         }
+        ]
        },
        {
         "name": "layout-sidebar-reset",
@@ -38511,7 +38639,12 @@
        "--sn-sidebar-collapsed-width",
        "--sn-sidebar-collapsed-item-size",
        "--sn-sidebar-collapsed-item-radius",
-       "--sn-sidebar-collapsed-sections-padding"
+       "--sn-sidebar-collapsed-sections-padding",
+       "--sn-layout-sidebar-sections-min-block-size",
+       "--sn-layout-sidebar-pinned-max-block-size",
+       "--sn-layout-sidebar-pinned-border",
+       "--sn-layout-sidebar-pinned-bg",
+       "--sn-sys-focus-ring"
       ],
       "status": "draft",
       "schemaVersion": "component-descriptor-v2",
@@ -38606,7 +38739,7 @@
       }
      },
      "agent": {
-      "componentDescription": "Sidebar navigation component for the panel layout. Use this layout sidebar and group navigation surface when composing layout UI. Capabilities: sidebar-sections, section-select-intent, router-sync-opt-out, panel-drag, collapse-state, local-storage. Data ownership: host-owned sections and active section id; component emits selection, panel-close, and reset intents. WebMCP tools: layout_sidebar_set_sections, layout_sidebar_set_active_section.",
+      "componentDescription": "Sidebar navigation component for the panel layout. Use this layout sidebar and group navigation surface when composing layout UI. Capabilities: sidebar-sections, section-select-intent, router-sync-opt-out, panel-drag, collapse-state, local-storage, group-heading, pinned-group, keyboard-navigation. Data ownership: host-owned sections and active section id; component emits selection, panel-close, and reset intents. WebMCP tools: layout_sidebar_set_sections, layout_sidebar_set_active_section.",
       "semanticRole": "layout sidebar and group navigation surface",
       "usage": "Use as the left navigation surface for host-owned layout groups, panel sections, or workspace navigation. Disable routerSync when the host or layout-shell-menu owns selection.",
       "dataOwnership": "host-owned sections and active section id; component emits selection, panel-close, and reset intents",
@@ -38634,7 +38767,10 @@
         "router-sync-opt-out",
         "panel-drag",
         "collapse-state",
-        "local-storage"
+        "local-storage",
+        "group-heading",
+        "pinned-group",
+        "keyboard-navigation"
        ],
        "attributes": [
         {
@@ -38646,6 +38782,21 @@
          "name": "sidebar-disabled",
          "type": "boolean",
          "description": "Host alias for disabling sidebar interactions without colliding with nested controls."
+        },
+        {
+         "name": "heading",
+         "type": "string",
+         "description": "Host text shown above the main section list while the sidebar is expanded."
+        },
+        {
+         "name": "pinned-label",
+         "type": "string",
+         "description": "Host text of the pinned group header and its accessible name."
+        },
+        {
+         "name": "pinned-collapsed",
+         "type": "boolean",
+         "description": "Reflected state: the pinned group is collapsed to its header."
         }
        ],
        "properties": [
@@ -38658,6 +38809,16 @@
          "name": "sections",
          "type": "array",
          "description": "Sidebar section descriptors with nested panel entries."
+        },
+        {
+         "name": "pinnedSections",
+         "type": "array",
+         "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+        },
+        {
+         "name": "pinnedCollapsed",
+         "type": "boolean",
+         "description": "Whether the pinned group is collapsed to its header."
         },
         {
          "name": "activeSection",
@@ -38682,9 +38843,19 @@
          "description": "Replaces sidebar section data."
         },
         {
+         "name": "setPinnedSections",
+         "type": "function",
+         "description": "Replaces the pinned group section data; an empty list hides the group."
+        },
+        {
+         "name": "setPinnedCollapsed",
+         "type": "function",
+         "description": "Restores the pinned group collapse state without emitting sidebar-pinned-toggle."
+        },
+        {
          "name": "setActiveSection",
          "type": "function",
-         "description": "Sets active section id."
+         "description": "Sets active section id in either group."
         },
         {
          "name": "setDisabledSections",
@@ -38717,6 +38888,17 @@
         {
          "name": "panel-close",
          "description": "Requests closing a panel from the sidebar."
+        },
+        {
+         "name": "sidebar-pinned-toggle",
+         "description": "The pinned group header collapsed or expanded the group; the host persists the state.",
+         "detail": [
+          {
+           "name": "collapsed",
+           "type": "boolean",
+           "required": true
+          }
+         ]
         },
         {
          "name": "layout-sidebar-reset",
@@ -38752,7 +38934,12 @@
         "--sn-sidebar-collapsed-width",
         "--sn-sidebar-collapsed-item-size",
         "--sn-sidebar-collapsed-item-radius",
-        "--sn-sidebar-collapsed-sections-padding"
+        "--sn-sidebar-collapsed-sections-padding",
+        "--sn-layout-sidebar-sections-min-block-size",
+        "--sn-layout-sidebar-pinned-max-block-size",
+        "--sn-layout-sidebar-pinned-border",
+        "--sn-layout-sidebar-pinned-bg",
+        "--sn-sys-focus-ring"
        ],
        "status": "draft",
        "schemaVersion": "component-descriptor-v2",

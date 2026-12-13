@@ -16,7 +16,14 @@ import { translate } from '../../locale/index.js';
 const STORAGE_KEY_COLLAPSED = 'sn-sidebar-collapsed';
 const STORAGE_KEY_CONFIG = 'sn-sidebar-config';
 const STORAGE_KEY_WIDTH = 'sn-sidebar-width';
-const SIDEBAR_ICONS = ['chevron_left', 'restart_alt', 'tune'];
+const SIDEBAR_ICONS = ['chevron_left', 'expand_more', 'restart_alt', 'tune'];
+const SECTION_LISTS = ['sections', 'pinnedSections'];
+const FOCUS_STEPS = {
+  ArrowDown: (index) => index + 1,
+  ArrowUp: (index) => index - 1,
+  Home: () => 0,
+  End: (index, count) => count - 1,
+};
 
 export class LayoutSidebar extends Symbiote {
   static isoMode = true;
@@ -33,10 +40,15 @@ export class LayoutSidebar extends Symbiote {
     '@disabled': false,
     '@sidebar-disabled': false,
     '@storage-key': '',
+    '@heading': '',
+    '@pinned-label': '',
     activeSection: '',
     collapsed: false,
     editMode: false,
     sections: [],
+    pinnedSections: [],
+    hasPinned: false,
+    pinnedCollapsed: false,
     resetAllTitle: translate('layout.resetAll'),
 
     onToggle: () => {
@@ -47,6 +59,18 @@ export class LayoutSidebar extends Symbiote {
     onToggleEditMode: () => {
       if (this.#isDisabled()) return;
       this.$.editMode = !this.$.editMode;
+    },
+
+    onTogglePinned: () => {
+      if (this.#isDisabled()) return;
+      this.$.pinnedCollapsed = !this.$.pinnedCollapsed;
+      this.dispatchEvent(new CustomEvent('sidebar-pinned-toggle', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          collapsed: this.$.pinnedCollapsed,
+        },
+      }));
     },
 
     onResetAllLayouts: () => {
@@ -66,8 +90,11 @@ export class LayoutSidebar extends Symbiote {
     },
   };
 
-  /** @type {Array<{id: string, icon: string, label: string, visible?: boolean}>} */
-  #allSections = [];
+  /** @type {Record<string, Array<{id: string, icon: string, label: string, visible?: boolean}>>} */
+  #sourceItems = {
+    sections: [],
+    pinnedSections: [],
+  };
 
   renderCallback() {
     ensureMaterialSymbols(SIDEBAR_ICONS);
@@ -82,6 +109,11 @@ export class LayoutSidebar extends Symbiote {
     this.sub('editMode', (val) => {
       this.toggleAttribute('edit-mode', val);
     });
+    this.sub('pinnedCollapsed', (val) => {
+      this.toggleAttribute('pinned-collapsed', val);
+      this.ref.pinnedToggle?.setAttribute('aria-expanded', String(!val));
+    });
+    this.addEventListener('keydown', (event) => this.#moveFocus(event));
 
 
     if (typeof localStorage !== 'undefined') {
@@ -193,34 +225,36 @@ export class LayoutSidebar extends Symbiote {
    * @returns {void}
    */
   setSections(items) {
-    this.#allSections = items;
-    ensureMaterialSymbols(items.map((item) => item.icon));
-
-
-    let savedConfig = this.#loadConfig();
-    let ordered = items;
-
-    if (savedConfig) {
-
-      let orderMap = new Map(savedConfig.map((c, i) => [c.id, i]));
-      ordered = [...items].sort((a, b) => {
-        let ai = orderMap.get(a.id) ?? 999;
-        let bi = orderMap.get(b.id) ?? 999;
-        return ai - bi;
-      });
-    }
-
-    this.#buildSections(ordered, savedConfig);
-
+    this.#setList('sections', items);
 
     if (this.routerSync) {
       this.sub('ROUTER/panel', (panel) => {
-        this.$.sections = this.$.sections.map((s) => ({
+        this.#mapSections((s) => ({
           ...s,
           isActive: s.sectionId === panel,
         }));
       });
     }
+  }
+
+  /**
+   * Configure the pinned group at the bottom of the sidebar. It scrolls apart from the main list and its
+   * header, labelled by the host through the `pinned-label` attribute, collapses it.
+   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean}>} items
+   * @returns {void}
+   */
+  setPinnedSections(items) {
+    this.#setList('pinnedSections', items);
+    this.$.hasPinned = items.length > 0;
+  }
+
+  /**
+   * Collapse or expand the pinned group without emitting sidebar-pinned-toggle (host-restored state).
+   * @param {boolean} collapsed
+   * @returns {void}
+   */
+  setPinnedCollapsed(collapsed) {
+    this.$.pinnedCollapsed = Boolean(collapsed);
   }
 
   /**
@@ -230,25 +264,59 @@ export class LayoutSidebar extends Symbiote {
    */
   setActiveSection(sectionId) {
     this.$.activeSection = sectionId || '';
-    this.$.sections = this.$.sections.map((s) => ({
+    this.#mapSections((s) => ({
       ...s,
       isActive: s.sectionId === sectionId,
     }));
   }
 
   /**
+   * @param {string} key
+   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean}>} items
+   */
+  #setList(key, items) {
+    this.#sourceItems[key] = items;
+    ensureMaterialSymbols(items.map((item) => item.icon));
+    let savedConfig = this.#loadConfig();
+    this.$[key] = this.#buildSections(this.#orderItems(items, savedConfig), savedConfig);
+  }
+
+  /**
+   * @param {Array<{id: string}>} items
+   * @param {Array<{id: string, visible: boolean}>|null} config
+   */
+  #orderItems(items, config) {
+    if (!config) return items;
+    let orderMap = new Map(config.map((c, i) => [c.id, i]));
+    return [...items].sort((a, b) => {
+      let ai = orderMap.get(a.id) ?? 999;
+      let bi = orderMap.get(b.id) ?? 999;
+      return ai - bi;
+    });
+  }
+
+  /**
+   * @param {(section: Record<string, any>) => Record<string, any>} fn
+   */
+  #mapSections(fn) {
+    for (let key of SECTION_LISTS) {
+      this.$[key] = this.$[key].map(fn);
+    }
+  }
+
+  /**
    * Build sections array from ordered items + config
-   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean}>} items
+   * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean, subPanels?: Array<any>}>} items
    * @param {Array<{id: string, visible: boolean}>|null} config
    */
   #buildSections(items, config) {
     let visibilityMap = config ? new Map(config.map((c) => [c.id, c.visible])) : null;
 
-    this.$.sections = items.map((item) => ({
+    return items.map((item) => ({
       sectionId: item.id,
       icon: item.icon,
       label: item.label,
-      isActive: false,
+      isActive: Boolean(this.$.activeSection) && item.id === this.$.activeSection,
       isVisible: visibilityMap
         ? (visibilityMap.get(item.id) ?? item.visible !== false)
         : item.visible !== false,
@@ -258,13 +326,28 @@ export class LayoutSidebar extends Symbiote {
     }));
   }
 
+  // Arrow keys, Home and End move the focus over the shown section items of both groups.
+  #moveFocus(event) {
+    let step = FOCUS_STEPS[event.key];
+    let current = event.target?.closest?.('.sec-item');
+    if (!step || !current) return;
+    let items = [...this.querySelectorAll('.sec-item')].filter((item) => {
+      return typeof item.getClientRects !== 'function' || item.getClientRects().length > 0;
+    });
+    let index = items.indexOf(current);
+    if (index < 0) return;
+    let next = items[Math.max(0, Math.min(items.length - 1, step(index, items.length)))];
+    event.preventDefault();
+    next?.focus();
+  }
+
   /**
    * Toggle visibility of a section
    * @param {string} sectionId
    * @returns {void}
    */
   toggleVisibility(sectionId) {
-    this.$.sections = this.$.sections.map((s) => {
+    this.#mapSections((s) => {
       if (s.sectionId !== sectionId) return s;
       return { ...s, isVisible: !s.isVisible };
     });
@@ -275,12 +358,13 @@ export class LayoutSidebar extends Symbiote {
    * Move section by drag (swap positions)
    * @param {number} fromIndex
    * @param {number} toIndex
+   * @param {'sections'|'pinnedSections'} [list] the group both positions belong to
    */
-  moveSection(fromIndex, toIndex) {
-    let arr = [...this.$.sections];
+  moveSection(fromIndex, toIndex, list = 'sections') {
+    let arr = [...this.$[list]];
     let [moved] = arr.splice(fromIndex, 1);
     arr.splice(toIndex, 0, moved);
-    this.$.sections = arr;
+    this.$[list] = arr;
     this.#saveConfig();
   }
 
@@ -291,14 +375,16 @@ export class LayoutSidebar extends Symbiote {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(this.#storageKey('config'));
     }
-    this.#buildSections(this.#allSections, null);
+    for (let key of SECTION_LISTS) {
+      this.$[key] = this.#buildSections(this.#sourceItems[key], null);
+    }
   }
 
   /**
    * Save current section order and visibility
    */
   #saveConfig() {
-    let config = this.$.sections.map((s) => ({
+    let config = [...this.$.sections, ...this.$.pinnedSections].map((s) => ({
       id: s.sectionId,
       visible: s.isVisible,
     }));
@@ -330,7 +416,7 @@ export class LayoutSidebar extends Symbiote {
    * @returns {void}
    */
   updateSubPanels(sectionId, panels) {
-    this.$.sections = this.$.sections.map((s) => {
+    this.#mapSections((s) => {
       if (s.sectionId !== sectionId) return s;
       return { ...s, subPanels: panels };
     });
@@ -342,7 +428,7 @@ export class LayoutSidebar extends Symbiote {
    */
   setDisabledSections(disabledIds) {
     let disabledSet = new Set(disabledIds);
-    this.$.sections = this.$.sections.map((s) => ({
+    this.#mapSections((s) => ({
       ...s,
       isDisabled: disabledSet.has(s.sectionId),
     }));

@@ -17,6 +17,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `layout-sidebar` groups: `setPinnedSections()` adds a pinned group at the bottom with a divider, secondary styling,
+  its own scrolling and a header labelled by the host (`pinned-label`) that collapses it and emits
+  `sidebar-pinned-toggle`; `setPinnedCollapsed()` restores that state silently. The host `heading` attribute titles the
+  main list, which keeps scrolling on its own. Section items are focusable links with `aria-current`, Enter or Space
+  selects one and the arrow keys, Home and End move between the items of both groups. `registerSection()` keeps a
+  host `group` and `getSections({ group })` filters by it.
 - Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
   `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
   window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,

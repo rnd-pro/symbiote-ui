@@ -14,6 +14,12 @@ import { styles } from './SidebarSection.css.js';
 import { navigate } from '../LayoutRouter/LayoutRouter.js';
 
 const SIDEBAR_SECTION_ICONS = ['chevron_right', 'close', 'drag_indicator', 'visibility', 'visibility_off'];
+const ACTIVATION_KEYS = new Set(['Enter', ' ']);
+
+// The sidebar group (main or pinned) an item is rendered in.
+function sectionList(item) {
+  return item.closest('.sb-pinned-sections') ? 'pinnedSections' : 'sections';
+}
 
 export class SidebarSection extends Symbiote {
   static isoMode = true;
@@ -77,6 +83,12 @@ export class SidebarSection extends Symbiote {
 
     this.sub('isActive', (val) => {
       this.toggleAttribute('data-active', val);
+      let item = this.querySelector('.sec-item');
+      if (val) {
+        item?.setAttribute('aria-current', 'page');
+      } else {
+        item?.removeAttribute('aria-current');
+      }
     });
 
     this.sub('isExpanded', (val) => {
@@ -91,6 +103,7 @@ export class SidebarSection extends Symbiote {
 
     this.sub('isDisabled', (val) => {
       this.toggleAttribute('data-disabled', val);
+      this.querySelector('.sec-item')?.setAttribute('aria-disabled', String(val));
     });
 
     this.sub('subPanels', (panels) => {
@@ -112,7 +125,7 @@ export class SidebarSection extends Symbiote {
       }
       let sections = Array.from(this.parentElement.children);
       let idx = sections.indexOf(this);
-      e.dataTransfer.setData('text/plain', String(idx));
+      e.dataTransfer.setData('text/plain', `${sectionList(this)}:${idx}`);
       e.dataTransfer.effectAllowed = 'move';
       this.setAttribute('data-dragging', '');
     });
@@ -139,11 +152,13 @@ export class SidebarSection extends Symbiote {
       let sidebar = this.closest('layout-sidebar');
       if (!sidebar?.hasAttribute('edit-mode')) return;
 
-      let fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+      let [fromList, fromValue] = e.dataTransfer.getData('text/plain').split(':');
+      let fromIdx = parseInt(fromValue, 10);
+      let list = sectionList(this);
       let sections = Array.from(this.parentElement.children);
       let toIdx = sections.indexOf(this);
-      if (fromIdx !== toIdx) {
-        sidebar.moveSection(fromIdx, toIdx);
+      if (fromList === list && fromIdx !== toIdx) {
+        sidebar.moveSection(fromIdx, toIdx, list);
       }
     });
   }
@@ -154,6 +169,11 @@ export class SidebarSection extends Symbiote {
     if (!item) return;
 
     item.addEventListener('click', this.$.onSectionClick);
+    item.addEventListener('keydown', (event) => {
+      if (!ACTIVATION_KEYS.has(event.key) || event.target !== item) return;
+      event.preventDefault();
+      this.$.onSectionClick();
+    });
     this.querySelector('.sec-expand')?.addEventListener('click', this.$.onExpandToggle);
     this.querySelector('.sec-eye')?.addEventListener('click', this.$.onToggleVisibility);
     this._sectionControlsBound = true;

@@ -149,6 +149,13 @@ state, thresholds and focus behavior are unchanged.
 `layout-sidebar` owns only its sidebar configuration and width persistence; its
 reset control clears that state and emits `layout-sidebar-reset` for host-owned
 layout resets instead of clearing host storage or reloading the page.
+Its sections can be split into a main list, titled by the host `heading`
+attribute, and a pinned group set with `setPinnedSections()`. The pinned group
+stays at the bottom with its own scroll area, so both stay reachable at a
+reduced height; its header text comes from `pinned-label`, and collapsing it
+emits `sidebar-pinned-toggle` for the host to persist and restore through
+`setPinnedCollapsed()`. Section items are keyboard links: Enter or Space selects
+one, and the arrow keys, Home and End move the focus across both groups.
 `suspendLayoutSubtree()` and `resumeLayoutSubtree()` call public
 `suspendLayout()`/`resumeLayout()` methods on reusable components and host
 adapters in a hidden layout subtree. `chat-workspace`, `chat-composer`, and
