@@ -300,7 +300,6 @@ export class Layout extends Symbiote {
   #initialRailComplete = false;
   #animateInitialRail = false;
   #initialRailSignature = '';
-  static isoMode = true;
 
   init$ = {
 

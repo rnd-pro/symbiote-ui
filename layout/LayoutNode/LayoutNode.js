@@ -123,8 +123,6 @@ function getLayoutPanelMenuActions(nodeData, state = {}) {
 }
 
 export class LayoutNode extends Symbiote {
-  static isoMode = true;
-
   init$ = {
 
     nodeData: null,
@@ -174,9 +172,6 @@ export class LayoutNode extends Symbiote {
     secondStyle: '',
 
 
-    '^panelTypes': {},
-    '^fullscreenPanelId': null,
-    '^panelChrome': true,
     hasLayoutPeers: false,
     peerCollapseDirection: 'horizontal',
     peerCollapseSlot: 'first',

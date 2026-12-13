@@ -9,8 +9,6 @@ import { template } from './PanelMenu.tpl.js';
 import { styles } from './PanelMenu.css.js';
 
 export class PanelMenu extends Symbiote {
-  static isoMode = true;
-
   init$ = {
     visible: false,
     panelId: '',
