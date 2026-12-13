@@ -29,6 +29,14 @@ All notable changes to `symbiote-ui` will be documented in this file.
   pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
   row reached with the arrow keys has its actions one Tab away.
 - `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
+- `project-tabs` tab badges, pinning, reordering and overflow handling. A tab descriptor takes `title` (tooltip),
+  `pinned` (pinned tabs come first and cannot be closed) and `badges` (`{ kind, count, label }`: running, decision
+  and error counts as `sn-badge`, unseen as a dot; zero counts are hidden; the label is the host text for the
+  tooltip and accessible name). Drag and drop or Alt+Arrow reorders a tab inside its group and emits
+  `project-tabs-reorder`; a right click emits `project-tabs-menu`; `show-list` adds a list button that emits
+  `project-tabs-list`. The active tab scrolls into view and a vertical wheel scrolls an overflowing strip.
+  `renderTabBadges` (exported from `symbiote-ui/ui`) renders the same badges in a host list.
+- `sn-kanban-board` default cards carry their full title as the tooltip of the clamped title.
 - `sn-source-diff` `readonly` attribute for view-only diffs: it hides the accept, reject and request-changes
   buttons, the hunk actions and the line comment triggers.
 - `parseGitDiffPatch` and `normalizeDiffData` are exported from `symbiote-ui/ui`, so hosts can feed

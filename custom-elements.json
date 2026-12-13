@@ -39003,7 +39003,7 @@
      "name": "ProjectTabs",
      "tagName": "project-tabs",
      "description": "Generic project/workspace tab strip with add, select, and close events.",
-     "componentDescription": "Generic project/workspace tab strip with add, select, and close events. Use this layout composition and navigation surface when composing layout UI. Capabilities: tab-list, select, close, create, disabled-tabs, metadata-pass-through. Data ownership: host-owned model; component renders and emits intent events. WebMCP tools: project_tabs_select.",
+     "componentDescription": "Generic project/workspace tab strip with add, select, and close events. Use this layout composition and navigation surface when composing layout UI. Capabilities: tab-list, select, close, create, disabled-tabs, badges, pin, reorder, overflow-reveal, list, metadata-pass-through. Data ownership: host-owned model; component renders and emits intent events. WebMCP tools: project_tabs_select.",
      "attributes": [
       {
        "name": "hide-add",
@@ -39011,6 +39011,13 @@
         "text": "boolean"
        },
        "description": "Hides the add button for hosts whose tab set is fixed."
+      },
+      {
+       "name": "show-list",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
       }
      ],
      "members": [
@@ -39020,7 +39027,7 @@
        "type": {
         "text": "array"
        },
-       "description": "Array of tab descriptors with id, name, color, icon, closeable, disabled, and host metadata fields."
+       "description": "Array of tab descriptors with id, name, title (tooltip), color, icon, closeable, disabled, pinned (first, not closeable), badges ({ kind, count, label }; zero counts hidden, unseen renders as a dot), and host metadata fields."
       },
       {
        "kind": "field",
@@ -39055,9 +39062,22 @@
        "description": "Accessible add button title."
       },
       {
+       "kind": "field",
+       "name": "listTitle",
+       "type": {
+        "text": "string"
+       },
+       "description": "Accessible title of the list button."
+      },
+      {
        "kind": "method",
        "name": "setTabs",
-       "description": "Replaces tab data and active tab id."
+       "description": "Replaces tab data and active tab id; scrolls the active tab into view."
+      },
+      {
+       "kind": "method",
+       "name": "revealActive",
+       "description": "Scrolls an overflowing strip so the active tab is fully visible."
       }
      ],
      "events": [
@@ -39091,6 +39111,66 @@
          "name": "id",
          "type": {
           "text": "string"
+         }
+        }
+       ]
+      },
+      {
+       "name": "project-tabs-reorder",
+       "description": "A tab moved by drag and drop or Alt+Arrow inside its pinned or unpinned group; the strip shows the new order at once.",
+       "detail": [
+        {
+         "name": "id",
+         "type": {
+          "text": "string"
+         }
+        },
+        {
+         "name": "order",
+         "type": {
+          "text": "array"
+         }
+        }
+       ]
+      },
+      {
+       "name": "project-tabs-menu",
+       "description": "Requests a tab context menu at the pointer position.",
+       "detail": [
+        {
+         "name": "id",
+         "type": {
+          "text": "string"
+         }
+        },
+        {
+         "name": "pinned",
+         "type": {
+          "text": "boolean"
+         }
+        },
+        {
+         "name": "x",
+         "type": {
+          "text": "number"
+         }
+        },
+        {
+         "name": "y",
+         "type": {
+          "text": "number"
+         }
+        }
+       ]
+      },
+      {
+       "name": "project-tabs-list",
+       "description": "Requests the host list of all tabs, anchored to the list button.",
+       "detail": [
+        {
+         "name": "anchor",
+         "type": {
+          "text": "object"
          }
         }
        ]
@@ -39214,6 +39294,11 @@
        "close",
        "create",
        "disabled-tabs",
+       "badges",
+       "pin",
+       "reorder",
+       "overflow-reveal",
+       "list",
        "metadata-pass-through"
       ],
       "attributes": [
@@ -39221,13 +39306,18 @@
         "name": "hide-add",
         "type": "boolean",
         "description": "Hides the add button for hosts whose tab set is fixed."
+       },
+       {
+        "name": "show-list",
+        "type": "boolean",
+        "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
        }
       ],
       "properties": [
        {
         "name": "tabs",
         "type": "array",
-        "description": "Array of tab descriptors with id, name, color, icon, closeable, disabled, and host metadata fields."
+        "description": "Array of tab descriptors with id, name, title (tooltip), color, icon, closeable, disabled, pinned (first, not closeable), badges ({ kind, count, label }; zero counts hidden, unseen renders as a dot), and host metadata fields."
        },
        {
         "name": "activeId",
@@ -39248,13 +39338,23 @@
         "name": "addTitle",
         "type": "string",
         "description": "Accessible add button title."
+       },
+       {
+        "name": "listTitle",
+        "type": "string",
+        "description": "Accessible title of the list button."
        }
       ],
       "methods": [
        {
         "name": "setTabs",
         "type": "function",
-        "description": "Replaces tab data and active tab id."
+        "description": "Replaces tab data and active tab id; scrolls the active tab into view."
+       },
+       {
+        "name": "revealActive",
+        "type": "function",
+        "description": "Scrolls an overflowing strip so the active tab is fully visible."
        }
       ],
       "events": [
@@ -39284,6 +39384,59 @@
          {
           "name": "id",
           "type": "string",
+          "required": true
+         }
+        ]
+       },
+       {
+        "name": "project-tabs-reorder",
+        "description": "A tab moved by drag and drop or Alt+Arrow inside its pinned or unpinned group; the strip shows the new order at once.",
+        "detail": [
+         {
+          "name": "id",
+          "type": "string",
+          "required": true
+         },
+         {
+          "name": "order",
+          "type": "array",
+          "required": true
+         }
+        ]
+       },
+       {
+        "name": "project-tabs-menu",
+        "description": "Requests a tab context menu at the pointer position.",
+        "detail": [
+         {
+          "name": "id",
+          "type": "string",
+          "required": true
+         },
+         {
+          "name": "pinned",
+          "type": "boolean",
+          "required": true
+         },
+         {
+          "name": "x",
+          "type": "number",
+          "required": true
+         },
+         {
+          "name": "y",
+          "type": "number",
+          "required": true
+         }
+        ]
+       },
+       {
+        "name": "project-tabs-list",
+        "description": "Requests the host list of all tabs, anchored to the list button.",
+        "detail": [
+         {
+          "name": "anchor",
+          "type": "object",
           "required": true
          }
         ]
@@ -39366,7 +39519,7 @@
       }
      },
      "agent": {
-      "componentDescription": "Generic project/workspace tab strip with add, select, and close events. Use this layout composition and navigation surface when composing layout UI. Capabilities: tab-list, select, close, create, disabled-tabs, metadata-pass-through. Data ownership: host-owned model; component renders and emits intent events. WebMCP tools: project_tabs_select.",
+      "componentDescription": "Generic project/workspace tab strip with add, select, and close events. Use this layout composition and navigation surface when composing layout UI. Capabilities: tab-list, select, close, create, disabled-tabs, badges, pin, reorder, overflow-reveal, list, metadata-pass-through. Data ownership: host-owned model; component renders and emits intent events. WebMCP tools: project_tabs_select.",
       "semanticRole": "layout composition and navigation surface",
       "usage": "Render or compose <project-tabs> when the host needs generic project/workspace tab strip with add, select, and close events.",
       "dataOwnership": "host-owned model; component renders and emits intent events",
@@ -39393,6 +39546,11 @@
         "close",
         "create",
         "disabled-tabs",
+        "badges",
+        "pin",
+        "reorder",
+        "overflow-reveal",
+        "list",
         "metadata-pass-through"
        ],
        "attributes": [
@@ -39400,13 +39558,18 @@
          "name": "hide-add",
          "type": "boolean",
          "description": "Hides the add button for hosts whose tab set is fixed."
+        },
+        {
+         "name": "show-list",
+         "type": "boolean",
+         "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
         }
        ],
        "properties": [
         {
          "name": "tabs",
          "type": "array",
-         "description": "Array of tab descriptors with id, name, color, icon, closeable, disabled, and host metadata fields."
+         "description": "Array of tab descriptors with id, name, title (tooltip), color, icon, closeable, disabled, pinned (first, not closeable), badges ({ kind, count, label }; zero counts hidden, unseen renders as a dot), and host metadata fields."
         },
         {
          "name": "activeId",
@@ -39427,13 +39590,23 @@
          "name": "addTitle",
          "type": "string",
          "description": "Accessible add button title."
+        },
+        {
+         "name": "listTitle",
+         "type": "string",
+         "description": "Accessible title of the list button."
         }
        ],
        "methods": [
         {
          "name": "setTabs",
          "type": "function",
-         "description": "Replaces tab data and active tab id."
+         "description": "Replaces tab data and active tab id; scrolls the active tab into view."
+        },
+        {
+         "name": "revealActive",
+         "type": "function",
+         "description": "Scrolls an overflowing strip so the active tab is fully visible."
         }
        ],
        "events": [
@@ -39463,6 +39636,59 @@
           {
            "name": "id",
            "type": "string",
+           "required": true
+          }
+         ]
+        },
+        {
+         "name": "project-tabs-reorder",
+         "description": "A tab moved by drag and drop or Alt+Arrow inside its pinned or unpinned group; the strip shows the new order at once.",
+         "detail": [
+          {
+           "name": "id",
+           "type": "string",
+           "required": true
+          },
+          {
+           "name": "order",
+           "type": "array",
+           "required": true
+          }
+         ]
+        },
+        {
+         "name": "project-tabs-menu",
+         "description": "Requests a tab context menu at the pointer position.",
+         "detail": [
+          {
+           "name": "id",
+           "type": "string",
+           "required": true
+          },
+          {
+           "name": "pinned",
+           "type": "boolean",
+           "required": true
+          },
+          {
+           "name": "x",
+           "type": "number",
+           "required": true
+          },
+          {
+           "name": "y",
+           "type": "number",
+           "required": true
+          }
+         ]
+        },
+        {
+         "name": "project-tabs-list",
+         "description": "Requests the host list of all tabs, anchored to the list button.",
+         "detail": [
+          {
+           "name": "anchor",
+           "type": "object",
            "required": true
           }
          ]

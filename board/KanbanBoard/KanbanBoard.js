@@ -639,6 +639,8 @@ export class KanbanBoard extends Symbiote {
     let selectBtn = makeElement('button', 'sn-kanban-card-select');
     selectBtn.type = 'button';
     selectBtn.setAttribute('aria-pressed', String(card.id === this.#selectedCardId));
+    // The face clamps the title to two lines; the full title stays readable as the tooltip.
+    selectBtn.title = card.title;
     let titleSpan = makeElement('span', 'sn-kanban-card-title-text');
     titleSpan.textContent = card.title;
     selectBtn.append(titleSpan);

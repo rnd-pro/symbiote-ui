@@ -109,6 +109,7 @@ test('sn-kanban-board renders columns and emits card intents', async () => {
   );
   let selectBtn = board.querySelector('.sn-kanban-card-title button.sn-kanban-card-select');
   assert.ok(selectBtn, 'selection must be a native button inside the title row');
+  assert.equal(selectBtn.title, 'Task 1', 'the clamped title is readable in full as the tooltip');
   assert.equal(selectBtn.getAttribute('aria-pressed'), 'true', 'first card is auto-selected');
   assert.equal(
     board.querySelector('.sn-kanban-card')?.dataset.selected,

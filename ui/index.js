@@ -244,6 +244,7 @@ export let LayoutSidebar;
 export let LayoutShellMenu;
 export let CrossLayoutPortalBridge;
 export let ProjectTabs;
+export let renderTabBadges;
 export let CodeBlock;
 export let SourceViewer;
 export let SourceEditor;
@@ -998,7 +999,7 @@ if (hasDOMGlobals) {
   ({ LayoutSidebar } = layoutSidebar);
   ({ LayoutShellMenu } = layoutShellMenu);
   ({ CrossLayoutPortalBridge } = crossLayoutPortalBridge);
-  ({ ProjectTabs } = projectTabs);
+  ({ ProjectTabs, renderTabBadges } = projectTabs);
   ({ CodeBlock } = codeBlock);
   ({ SourceViewer, getSourceLanguage, isDirectoryLikePath, buildDirectoryInfo } = sourceViewer);
   ({ SourceEditor } = sourceEditor);

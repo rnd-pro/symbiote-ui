@@ -243,4 +243,40 @@ project-tab-item:hover .tab-close:not([hidden]) {
   display: flex;
   align-items: stretch;
 }
+
+project-tab-item {
+  .tab-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: var(--sn-tabs-name-max-width, 220px);
+  }
+
+  .tab-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sn-tabs-badge-gap, 3px);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  sn-badge.tab-badge {
+    --sn-badge-padding: 0 5px;
+    --sn-badge-font-size: var(--sn-tabs-badge-font-size, 10px);
+    --sn-badge-line-height: 14px;
+    min-width: 16px;
+  }
+
+  .tab-dot {
+    width: var(--sn-tabs-dot-size, 7px);
+    height: var(--sn-tabs-dot-size, 7px);
+    border-radius: 50%;
+    background: var(--sn-tabs-dot-color, var(--sn-sys-accent));
+  }
+
+  &[pinned] {
+    --sn-tabs-name-max-width: var(--sn-tabs-pinned-name-max-width, 120px);
+  }
+}
 `;

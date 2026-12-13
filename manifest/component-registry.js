@@ -4312,19 +4312,22 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
-      capabilities: ['tab-list', 'select', 'close', 'create', 'disabled-tabs', 'metadata-pass-through'],
+      capabilities: ['tab-list', 'select', 'close', 'create', 'disabled-tabs', 'badges', 'pin', 'reorder', 'overflow-reveal', 'list', 'metadata-pass-through'],
       properties: [
-        { name: 'tabs', type: 'array', description: 'Array of tab descriptors with id, name, color, icon, closeable, disabled, and host metadata fields.' },
+        { name: 'tabs', type: 'array', description: 'Array of tab descriptors with id, name, title (tooltip), color, icon, closeable, disabled, pinned (first, not closeable), badges ({ kind, count, label }; zero counts hidden, unseen renders as a dot), and host metadata fields.' },
         { name: 'activeId', type: 'string', description: 'Active tab id.' },
         { name: 'homeIcon', type: 'string', description: 'Material Symbols icon for the home tab.' },
         { name: 'homeLabel', type: 'string', description: 'Accessible home tab label.' },
         { name: 'addTitle', type: 'string', description: 'Accessible add button title.' },
+        { name: 'listTitle', type: 'string', description: 'Accessible title of the list button.' },
       ],
       attributes: [
         { name: 'hide-add', type: 'boolean', description: 'Hides the add button for hosts whose tab set is fixed.' },
+        { name: 'show-list', type: 'boolean', description: 'Shows a list button after the add button for a host list of all tabs, hidden ones included.' },
       ],
       methods: [
-        { name: 'setTabs', type: 'function', description: 'Replaces tab data and active tab id.' },
+        { name: 'setTabs', type: 'function', description: 'Replaces tab data and active tab id; scrolls the active tab into view.' },
+        { name: 'revealActive', type: 'function', description: 'Scrolls an overflowing strip so the active tab is fully visible.' },
       ],
       events: [
         { name: 'project-tabs-home', description: 'Requests navigation to the home surface.' },
@@ -4338,6 +4341,21 @@ export let COMPONENTS = [
           name: 'project-tabs-close',
           description: 'Requests tab close.',
           detail: [{ name: 'id', type: 'string', required: true }],
+        },
+        {
+          name: 'project-tabs-reorder',
+          description: 'A tab moved by drag and drop or Alt+Arrow inside its pinned or unpinned group; the strip shows the new order at once.',
+          detail: [{ name: 'id', type: 'string', required: true }, { name: 'order', type: 'array', required: true }],
+        },
+        {
+          name: 'project-tabs-menu',
+          description: 'Requests a tab context menu at the pointer position.',
+          detail: [{ name: 'id', type: 'string', required: true }, { name: 'pinned', type: 'boolean', required: true }, { name: 'x', type: 'number', required: true }, { name: 'y', type: 'number', required: true }],
+        },
+        {
+          name: 'project-tabs-list',
+          description: 'Requests the host list of all tabs, anchored to the list button.',
+          detail: [{ name: 'anchor', type: 'object', required: true }],
         },
       ],
       themeAliases: [
