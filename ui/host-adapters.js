@@ -52,7 +52,7 @@ export function setupTreePanel(host, options = {}) {
     options.onToggle?.(event.detail?.item, event);
   });
   target.addEventListener('sn-tree-panel-filter', (event) => {
-    if (host.$ && Object.hasOwn(host.$, 'filterText')) {
+    if (host.has?.('filterText')) {
       host.$.filterText = event.detail?.filterText || '';
     }
     options.onFilter?.(event.detail?.filterText || '', event);

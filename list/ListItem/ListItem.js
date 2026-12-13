@@ -73,26 +73,10 @@ export class ListItem extends Symbiote {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    const isPresent = newValue !== null;
-    switch (name) {
-      case 'disabled':
-        this.$.disabled = isPresent;
-        break;
-      case 'active':
-        this.$.active = isPresent;
-        break;
-      case 'selected':
-        this.$.selected = isPresent;
-        break;
-      case 'current':
-        this.$.current = isPresent;
-        break;
-      case 'loading':
-        this.$.loading = isPresent;
-        break;
-      default:
-        super.attributeChangedCallback?.(name, oldValue, newValue);
-    }
+    // The `$` setter registers the key before connection, so author attributes survive initialization.
+    this.$ = {
+      [name]: newValue !== null,
+    };
   }
 
   renderCallback() {
@@ -138,10 +122,16 @@ export class ListItem extends Symbiote {
   }
 
   setItem(item = null) {
-    this.$.item = item;
-    if (!item || typeof item !== 'object') return;
+    if (!item || typeof item !== 'object') {
+      this.$ = {
+        item,
+      };
+      return;
+    }
 
-    this.set$({
+    // The `$` setter also works before the item is connected (detached rows built by a host).
+    this.$ = {
+      item,
       label: item.label || '',
       description: item.description || '',
       icon: item.icon || '',
@@ -150,7 +140,7 @@ export class ListItem extends Symbiote {
       disabled: Boolean(item.disabled),
       current: Boolean(item.current),
       loading: Boolean(item.loading),
-    });
+    };
   }
 }
 
