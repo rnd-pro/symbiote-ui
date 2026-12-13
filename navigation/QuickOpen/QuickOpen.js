@@ -26,6 +26,7 @@ export class QuickOpen extends Symbiote {
     activeDescendantId: '',
     placeholder: translate('quickOpen.placeholder'),
     emptyText: translate('quickOpen.empty'),
+    loadingText: '',
     maxResults: 15,
     onDialogClick: (event) => {
       event.stopPropagation();
@@ -46,6 +47,7 @@ export class QuickOpen extends Symbiote {
 
   _items = [];
   _results = [];
+  _loading = false;
   _renderInitialized = false;
   _removeDocumentKeydown = null;
 
@@ -123,6 +125,16 @@ export class QuickOpen extends Symbiote {
     this.setItems(files);
   }
 
+  /**
+   * Marks the item list as still loading: with no results the list shows the host's `loading-text` instead of the
+   * no-results text, and the results are aria-busy.
+   * @param {boolean} [loading]
+   */
+  setLoading(loading = true) {
+    this._loading = Boolean(loading);
+    this._renderResults();
+  }
+
   open() {
     this.$.visible = true;
     this.$.query = '';
@@ -181,8 +193,10 @@ export class QuickOpen extends Symbiote {
   }
 
   _renderResults() {
+    this.querySelector('.qo-results')?.setAttribute('aria-busy', String(this._loading));
     if (this._results.length === 0) {
-      this.$.resultsHTML = `<div class="qo-empty">${escapeHtml(this.$.emptyText)}</div>`;
+      let text = this._loading ? this.$.loadingText : this.$.emptyText;
+      this.$.resultsHTML = `<div class="qo-empty">${escapeHtml(text)}</div>`;
       this.$.activeDescendantId = '';
       return;
     }
@@ -203,6 +217,10 @@ export class QuickOpen extends Symbiote {
     this.$.activeDescendantId = `qo-item-${this.$.selectedIdx}`;
   }
 }
+
+QuickOpen.bindAttributes({
+  'loading-text': 'loadingText',
+});
 
 QuickOpen.template = template;
 QuickOpen.rootStyles = css;

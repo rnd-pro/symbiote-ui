@@ -5321,11 +5321,13 @@ export let COMPONENTS = [
         { name: 'query', type: 'string', description: 'Current search query.' },
         { name: 'placeholder', type: 'string', description: 'Input placeholder.' },
         { name: 'emptyText', type: 'string', description: 'No-results text.' },
+        { name: 'loadingText', type: 'string', description: 'Host text shown instead of the no-results text while the items load (attribute loading-text).' },
         { name: 'maxResults', type: 'number', description: 'Maximum rendered results.' },
       ],
       methods: [
         { name: 'setItems', type: 'function', description: 'Sets normalized quick-open items.' },
         { name: 'setFiles', type: 'function', description: 'Sets file-like quick-open items.' },
+        { name: 'setLoading', type: 'function', description: 'Marks the items as loading: with no results the list shows the host loading text and is aria-busy.' },
         { name: 'open', type: 'function', description: 'Opens the dialog.' },
         { name: 'close', type: 'function', description: 'Closes the dialog.' },
         { name: 'toggle', type: 'function', description: 'Toggles dialog visibility.' },

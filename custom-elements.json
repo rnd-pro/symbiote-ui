@@ -44064,6 +44064,14 @@
       },
       {
        "kind": "field",
+       "name": "loadingText",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text shown instead of the no-results text while the items load (attribute loading-text)."
+      },
+      {
+       "kind": "field",
        "name": "maxResults",
        "type": {
         "text": "number"
@@ -44079,6 +44087,11 @@
        "kind": "method",
        "name": "setFiles",
        "description": "Sets file-like quick-open items."
+      },
+      {
+       "kind": "method",
+       "name": "setLoading",
+       "description": "Marks the items as loading: with no results the list shows the host loading text and is aria-busy."
       },
       {
        "kind": "method",
@@ -44160,6 +44173,11 @@
         "description": "No-results text."
        },
        {
+        "name": "loadingText",
+        "type": "string",
+        "description": "Host text shown instead of the no-results text while the items load (attribute loading-text)."
+       },
+       {
         "name": "maxResults",
         "type": "number",
         "description": "Maximum rendered results."
@@ -44175,6 +44193,11 @@
         "name": "setFiles",
         "type": "function",
         "description": "Sets file-like quick-open items."
+       },
+       {
+        "name": "setLoading",
+        "type": "function",
+        "description": "Marks the items as loading: with no results the list shows the host loading text and is aria-busy."
        },
        {
         "name": "open",
@@ -44304,6 +44327,11 @@
          "description": "No-results text."
         },
         {
+         "name": "loadingText",
+         "type": "string",
+         "description": "Host text shown instead of the no-results text while the items load (attribute loading-text)."
+        },
+        {
          "name": "maxResults",
          "type": "number",
          "description": "Maximum rendered results."
@@ -44319,6 +44347,11 @@
          "name": "setFiles",
          "type": "function",
          "description": "Sets file-like quick-open items."
+        },
+        {
+         "name": "setLoading",
+         "type": "function",
+         "description": "Marks the items as loading: with no results the list shows the host loading text and is aria-busy."
         },
         {
          "name": "open",

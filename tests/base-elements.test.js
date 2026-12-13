@@ -731,6 +731,24 @@ test('quick-open renders with combobox ARIA role and manages selection states', 
   assert.equal(updatedOptions[1].getAttribute('aria-selected'), 'true');
   assert.equal(input.getAttribute('aria-activedescendant'), 'qo-item-1');
 
+  // While the host loads items, an empty list shows the host's loading text, not the no-results text.
+  el.setAttribute('loading-text', 'Host loading text');
+  el.setItems([]);
+  el.setLoading(true);
+  await nextRenderTick();
+  assert.equal(resultsContainer.textContent.trim(), 'Host loading text');
+  assert.equal(resultsContainer.getAttribute('aria-busy'), 'true');
+
+  el.setItems(items);
+  el.setLoading(false);
+  await nextRenderTick();
+  assert.equal(el.querySelectorAll('.qo-item').length, 2);
+  assert.equal(resultsContainer.getAttribute('aria-busy'), 'false');
+
+  el.setItems([]);
+  await nextRenderTick();
+  assert.notEqual(resultsContainer.textContent.trim(), 'Host loading text', 'a loaded empty list shows the no-results text');
+
   el.remove();
 });
 
