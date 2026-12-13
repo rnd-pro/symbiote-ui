@@ -857,12 +857,12 @@ export class CanvasGraph extends Symbiote {
     };
 
     this._autoFit = new ViewportAutoFit((options) => this.fitView({ ...options, animate: false, refitOnResize: true }));
-    const resizeObserver = new ResizeObserver((entries) => {
+    this._resizeObserver = new ResizeObserver((entries) => {
       this.resizeCanvas();
       let rect = entries[entries.length - 1]?.contentRect;
       if (rect) this._autoFit.handleResize(rect.width, rect.height);
     });
-    resizeObserver.observe(this);
+    this._resizeObserver.observe(this);
     this.resizeCanvas();
 
     this.bindEvents();
@@ -887,8 +887,22 @@ export class CanvasGraph extends Symbiote {
     }, false);
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._resizeObserver) this._wakeLoop();
+  }
+
   disconnectedCallback() {
+    super.disconnectedCallback();
     if (this._layoutSuspendReason === 'layout-move') return;
+    this._loopRunning = false;
+    if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
+  }
+
+  // A layout move disconnects and reconnects the element without a new initCallback.
+  destroyCallback() {
+    super.destroyCallback();
+    this._resizeObserver?.disconnect();
     this._autoFit?.release();
     this._loopRunning = false;
     if (this._animationFrame) cancelAnimationFrame(this._animationFrame);

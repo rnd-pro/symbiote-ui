@@ -33,14 +33,19 @@ export class Minimap extends Symbiote {
   /** @type {number} */
   #rafId = 0;
 
+  /** @type {boolean} */
+  #suspended = false;
+
+  #onWindowPointerMove = (e) => this.#onPointerMove(e);
+
+  #onWindowPointerUp = () => this.#onPointerUp();
+
   renderCallback() {
     this.#canvas2d = this.querySelector('canvas');
     this.#ctx = this.#canvas2d?.getContext('2d');
 
 
     this.#canvas2d?.addEventListener('pointerdown', (e) => this.#onPointerDown(e));
-    window.addEventListener('pointermove', (e) => this.#onPointerMove(e));
-    window.addEventListener('pointerup', () => this.#onPointerUp());
   }
 
   /**
@@ -49,15 +54,40 @@ export class Minimap extends Symbiote {
    */
   setStateGetter(fn) {
     this.#getState = fn;
-    this.#startLoop();
+    this.update();
   }
 
-  #startLoop() {
+  /** Draws while the minimap is shown; the host calls it after it shows a hidden minimap. */
+  update() {
+    if (this.#rafId || !this.#canDraw()) return;
     let draw = () => {
+      if (!this.#canDraw()) {
+        this.#rafId = 0;
+        return;
+      }
       this.#draw();
       this.#rafId = requestAnimationFrame(draw);
     };
     this.#rafId = requestAnimationFrame(draw);
+  }
+
+  #canDraw() {
+    return Boolean(this.#getState) && this.isConnected && !this.hidden && !this.#suspended;
+  }
+
+  #stopLoop() {
+    cancelAnimationFrame(this.#rafId);
+    this.#rafId = 0;
+  }
+
+  suspendLayout() {
+    this.#suspended = true;
+    this.#stopLoop();
+  }
+
+  resumeLayout() {
+    this.#suspended = false;
+    this.update();
   }
 
   #draw() {
@@ -160,6 +190,9 @@ export class Minimap extends Symbiote {
 
   #onPointerDown(e) {
     this.#isDragging = true;
+    window.addEventListener('pointermove', this.#onWindowPointerMove);
+    window.addEventListener('pointerup', this.#onWindowPointerUp);
+    window.addEventListener('pointercancel', this.#onWindowPointerUp);
     this.#navigateTo(e);
     e.preventDefault();
   }
@@ -171,6 +204,9 @@ export class Minimap extends Symbiote {
 
   #onPointerUp() {
     this.#isDragging = false;
+    window.removeEventListener('pointermove', this.#onWindowPointerMove);
+    window.removeEventListener('pointerup', this.#onWindowPointerUp);
+    window.removeEventListener('pointercancel', this.#onWindowPointerUp);
   }
 
   #navigateTo(e) {
@@ -201,7 +237,8 @@ export class Minimap extends Symbiote {
   }
 
   destroyCallback() {
-    cancelAnimationFrame(this.#rafId);
+    this.#stopLoop();
+    this.#onPointerUp();
   }
 }
 

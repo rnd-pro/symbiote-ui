@@ -171,6 +171,7 @@ export class CellBg extends Symbiote {
     const onResize = () => {
       this.resize();
       if (this._externalFrameDrive) return;
+      this._resumeFrames();
       if (this._resizeDebounce) clearTimeout(this._resizeDebounce);
       this._resizeDebounce = setTimeout(() => {
         this._resizeDebounce = null;
@@ -445,6 +446,7 @@ export class CellBg extends Symbiote {
 
   suspendLayout({ reason = 'layout-suspend' } = {}) {
     if (this._externalFrameDrive) return;
+    this._layoutSuspended = true;
     this._resumePersistentAfterSuspend = Boolean(this._toggled || this.$.active);
     if (this._pulseTimer) clearTimeout(this._pulseTimer);
     this._pulseTimer = null;
@@ -470,6 +472,8 @@ export class CellBg extends Symbiote {
 
   resumeLayout() {
     if (this._externalFrameDrive) return;
+    this._layoutSuspended = false;
+    this._resumeFrames();
     if (this._resumePersistentAfterSuspend) this.start();
     this._resumePersistentAfterSuspend = false;
   }
@@ -509,8 +513,19 @@ export class CellBg extends Symbiote {
     this.pulse(duration ?? this.$.pulseDuration);
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._resumeFrames();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._pauseFrames();
+  }
+
+  // A layout move disconnects and reconnects the element without a new initCallback.
+  destroyCallback() {
+    super.destroyCallback();
     if (this.ro) this.ro.disconnect();
     if (this._pulseTimer) clearTimeout(this._pulseTimer);
     if (this._resizeDebounce) clearTimeout(this._resizeDebounce);
@@ -713,6 +728,26 @@ export class CellBg extends Symbiote {
     this._frameRequest = requestFrame(this.renderLoop);
   }
 
+  /** Frames are drawn only while the element is attached, not suspended and has an area. */
+  _canPresentFrames() {
+    let parent = this.canvas?.parentElement;
+    return Boolean(this.isConnected && !this._layoutSuspended && parent?.clientWidth && parent.clientHeight);
+  }
+
+  _pauseFrames() {
+    if (this._frameRequest !== null) cancelFrame(this._frameRequest);
+    this._frameRequest = null;
+    if (this.isAnimating) this._framesPaused = true;
+  }
+
+  _resumeFrames() {
+    if (!this._framesPaused || this._externalFrameDrive || !this._canPresentFrames()) return;
+    this._framesPaused = false;
+    if (!this.isAnimating) return;
+    this.lastTime = now();
+    this._scheduleFrame();
+  }
+
   _step() {
     if (!this.cols || !this.rows) return;
     let len = this.cols * this.rows;
@@ -781,6 +816,10 @@ export class CellBg extends Symbiote {
     this._frameRequest = null;
     if (this._externalFrameDrive) return;
     if (!this.isAnimating) return;
+    if (!this._canPresentFrames()) {
+      this._framesPaused = true;
+      return;
+    }
 
     let time = now();
     let dt = Math.min(time - this.lastTime, 100); // clamp dt to prevent huge jumps

@@ -91,6 +91,9 @@ export class LayoutSidebar extends Symbiote {
   };
 
   /** @type {Record<string, Array<{id: string, icon: string, label: string, visible?: boolean}>>} */
+  /** @type {{ remove(): void } | null} */
+  #routerPanelSub = null;
+
   #sourceItems = {
     sections: [],
     pinnedSections: [],
@@ -228,7 +231,8 @@ export class LayoutSidebar extends Symbiote {
     this.#setList('sections', items);
 
     if (this.routerSync) {
-      this.sub('ROUTER/panel', (panel) => {
+      this.#routerPanelSub?.remove();
+      this.#routerPanelSub = this.sub('ROUTER/panel', (panel) => {
         this.#mapSections((s) => ({
           ...s,
           isActive: s.sectionId === panel,

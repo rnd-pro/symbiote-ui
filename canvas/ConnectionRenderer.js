@@ -2378,6 +2378,10 @@ export class ConnectionRenderer {
       markerEl.toggleAttribute('data-collision-hidden', isOccluded);
     }
   }
+
+  destroy() {
+    this.#cancelProgressivePcb();
+  }
 }
 
 /** @type {boolean} Set to true to enable debug logging for pin placement and routing */

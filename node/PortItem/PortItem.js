@@ -18,6 +18,12 @@ export class PortItem extends Symbiote {
   socketName = 'any';
   side = 'input';
 
+  /** @type {import('../../interactions/ConnectFlow.js').ConnectFlow|null} */
+  #connectFlow = null;
+
+  /** @type {import('../../interactions/ConnectFlow.js').SocketData|null} */
+  #socketData = null;
+
   renderCallback() {
     this.sub('socketColor', (val) => {
       if (val) this.style.setProperty('--socket-color', val);
@@ -63,6 +69,15 @@ export class PortItem extends Symbiote {
     socketEl._socketData = socketData;
 
     connectFlow.registerSocket(socketEl, socketData);
+    this.#connectFlow = connectFlow;
+    this.#socketData = socketData;
+  }
+
+  destroyCallback() {
+    super.destroyCallback();
+    if (this.#socketData) this.#connectFlow?.unregisterSocket(this.#socketData);
+    this.#connectFlow = null;
+    this.#socketData = null;
   }
 }
 

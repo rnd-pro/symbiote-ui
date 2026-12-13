@@ -449,6 +449,9 @@ export class NodeCanvas extends Symbiote {
 
     this._clearViews();
     this._stopFlowAnimation({ emit: false });
+    // Each build creates a new flow and renderer; the previous ones hold window listeners and observers.
+    this._connectFlow?.destroy();
+    this._connRenderer?.destroy?.();
     // A host-bound editor supersedes the one released by a hidden view mode.
     this._layoutReleasedDom = false;
     this._suspendedEditor = null;
@@ -3181,6 +3184,7 @@ export class NodeCanvas extends Symbiote {
     if (this._drag) this._drag.destroy();
     if (this._zoom) this._zoom.destroy();
     if (this._connectFlow) this._connectFlow.destroy();
+    this._connRenderer?.destroy?.();
     for (const [, el] of this._nodeViews) {
       if (el._drag) el._drag.destroy();
     }

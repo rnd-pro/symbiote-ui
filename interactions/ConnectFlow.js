@@ -144,6 +144,14 @@ export class ConnectFlow {
   }
 
   /**
+   * Forget a socket whose element is destroyed
+   * @param {SocketData} data
+   */
+  unregisterSocket(data) {
+    this.#sockets.delete(data);
+  }
+
+  /**
    * Whether a connection drag is in progress
    * @returns {boolean}
    */
@@ -340,6 +348,7 @@ export class ConnectFlow {
   destroy() {
     window.removeEventListener('pointermove', this.#onMove);
     window.removeEventListener('pointerup', this.#onUp);
+    this.#sockets.clear();
   }
 }
 
