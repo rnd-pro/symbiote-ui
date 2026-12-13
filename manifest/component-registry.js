@@ -3673,6 +3673,9 @@ export let COMPONENTS = [
       attributes: [
         { name: 'connection-engine', type: 'string', description: 'Connection renderer engine selection.' },
         { name: 'presentation', type: 'boolean', description: 'Enables presentation mode for the canvas when present.' },
+        { name: 'label-min-px', type: 'number', description: 'Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden.' },
+        { name: 'edge-filter', type: 'string', description: '`selection` draws only the connections of selected nodes and selected connections.' },
+        { name: 'dependency-focus', type: 'boolean', description: 'When present, a selection dims unrelated nodes and outlines its direct neighbours.' },
       ],
       properties: [
         { name: 'zoom', type: 'number', description: 'Current canvas zoom.' },
@@ -3699,6 +3702,10 @@ export let COMPONENTS = [
         { name: 'flyToNode', type: 'function', description: 'Focuses one node by id, or fits a supplied node id array into view.' },
         { name: 'flyToNodes', type: 'function', description: 'Fits a supplied set of node ids into the visible viewport.' },
         { name: 'focusNodes', type: 'function', description: 'Agent-facing alias for focusing one or more nodes in the viewport.' },
+        { name: 'focusNeighborhood', type: 'function', description: 'Selects a node and fits it together with its nearest connected neighbours.' },
+        { name: 'setViewport', type: 'function', description: 'Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom.' },
+        { name: 'holdViewport', type: 'function', description: 'Lets an outside controller drive the camera: resizes do not refit and focus calls keep the host refit until the returned release runs.' },
+        { name: 'releaseViewportHold', type: 'function', description: 'Releases a viewport hold by reason; a resize during the hold refits once the last hold is released.' },
         { name: 'suspendLayout', type: 'function', description: 'Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups.' },
         { name: 'resumeLayout', type: 'function', description: 'Resumes viewport sync after a hidden layout group becomes active again.' },
         { name: 'setNodePosition', type: 'function', description: 'Positions one node in canvas coordinates.' },
@@ -3713,6 +3720,8 @@ export let COMPONENTS = [
         { name: 'subgraph-enter', description: 'Emits when canvas enters a subgraph.', detail: [{ name: 'path', type: 'array' }] },
         { name: 'subgraph-exit', description: 'Emits when canvas exits a subgraph.', detail: [{ name: 'path', type: 'array' }] },
         { name: 'manualviewport', description: 'Emits after user-driven viewport changes.' },
+        { name: 'viewport-settled', description: 'Emits when a fit or focus reaches its viewport; a manual pan or zoom that cancels it emits nothing.', detail: [{ name: 'zoom', type: 'number' }, { name: 'panX', type: 'number' }, { name: 'panY', type: 'number' }] },
+        { name: 'selection-changed', description: 'Emits after the node or connection selection changes; source is api inside selectNode() and user otherwise.', detail: [{ name: 'nodes', type: 'array' }, { name: 'connections', type: 'array' }, { name: 'source', type: 'string' }] },
         { name: 'sn-selection-change', description: 'Emits when marquee or multi-selection changes.' },
         { name: 'sn-connection-reconnect', description: 'Emits when connection reconnection is initiated.' },
         { name: 'sn-clipboard-copy', description: 'Emits clipboard copy intent.' },
@@ -3764,6 +3773,7 @@ export let COMPONENTS = [
         { name: 'layoutSettled', type: 'boolean', description: 'Whether the current force-layout run reached its deterministic settled state.' },
         { name: 'activeNodeScale', type: 'number', description: 'Visual scale target for the selected node; defaults to 1.5.' },
         { name: 'infoPanelScale', type: 'number', description: 'Visual scale for the active node information panel; defaults to 1.' },
+        { name: 'infoText', type: 'object', description: 'Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted.' },
       ],
       methods: [
         { name: 'setGraphModel', type: 'function', description: 'Loads normalized graph data into the canvas renderer.' },

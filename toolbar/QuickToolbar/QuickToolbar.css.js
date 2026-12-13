@@ -12,7 +12,9 @@ export let styles = css`
     top: 0;
     left: 0;
     z-index: var(--sn-toolbar-z, var(--sn-canvas-overlay-z-base, 12000));
-    pointer-events: all;
+    /* The host keeps its unscaled box; only the scaled toolbar takes pointer input, so the
+       host never covers the node under a toolbar shown at a low zoom. */
+    pointer-events: none;
     transform-origin: center bottom;
 
     &[data-overlay-portal] {
@@ -26,6 +28,7 @@ export let styles = css`
     & .toolbar {
       position: relative;
       isolation: isolate;
+      pointer-events: auto;
       display: flex;
       flex-direction: column;
       align-items: stretch;

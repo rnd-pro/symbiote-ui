@@ -45,21 +45,41 @@ export function prepareGraphBuild({
   };
 }
 
+/**
+ * Graph stats as `[value, label]` pairs. Project totals (files, functions, classes) come
+ * first; `visibleNodeCount` and the edge counts describe the current view. Labels come
+ * from `labels` and fall back to the stat keys.
+ * @param {object} options
+ * @param {{functions?: number, classes?: number}} [options.skeletonStats]
+ * @param {number} options.fileCount
+ * @param {number} [options.visibleNodeCount]
+ * @param {number} options.edgeCount
+ * @param {number} [options.viaCount]
+ * @param {Partial<Record<'files'|'fn'|'cls'|'visible'|'edges'|'vias', string>>} [options.labels]
+ * @returns {Array<[number, string]>}
+ */
 export function buildGraphStatItems({
   skeletonStats = {},
   fileCount,
+  visibleNodeCount,
   edgeCount,
   viaCount,
+  labels = {},
 }) {
+  let label = (key) => labels[key] ?? key;
   let items = [
-    [fileCount, 'files'],
-    [skeletonStats.functions || 0, 'fn'],
-    [skeletonStats.classes || 0, 'cls'],
-    [edgeCount, 'edges'],
+    [fileCount, label('files')],
+    [skeletonStats.functions || 0, label('fn')],
+    [skeletonStats.classes || 0, label('cls')],
   ];
 
+  if (Number.isFinite(visibleNodeCount)) {
+    items.push([visibleNodeCount, label('visible')]);
+  }
+  items.push([edgeCount, label('edges')]);
+
   if (viaCount > 0) {
-    items.push([viaCount, 'vias']);
+    items.push([viaCount, label('vias')]);
   }
 
   return items;

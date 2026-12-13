@@ -145,10 +145,33 @@ viewport. `computeTreeLayout(editor, { targetAspect })` wraps top-level
 subtrees into columns near that width/height ratio. Hosts that route graph
 state under another hash segment pass it as the `prefix` argument of
 `parseGraphHash`, `buildFlatPathHash`, `resolveFlatHashChange` and
-`getGraphHashNavigationState`. `node-canvas.setInspector(false)` keeps the
+`getGraphHashNavigationState`. `suspendLayout({ releaseDom: true })` on `node-canvas` (used by the
+graph-explorer view controller for flat mode) clears the node views, and the
+next `resumeLayout()` while the canvas is visible rebinds the same editor at
+its positions. `new Connection(from, out, to, in, { id })` keeps a stable
+connection id; the project graph builders derive theirs from file and folder
+paths, so the same skeleton gives the same ids. `node-canvas.setInspector(false)` keeps the
 node inspector closed when the host shows the selection elsewhere, and the
 `data-label-mode` attribute (`hover` or `focus`) limits node labels to hovered,
-selected or neighbouring nodes. `graph-explorer-shell` keeps its toolbar on
+selected or neighbouring nodes. `label-min-px` keeps node labels at that
+on-screen size when zoomed out (they scale within the node width, secondary
+node detail hides, hover, focus and selection show the full label);
+`edge-filter="selection"` draws only the connections of the selection; and
+`dependency-focus` dims nodes unrelated to the selection. `focusNeighborhood(id, { limit })`
+fits a node with its nearest connected neighbours (`SubgraphRouter` uses it
+when configured with `focusNeighborhood` options), `setViewport({ zoom, panX, panY })`
+applies a host-saved camera and, like a manual move, stops the automatic refit,
+and `findSingleRootGroup(store)` names the group to open when a flat graph has a
+single root. An outside controller (a tour, a presenter) calls
+`holdViewport(reason)` while it drives the camera: resizes do not refit and its
+focus calls keep the host's refit armed until the returned release runs.
+`viewport-settled` fires when a fit or focus reaches its viewport, and
+`selection-changed` carries `source: 'api'` for `selectNode()` and `'user'`
+otherwise. `followLayoutFocus(graph, { focus, maxMs })` repeats an initial focus
+on `layout-tick` until `layout-done`, the time limit, or a pointer, wheel or key
+input. Hosts can move secondary graph controls into the panel actions menu by
+catching the canvas's bubbling `panel-menu-actions`, re-emitting it with their
+own grouped actions, and forwarding `flow:*` actions back to the canvas. `graph-explorer-shell` keeps its toolbar on
 one row in containers up to 720px wide and shows only the icons of icon
 buttons there.
 Use `getViewport()` to capture the current `{ zoom, panX, panY }` camera and
@@ -168,6 +191,10 @@ force-directed baseline.
 `setVisualOptions({ activeNodeScale, infoPanelScale })` adjusts the selected
 node target scale and active-node info panel scale; the equivalent attributes
 are `active-node-scale` and `info-panel-scale`.
+The info panel shows the node label and id; hosts supply the labels of its
+detail lines through the `infoText` state (`canvasGraph.$ = { infoText }` or a
+`$` binding) as `{ type, types, connections, children, exports, lines }`, and
+a line without a label is not shown.
 Use `resetLayoutState()` before replaying the same process graph from the
 beginning when old node positions should not seed the next force-layout run.
 

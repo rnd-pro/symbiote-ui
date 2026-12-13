@@ -939,6 +939,25 @@ export class CanvasConnectionRenderer {
   #activeConnIds = new Set();
   #selectedConnIds = new Set();
 
+  /** @type {'all'|'selection'} */
+  #connectionFilter = 'all';
+
+  /**
+   * @param {string} filter - `selection` draws only the connections of selected nodes and
+   * selected connections; anything else draws all connections.
+   */
+  setConnectionFilter(filter) {
+    let next = filter === 'selection' ? 'selection' : 'all';
+    if (next === this.#connectionFilter) return;
+    this.#connectionFilter = next;
+    this.#markerCollisionsDirty = true;
+    this.redraw();
+  }
+
+  #isFilteredOut(isActive, isSelected) {
+    return this.#connectionFilter === 'selection' && !isActive && !isSelected;
+  }
+
   setSelectionState(hasSelection, activeConnIds, selectedConnections) {
     this.#hasSelection = hasSelection;
     this.#activeConnIds = new Set(activeConnIds || []);
@@ -1118,6 +1137,7 @@ export class CanvasConnectionRenderer {
 
       let isActive = this.#activeConnIds.has(connection.id);
       let isSelected = this.#selectedConnIds.has(connection.id);
+      if (this.#isFilteredOut(isActive, isSelected)) return;
       if (!shouldRenderConnectionDetail(zoom, isActive)) return;
 
       let isFlowing = connection.flowing;
@@ -1210,6 +1230,7 @@ export class CanvasConnectionRenderer {
 
       let isActive = this.#activeConnIds.has(connection.id);
       let isSelected = this.#selectedConnIds.has(connection.id);
+      if (this.#isFilteredOut(isActive, isSelected)) return;
       if (!shouldRenderConnectionDetail(zoom, isActive)) return;
 
       let isDimmed = !isActive && this.#hasSelection;
@@ -1243,6 +1264,7 @@ export class CanvasConnectionRenderer {
       for (const j of this.#junctionMarkers) {
         const isJunctionSelected = j.connectionIds.some(cid => this.#selectedConnIds.has(cid));
         const isJunctionActive = j.connectionIds.some(cid => this.#activeConnIds.has(cid));
+        if (this.#isFilteredOut(isJunctionActive, isJunctionSelected)) continue;
         if (!shouldRenderConnectionDetail(zoom, isJunctionActive)) continue;
 
         const isJunctionDimmed = !isJunctionActive && this.#hasSelection;

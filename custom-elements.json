@@ -337,6 +337,14 @@
        "description": "Visual scale for the active node information panel; defaults to 1."
       },
       {
+       "kind": "field",
+       "name": "infoText",
+       "type": {
+        "text": "object"
+       },
+       "description": "Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted."
+      },
+      {
        "kind": "method",
        "name": "setGraphModel",
        "description": "Loads normalized graph data into the canvas renderer."
@@ -729,6 +737,11 @@
         "name": "infoPanelScale",
         "type": "number",
         "description": "Visual scale for the active node information panel; defaults to 1."
+       },
+       {
+        "name": "infoText",
+        "type": "object",
+        "description": "Host-supplied info panel labels ({ type, types, connections, children, exports, lines }) set through state or a $ binding; lines without a label are omitted."
        }
       ],
       "methods": [
@@ -2833,6 +2846,27 @@
         "text": "boolean"
        },
        "description": "Enables presentation mode for the canvas when present."
+      },
+      {
+       "name": "label-min-px",
+       "type": {
+        "text": "number"
+       },
+       "description": "Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden."
+      },
+      {
+       "name": "edge-filter",
+       "type": {
+        "text": "string"
+       },
+       "description": "`selection` draws only the connections of selected nodes and selected connections."
+      },
+      {
+       "name": "dependency-focus",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "When present, a selection dims unrelated nodes and outlines its direct neighbours."
       }
      ],
      "members": [
@@ -2960,6 +2994,26 @@
       },
       {
        "kind": "method",
+       "name": "focusNeighborhood",
+       "description": "Selects a node and fits it together with its nearest connected neighbours."
+      },
+      {
+       "kind": "method",
+       "name": "setViewport",
+       "description": "Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom."
+      },
+      {
+       "kind": "method",
+       "name": "holdViewport",
+       "description": "Lets an outside controller drive the camera: resizes do not refit and focus calls keep the host refit until the returned release runs."
+      },
+      {
+       "kind": "method",
+       "name": "releaseViewportHold",
+       "description": "Releases a viewport hold by reason; a resize during the hold refits once the last hold is released."
+      },
+      {
+       "kind": "method",
        "name": "suspendLayout",
        "description": "Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups."
       },
@@ -3033,6 +3087,54 @@
        "name": "manualviewport",
        "description": "Emits after user-driven viewport changes.",
        "detail": []
+      },
+      {
+       "name": "viewport-settled",
+       "description": "Emits when a fit or focus reaches its viewport; a manual pan or zoom that cancels it emits nothing.",
+       "detail": [
+        {
+         "name": "zoom",
+         "type": {
+          "text": "number"
+         }
+        },
+        {
+         "name": "panX",
+         "type": {
+          "text": "number"
+         }
+        },
+        {
+         "name": "panY",
+         "type": {
+          "text": "number"
+         }
+        }
+       ]
+      },
+      {
+       "name": "selection-changed",
+       "description": "Emits after the node or connection selection changes; source is api inside selectNode() and user otherwise.",
+       "detail": [
+        {
+         "name": "nodes",
+         "type": {
+          "text": "array"
+         }
+        },
+        {
+         "name": "connections",
+         "type": {
+          "text": "array"
+         }
+        },
+        {
+         "name": "source",
+         "type": {
+          "text": "string"
+         }
+        }
+       ]
       },
       {
        "name": "sn-selection-change",
@@ -3141,6 +3243,21 @@
         "name": "presentation",
         "type": "boolean",
         "description": "Enables presentation mode for the canvas when present."
+       },
+       {
+        "name": "label-min-px",
+        "type": "number",
+        "description": "Smallest on-screen node label size in CSS px; below it labels scale up within the node width and secondary node detail is hidden."
+       },
+       {
+        "name": "edge-filter",
+        "type": "string",
+        "description": "`selection` draws only the connections of selected nodes and selected connections."
+       },
+       {
+        "name": "dependency-focus",
+        "type": "boolean",
+        "description": "When present, a selection dims unrelated nodes and outlines its direct neighbours."
        }
       ],
       "properties": [
@@ -3257,6 +3374,26 @@
         "description": "Agent-facing alias for focusing one or more nodes in the viewport."
        },
        {
+        "name": "focusNeighborhood",
+        "type": "function",
+        "description": "Selects a node and fits it together with its nearest connected neighbours."
+       },
+       {
+        "name": "setViewport",
+        "type": "function",
+        "description": "Applies a host viewport ({ zoom, panX, panY }) and stops the automatic refit, like a manual pan or zoom."
+       },
+       {
+        "name": "holdViewport",
+        "type": "function",
+        "description": "Lets an outside controller drive the camera: resizes do not refit and focus calls keep the host refit until the returned release runs."
+       },
+       {
+        "name": "releaseViewportHold",
+        "type": "function",
+        "description": "Releases a viewport hold by reason; a resize during the hold refits once the last hold is released."
+       },
+       {
         "name": "suspendLayout",
         "type": "function",
         "description": "Pauses transient viewport work while preserving host-owned editor and DOM state for hidden layout groups."
@@ -3325,6 +3462,42 @@
        {
         "name": "manualviewport",
         "description": "Emits after user-driven viewport changes."
+       },
+       {
+        "name": "viewport-settled",
+        "description": "Emits when a fit or focus reaches its viewport; a manual pan or zoom that cancels it emits nothing.",
+        "detail": [
+         {
+          "name": "zoom",
+          "type": "number"
+         },
+         {
+          "name": "panX",
+          "type": "number"
+         },
+         {
+          "name": "panY",
+          "type": "number"
+         }
+        ]
+       },
+       {
+        "name": "selection-changed",
+        "description": "Emits after the node or connection selection changes; source is api inside selectNode() and user otherwise.",
+        "detail": [
+         {
+          "name": "nodes",
+          "type": "array"
+         },
+         {
+          "name": "connections",
+          "type": "array"
+         },
+         {
+          "name": "source",
+          "type": "string"
+         }
+        ]
        },
        {
         "name": "sn-selection-change",

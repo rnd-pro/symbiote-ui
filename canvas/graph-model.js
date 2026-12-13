@@ -181,6 +181,26 @@ export function createCanvasGraphStore(model = {}) {
 }
 
 /**
+ * The group to open first when the graph has a single root: a one-node overview shows
+ * nothing useful. Follows a chain of single-child groups down to the first group with
+ * several children.
+ * @param {ReturnType<typeof createCanvasGraphStore>} store
+ * @returns {string|null}
+ */
+export function findSingleRootGroup(store) {
+  let roots = store?.rootNodes || [];
+  if (roots.length !== 1) return null;
+  let groupId = null;
+  let node = store.nodes.get(roots[0]);
+  while (node?.isGroup && node.children.length > 0) {
+    groupId = node.id;
+    if (node.children.length !== 1) break;
+    node = store.nodes.get(node.children[0]);
+  }
+  return groupId;
+}
+
+/**
  * Groups multiple nodes under a new group node in the editor.
  * @param {import('../core/Editor.js').NodeEditor} editor
  * @param {string[]} nodeIds

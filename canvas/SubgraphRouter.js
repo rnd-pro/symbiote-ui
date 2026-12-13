@@ -16,6 +16,8 @@ export class SubgraphRouter {
    * @param {Map} [config.symbolMap] - Map of symbol IDs to { name, file }
    * @param {Set} [config.drillableFiles] - Set of file paths that contain symbol subgraphs
    * @param {Function} [config.onNavigate] - Callback after successful navigation
+   * @param {Object|null} [config.focusNeighborhood] - When set, a navigated node is shown with its
+   *   nearest neighbours through `canvas.focusNeighborhood(nodeId, options)` instead of at a fixed zoom
    */
   constructor(canvas, config = {}) {
     this.#canvas = canvas;
@@ -31,9 +33,18 @@ export class SubgraphRouter {
       symbolMap: new Map(),
       drillableFiles: new Set(),
       onNavigate: () => {},
+      focusNeighborhood: null,
       ...this.#config,
       ...config,
     };
+  }
+
+  #focusNode(nodeId) {
+    let neighborhood = this.#config.focusNeighborhood;
+    if (neighborhood && this.#canvas.focusNeighborhood) {
+      return this.#canvas.focusNeighborhood(nodeId, neighborhood);
+    }
+    return this.#canvas.flyToNode?.(nodeId, { zoom: 0.8 });
   }
 
   /**
@@ -171,7 +182,7 @@ export class SubgraphRouter {
           let nodeId =
             this.#config.dirNodeMap?.get(exitedDirPath) || this.#config.fileMap?.get(exitedDirPath);
           if (nodeId && this.#canvas.flyToNode) {
-            this.#canvas.flyToNode(nodeId, { zoom: 0.8 });
+            this.#focusNode(nodeId);
           } else if (this.#canvas.fitView) {
             this.#canvas.fitView();
           }
@@ -302,7 +313,7 @@ export class SubgraphRouter {
           }
         } else {
 
-          this.#canvas.flyToNode?.(node.id, { zoom: 0.8 }) || this.#canvas.selectNode?.(node.id);
+          this.#focusNode(node.id) || this.#canvas.selectNode?.(node.id);
         }
         return true;
       }
@@ -434,7 +445,7 @@ export class SubgraphRouter {
 
 
     if (this.#canvas.flyToNode) {
-      this.#canvas.flyToNode(targetId, { zoom: 0.8 });
+      this.#focusNode(targetId);
     } else {
 
       this.#canvas.selectNode?.(targetId);

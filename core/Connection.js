@@ -15,8 +15,10 @@ export class Connection {
    * @param {string} sourceOutput - Output port key
    * @param {import('./Node.js').Node} targetNode - Target node
    * @param {string} targetInput - Input port key
+   * @param {object} [options]
+   * @param {string} [options.id] - Stable ID, for example derived from the endpoints (default: auto-generated)
    */
-  constructor(sourceNode, sourceOutput, targetNode, targetInput) {
+  constructor(sourceNode, sourceOutput, targetNode, targetInput, options = {}) {
     if (!sourceNode.outputs[sourceOutput]) {
       throw new Error(`source node doesn't have output '${sourceOutput}'`);
     }
@@ -25,7 +27,7 @@ export class Connection {
     }
 
     /** @type {string} */
-    this.id = uid('conn');
+    this.id = options.id || uid('conn');
 
     /** @type {string} - Source node ID (symbiote-ui: 'from') */
     this.from = sourceNode.id;

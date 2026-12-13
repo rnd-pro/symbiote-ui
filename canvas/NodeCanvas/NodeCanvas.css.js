@@ -91,6 +91,48 @@ export let styles = css`
       display: none !important;
     }
 
+    /* Semantic zoom (label-min-px): labels keep their on-screen size within the node width; secondary text is hidden. */
+    &[data-label-scaled] {
+      & graph-node .sn-node-label {
+        max-width: calc(100% / var(--sn-node-label-zoom-scale, 1));
+        transform: scale(var(--sn-node-label-zoom-scale, 1));
+        transform-origin: left center;
+      }
+
+      & graph-node .port-label,
+      & graph-node .sn-node-summary,
+      & graph-node .sn-node-items,
+      & graph-node .controls {
+        visibility: hidden;
+      }
+
+      & graph-node:is(:hover, :focus-within, [data-selected]) {
+        z-index: 2;
+
+        & .sn-node-label {
+          max-width: none;
+          overflow: visible;
+          background: var(--sn-sys-surface-raised);
+          box-shadow: 0 0 0 2px var(--sn-sys-surface-raised);
+        }
+      }
+    }
+
+    /* edge-filter="selection": only the connections of the selection are drawn. */
+    &[edge-filter="selection"] :is(.sn-conn-path, .sn-conn-marker, .sn-conn-dot):not([data-active-conn], [data-selected]) {
+      display: none;
+    }
+
+    /* dependency-focus: a selected node keeps its direct dependencies prominent. */
+    &[dependency-focus][data-node-selection] graph-node:not([data-selected], [data-neighbor-focused]) {
+      opacity: 0.42;
+    }
+
+    &[dependency-focus] graph-node[data-neighbor-focused] {
+      outline: 2px solid var(--sn-sys-accent);
+      outline-offset: 2px;
+    }
+
     &[data-label-mode="hover"] graph-node:not(:hover, [data-selected]) .sn-node-label,
     &[data-label-mode="focus"]:has(graph-node[data-selected]) graph-node:not([data-selected], [data-neighbor-focused]) .sn-node-label {
       visibility: hidden;

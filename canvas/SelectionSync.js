@@ -96,6 +96,7 @@ export class SelectionSync {
     }
 
 
+    this.#canvas.toggleAttribute?.('data-node-selection', selectedNodes.size > 0);
     for (const [id, el] of this.#nodeViews) {
       let shouldSelect = selectedNodes.has(id);
       let isSelected = el.hasAttribute('data-selected');
@@ -212,7 +213,11 @@ export class SelectionSync {
 
     this.#canvas.dispatchEvent(
       new CustomEvent('selection-changed', {
-        detail: { nodes: [...selectedNodes], connections: [...selectedConnections] },
+        detail: {
+          nodes: [...selectedNodes],
+          connections: [...selectedConnections],
+          source: this.#canvas._selectionSource || 'user',
+        },
       })
     );
   }

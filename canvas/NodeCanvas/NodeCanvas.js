@@ -53,6 +53,8 @@ import { computeAutoLayout, computeTreeLayout } from '../AutoLayout.js';
 import { computeCrystalLayout } from '../CrystalLayout.js';
 import { NodeEditor } from '../../core/Editor.js';
 import { translate } from '../../locale/index.js';
+import { LABEL_MIN_PX_ATTRIBUTE, ReadableLabels } from '../ReadableLabels.js';
+import { pickFocusNeighborhood } from '../NeighborhoodFocus.js';
 import {
   createNodeCanvasRenderSnapshotReceipt,
   readNodeCanvasLogicalSize,
@@ -175,7 +177,7 @@ function baseFlowMenuActions({ running = false, flowing = false, hasConnections 
 }
 
 export class NodeCanvas extends Symbiote {
-  static observedAttributes = ['presentation'];
+  static observedAttributes = ['presentation', LABEL_MIN_PX_ATTRIBUTE, 'edge-filter'];
 
   init$ = {
     zoom: 1,
@@ -193,6 +195,12 @@ export class NodeCanvas extends Symbiote {
 
   /** @type {Drag|null} */
   _drag = null;
+
+  /** @type {ReadableLabels} */
+  _readableLabels = new ReadableLabels(this);
+
+  /** Origin of the selection change in progress: `api` inside selectNode(), otherwise `user`. */
+  _selectionSource = 'user';
 
   /** @type {Zoom|null} */
   _zoom = null;
@@ -441,6 +449,10 @@ export class NodeCanvas extends Symbiote {
 
     this._clearViews();
     this._stopFlowAnimation({ emit: false });
+    // A host-bound editor supersedes the one released by a hidden view mode.
+    this._layoutReleasedDom = false;
+    this._suspendedEditor = null;
+    this._suspendedPositions = null;
 
     this._editor = editor;
 
@@ -531,6 +543,7 @@ export class NodeCanvas extends Symbiote {
     if (this._pathStyle !== 'bezier') {
       this._connRenderer.setPathStyle(this._pathStyle);
     }
+    this._connRenderer.setConnectionFilter?.(this.getAttribute('edge-filter'));
     for (const [source, request] of this._transientPathStyleRequests) {
       this._connRenderer.setTransientPathStyle?.(request.style, {
         source,
@@ -746,6 +759,7 @@ export class NodeCanvas extends Symbiote {
 
     this._emitPanelMenuActions();
     this._scheduleConnectionSettleRefresh(3);
+    requestAnimationFrame(() => this._readableLabels.reset());
   }
 
   /** @returns {ConnectFlow|null} */
@@ -781,6 +795,10 @@ export class NodeCanvas extends Symbiote {
     if (oldValue === newValue) return;
     if (name === 'presentation') {
       this.presentation = newValue !== null;
+    } else if (name === LABEL_MIN_PX_ATTRIBUTE) {
+      if (this.connectedOnce) this._readableLabels.update();
+    } else if (name === 'edge-filter') {
+      this._connRenderer?.setConnectionFilter?.(newValue);
     } else {
       super.attributeChangedCallback?.(name, oldValue, newValue);
     }
@@ -1328,7 +1346,12 @@ export class NodeCanvas extends Symbiote {
   selectNode(nodeId) {
     let options = this._activeFocusTransitionOptions || {};
     let prepared = this._prepareFocusTransition(nodeId, options);
-    this._selector?.selectNode(nodeId);
+    this._selectionSource = 'api';
+    try {
+      this._selector?.selectNode(nodeId);
+    } finally {
+      this._selectionSource = 'user';
+    }
     this._runFocusTransition(nodeId, prepared, options);
   }
 
@@ -1866,7 +1889,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNode(nodeId, opts) {
-    this._autoFit.release();
+    if (!this._autoFit.held) this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let prepared = Array.isArray(nodeId) ? null : this._prepareFocusTransition(nodeId, options);
@@ -1901,7 +1924,7 @@ export class NodeCanvas extends Symbiote {
    * @returns {boolean}
    */
   flyToNodes(nodeIds, opts) {
-    this._autoFit.release();
+    if (!this._autoFit.held) this._autoFit.release();
     let previousOptions = this._activeFocusTransitionOptions;
     let options = opts || {};
     let select = options.select;
@@ -1950,6 +1973,58 @@ export class NodeCanvas extends Symbiote {
   }
 
   /**
+   * Select a node and fit it together with its nearest connected neighbours.
+   * @param {string} nodeId
+   * @param {Object} [opts] - flyToNodes options, plus `limit` (most neighbours to include)
+   * @returns {boolean}
+   */
+  focusNeighborhood(nodeId, opts = {}) {
+    let { limit, ...flyOptions } = opts;
+    let ids = pickFocusNeighborhood({
+      nodeId,
+      connections: this._editor?.getConnections() || [],
+      positions: this._viewport?.getPositions() || {},
+      limit,
+    });
+    return this.flyToNodes(ids, {
+      select: nodeId,
+      ...flyOptions,
+    });
+  }
+
+  /**
+   * Let an outside controller (a tour, a presenter) drive the camera: until the hold is
+   * released, resizes do not refit and its focus calls keep the host's refit armed.
+   * @param {string} [reason]
+   * @returns {() => void} releases this hold
+   */
+  holdViewport(reason = 'host') {
+    this._autoFit.hold(reason);
+    return () => this.releaseViewportHold(reason);
+  }
+
+  /** @param {string} [reason] */
+  releaseViewportHold(reason = 'host') {
+    this._autoFit.releaseHold(reason);
+  }
+
+  /**
+   * Apply a viewport chosen by the host, for example one saved for this project.
+   * Like a manual pan or zoom, it stops the automatic refit on resize.
+   * @param {{zoom: number, panX: number, panY: number}} viewport
+   * @returns {boolean}
+   */
+  setViewport({ zoom, panX, panY }) {
+    if (![zoom, panX, panY].every(Number.isFinite) || zoom <= 0) return false;
+    this._cancelViewportMotionForManualInteraction();
+    this.$.zoom = zoom;
+    this.$.panX = panX;
+    this.$.panY = panY;
+    this._updateTransform();
+    return true;
+  }
+
+  /**
    * Pause transient viewport work while the host hides this renderer.
    * Host-owned editor data and DOM node state stay intact for fast resume.
    * @param {{reason?: string, releaseDom?: boolean}} [context]
@@ -1983,7 +2058,25 @@ export class NodeCanvas extends Symbiote {
     this._layoutSuspendReason = '';
     this.toggleAttribute('data-layout-suspended', false);
     if (wasLayoutMove) return;
-    if (this._layoutReleasedDom) return;
+    if (this._layoutReleasedDom) {
+      // Still hidden (for example a workspace resume while another view mode is shown): keep the DOM released.
+      if (!this.hidden) this._restoreReleasedDom();
+      return;
+    }
+    this.syncPhantom();
+    this.refreshConnections();
+  }
+
+  /** Rebinds the editor released by `suspendLayout({ releaseDom: true })` at the positions it had. */
+  _restoreReleasedDom() {
+    let editor = this._suspendedEditor;
+    let positions = this._suspendedPositions || {};
+    this.setEditor(editor);
+    this.setBatchMode(true);
+    for (let [nodeId, [x, y]] of Object.entries(positions)) {
+      this.setNodePosition(nodeId, x, y);
+    }
+    this.setBatchMode(false);
     this.syncPhantom();
     this.refreshConnections();
   }
@@ -2930,6 +3023,7 @@ export class NodeCanvas extends Symbiote {
       }
       this._connRenderer?.refreshViewportTransform?.();
     });
+    this.sub('zoom', (zoom) => this._readableLabels.update(zoom));
 
     this._updateTransform();
 
