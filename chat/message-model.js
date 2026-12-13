@@ -1,5 +1,13 @@
-import { escapeHtml, formatElapsed } from '../display/markdown-formatter.js';
+import { escapeHtml, formatElapsed, sanitizeLinkUrl } from '../display/markdown-formatter.js';
 import { translate } from '../locale/index.js';
+
+// Parts whose url becomes a link: only allow-listed schemes reach them (sanitizeLinkUrl). A status part's url
+// is a link id for its host, not an address.
+const LINK_PART_TYPES = new Set([
+  'source',
+  'footnote',
+  'attachment',
+]);
 
 export function buildSessionMetaHtml(text) {
   if (!text) return '';
@@ -225,7 +233,7 @@ export function normalizeChatMessagePart(part) {
     status: part.status ?? '',
     resolved: part.resolved ?? '',
     title: part.title ?? part.label ?? '',
-    url: part.url ?? part.href ?? '',
+    url: LINK_PART_TYPES.has(type) ? sanitizeLinkUrl(part.url ?? part.href ?? '') : part.url ?? part.href ?? '',
     mimeType: part.mimeType ?? part.mime ?? part.contentType ?? '',
     meta: part.meta && typeof part.meta === 'object' ? part.meta : {},
     display: normalizeDisplayPayload(part.display),

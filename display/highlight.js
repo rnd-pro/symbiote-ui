@@ -98,6 +98,25 @@ function highlightTemplateCss(css) {
 }
 
 /**
+ * The one URL allow-list of rendered links: http, https, mailto and relative URLs pass unchanged; any other
+ * scheme (javascript:, data:, vbscript:, ...) gives an empty string. Control characters and whitespace inside
+ * a scheme do not hide it. Images may also allow inline data images.
+ * @param {unknown} url
+ * @param {{allowDataImage?: boolean}} [options]
+ * @returns {string}
+ */
+export function sanitizeLinkUrl(url, options = {}) {
+  const value = String(url || '').trim();
+  if (!value) return '';
+  const normalized = value.replace(/[\u0000-\u001F\u007F\s]+/g, '');
+  const lower = normalized.toLowerCase();
+  if (lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:')) return value;
+  if (options.allowDataImage && /^data:image\/(?:png|gif|jpe?g|webp|svg\+xml);/i.test(value)) return value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) return '';
+  return value;
+}
+
+/**
  * @param {string} src
  * @param {Object|string} [options]
  * @returns {string}
@@ -303,7 +322,7 @@ export function renderMarkdown(src, options = {}) {
       })
       // Links: [text](url)
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
-        const href = sanitizeMarkdownUrl(restoreUrlAmpersands(url));
+        const href = sanitizeLinkUrl(restoreUrlAmpersands(url));
         if (!href) return label;
         return `<a class="md-link" href="${escAttr(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       })
@@ -321,28 +340,17 @@ export function renderMarkdown(src, options = {}) {
 
   function resolveImagePath(src, options = {}) {
     src = String(src || '').trim();
-    const safe = sanitizeMarkdownUrl(src, { allowDataImage: true });
+    const safe = sanitizeLinkUrl(src, { allowDataImage: true });
     if (!safe) return '';
     if (safe.startsWith('http://') || safe.startsWith('https://') || safe.startsWith('data:image/')) return safe;
     const { basePath = '', resolveImageSrc } = options;
     if (typeof resolveImageSrc === 'function') {
-      const resolved = sanitizeMarkdownUrl(resolveImageSrc(safe, { basePath, originalSrc: src }), { allowDataImage: true });
+      const resolved = sanitizeLinkUrl(resolveImageSrc(safe, { basePath, originalSrc: src }), { allowDataImage: true });
       if (resolved) return resolved;
     }
     const dir = basePath ? basePath.substring(0, basePath.lastIndexOf('/') + 1) : '';
     const full = dir + safe;
     return full;
-  }
-
-  function sanitizeMarkdownUrl(url, options = {}) {
-    const value = String(url || '').trim();
-    if (!value) return '';
-    const normalized = value.replace(/[\u0000-\u001F\u007F\s]+/g, '');
-    const lower = normalized.toLowerCase();
-    if (lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:')) return value;
-    if (options.allowDataImage && /^data:image\/(?:png|gif|jpe?g|webp|svg\+xml);/i.test(value)) return value;
-    if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) return '';
-    return value;
   }
 
   function safeMarkdownHtmlAttributes(tag, slash, rest) {

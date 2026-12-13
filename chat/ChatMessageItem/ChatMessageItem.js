@@ -1,5 +1,5 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
-import { escapeHtml, formatMarkdown } from '../../display/markdown-formatter.js';
+import { escapeHtml, formatMarkdown, sanitizeLinkUrl } from '../../display/markdown-formatter.js';
 import { translate } from '../../locale/index.js';
 import { summarizeToolInput } from '../message-model.js';
 import css from './ChatMessageItem.css.js';
@@ -192,9 +192,10 @@ export class ChatMessageItem extends Symbiote {
       } else if (type === 'tool_result') {
         htmlStr += this._renderToolResultPart(part);
       } else if (type === 'source') {
+        let url = sanitizeLinkUrl(part.url);
         let title = part.title || part.name || part.url || translate('chat.message.source');
-        let sourceBody = part.url
-          ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank">${escapeHtml(title)}</a>`
+        let sourceBody = url
+          ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>`
           : `<span>${escapeHtml(title)}</span>`;
         htmlStr += `<div class="source-badge">
           <span class="material-symbols-outlined">menu_book</span>
@@ -203,8 +204,9 @@ export class ChatMessageItem extends Symbiote {
       } else if (type === 'footnote') {
         let referenceId = part.meta?.referenceId || part.id || '';
         let referenceAttr = referenceId ? ` data-reference-id="${escapeHtml(referenceId)}"` : '';
-        let body = part.url
-          ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(part.text || part.title || part.url)}</a>`
+        let url = sanitizeLinkUrl(part.url);
+        let body = url
+          ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(part.text || part.title || url)}</a>`
           : escapeHtml(part.text || part.title || '');
         htmlStr += `<aside class="footnote-card"${referenceAttr}>
           <span class="material-symbols-outlined" aria-hidden="true">info</span>
@@ -212,6 +214,7 @@ export class ChatMessageItem extends Symbiote {
         </aside>`;
       } else if (type === 'attachment') {
         let title = part.title || part.name || translate('chat.message.attachment');
+        let url = sanitizeLinkUrl(part.url);
         let icon = 'attachment';
         if (part.mimeType?.startsWith('image/')) icon = 'image';
         else if (part.mimeType?.startsWith('video/')) icon = 'video_file';
@@ -220,7 +223,7 @@ export class ChatMessageItem extends Symbiote {
           <span class="material-symbols-outlined">${icon}</span>
           <div class="attachment-info">
             <span class="attachment-title">${escapeHtml(title)}</span>
-            ${part.url ? `<a href="${escapeHtml(part.url)}" class="md-link" target="_blank">${escapeHtml(translate('chat.message.download'))}</a>` : ''}
+            ${url ? `<a href="${escapeHtml(url)}" class="md-link" target="_blank" rel="noopener noreferrer">${escapeHtml(translate('chat.message.download'))}</a>` : ''}
           </div>
         </div>`;
       } else if (type === 'artifact') {
