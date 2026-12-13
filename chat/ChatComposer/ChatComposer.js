@@ -546,6 +546,17 @@ export class ChatComposer extends Symbiote {
     });
     this.sub('isSending', () => this._syncSendingState());
     this.sub('disabled', () => this._syncDisabledState());
+    // A wrapped placeholder or text needs a new height whenever the hint or the input width changes.
+    this.sub('placeholder', () => this.resizeInput(), false);
+    if (typeof ResizeObserver === 'function') {
+      this._inputResizeObserver = new ResizeObserver(([entry]) => {
+        let width = entry.contentRect.width;
+        if (!width || width === this._inputWidth) return;
+        this._inputWidth = width;
+        this.resizeInput();
+      });
+      this._inputResizeObserver.observe(this.getInputElement());
+    }
     queueMicrotask(() => {
       this._syncSendingState();
       this._syncDisabledState();
@@ -561,6 +572,11 @@ export class ChatComposer extends Symbiote {
       this._voiceRuntime = null;
     }
     super.disconnectedCallback?.();
+  }
+
+  destroyCallback() {
+    this._inputResizeObserver?.disconnect();
+    super.destroyCallback?.();
   }
 
   suspendLayout() {

@@ -438,13 +438,19 @@ export function getGraphUrlParams(locationObj = typeof window !== 'undefined' ? 
   return new URLSearchParams(getGraphSearchString(locationObj))
 }
 
-export function parseGraphHash(hash = typeof window !== 'undefined' ? window.location.hash : '') {
+/**
+ * Reads the graph path and query of a graph route hash such as `#graph/src/ui?focus=a.js`.
+ * A hash of another route (for example `#follow?project=p1` with the default prefix) has no graph path.
+ * @param {string} [hash]
+ * @param {string} [prefix] - route segment that owns the graph path
+ */
+export function parseGraphHash(hash = typeof window !== 'undefined' ? window.location.hash : '', prefix = 'graph') {
   if (!hash) return { path: '', params: new URLSearchParams() }
   const [hashBase, queryStr] = hash.replace('#', '').split('?')
   const hashParams = hashBase.split('/')
-  if (hashParams[0] === 'graph') hashParams.shift()
+  const ownsPath = hashParams[0] === prefix
   return {
-    path: hashParams.join('/'),
+    path: ownsPath ? hashParams.slice(1).join('/') : '',
     params: new URLSearchParams(queryStr || ''),
   }
 }

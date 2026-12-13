@@ -87,6 +87,15 @@ export let styles = css`
       display: none !important;
     }
 
+    &[data-inspector-none] inspector-panel {
+      display: none !important;
+    }
+
+    &[data-label-mode="hover"] graph-node:not(:hover, [data-selected]) .sn-node-label,
+    &[data-label-mode="focus"]:has(graph-node[data-selected]) graph-node:not([data-selected], [data-neighbor-focused]) .sn-node-label {
+      visibility: hidden;
+    }
+
     & .content {
       position: absolute;
       top: 0;

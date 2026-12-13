@@ -624,6 +624,8 @@ export function computeAutoLayout(editor, options = {}) {
  * @param {number} [options.startX=60] - Starting X
  * @param {number} [options.startY=60] - Starting Y
  * @param {Object<string, string>} [options.dirPaths] - { nodeId: dirPath } — enables directory hierarchy detection
+ * @param {number} [options.targetAspect] - Width/height ratio to aim for: top-level subtrees wrap into
+ *   columns instead of one tall column, for example the aspect of the viewport that will show them
  * @returns {Object<string, { x: number, y: number }>}
  */
 export function computeTreeLayout(editor, options = {}) {
@@ -637,6 +639,7 @@ export function computeTreeLayout(editor, options = {}) {
     startY = 60,
     nodeSizes = null,
     dirPaths = null,
+    targetAspect = 0,
   } = options;
 
   function getSize(nodeId) {
@@ -752,23 +755,50 @@ export function computeTreeLayout(editor, options = {}) {
   let positions = {};
   let cursorY = startY;
 
-  function layoutSubtree(nodeId, depth) {
+  function layoutSubtree(target, nodeId, depth, originX) {
     let size = getSize(nodeId);
-    let x = startX + depth * (gapX + nodeWidth);
-    let y = cursorY;
-
-    positions[nodeId] = { x, y };
+    target[nodeId] = { x: originX + depth * (gapX + nodeWidth), y: cursorY };
     cursorY += size.h + gapY;
-
 
     let kids = children.get(nodeId) || [];
     for (const childId of kids) {
-      layoutSubtree(childId, depth + 1);
+      layoutSubtree(target, childId, depth + 1, originX);
     }
   }
 
-  for (const rootId of roots) {
-    layoutSubtree(rootId, 0);
+  if (!(targetAspect > 0) || roots.length < 2) {
+    for (const rootId of roots) {
+      layoutSubtree(positions, rootId, 0, startX);
+    }
+    return positions;
+  }
+
+  let blocks = roots.map((rootId) => {
+    let local = {};
+    cursorY = 0;
+    layoutSubtree(local, rootId, 0, 0);
+    let width = Math.max(...Object.entries(local).map(([id, pos]) => pos.x + getSize(id).w));
+    return { local, width, height: cursorY - gapY };
+  });
+  let area = blocks.reduce((sum, block) => sum + (block.width + gapX) * (block.height + gapY), 0);
+  let columnHeight = Math.max(
+    Math.max(...blocks.map((block) => block.height)),
+    Math.sqrt(area / targetAspect),
+  );
+  let columnX = startX;
+  let columnWidth = 0;
+  let y = startY;
+  for (const block of blocks) {
+    if (y > startY && y - startY + block.height > columnHeight) {
+      columnX += columnWidth + gapX;
+      columnWidth = 0;
+      y = startY;
+    }
+    for (const [id, pos] of Object.entries(block.local)) {
+      positions[id] = { x: columnX + pos.x, y: y + pos.y };
+    }
+    y += block.height + gapY;
+    columnWidth = Math.max(columnWidth, block.width);
   }
 
   return positions;

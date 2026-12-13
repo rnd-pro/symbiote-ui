@@ -137,4 +137,27 @@ sn-tree-view {
 sn-tree-view[hidden] {
   display: none;
 }
+
+/* horizontal-overflow="scroll": names keep one line at full length and only the tree content scrolls sideways;
+   the default (ellipsis) truncates them to the panel width. */
+sn-tree-panel[horizontal-overflow='scroll'] {
+  & .sn-tree-view {
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+
+  & .sn-tree-label {
+    text-overflow: clip;
+  }
+}
+
+/* hide-kind: the item kind stays in each row's accessible text but takes no room. */
+sn-tree-panel[hide-kind] .sn-tree-kind {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 `;

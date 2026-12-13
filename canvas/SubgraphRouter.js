@@ -101,10 +101,12 @@ export class SubgraphRouter {
       if (this.#isAutoRouting) return;
 
 
-      let hashPath = window.location.hash
-        .replace(`#${this.#config.hashPrefix}/`, '')
-        .split('?')[0]
-        .split('&')[0];
+      // A hash without a path under the prefix (`#graph?focus=...`) carries no drill state to walk up from.
+      let pathPrefix = `#${this.#config.hashPrefix}/`;
+      let hash = window.location.hash;
+      let hashPath = hash.startsWith(pathPrefix)
+        ? hash.slice(pathPrefix.length).split('?')[0].split('&')[0]
+        : '';
 
 
       let exitedDirPath = hashPath;
