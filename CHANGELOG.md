@@ -17,10 +17,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
-- `layout-sidebar` groups: `setPinnedSections()` adds a pinned group at the bottom with a divider, secondary styling,
-  its own scrolling and a header labelled by the host (`pinned-label`) that collapses it and emits
-  `sidebar-pinned-toggle`; `setPinnedCollapsed()` restores that state silently. The host `heading` attribute titles the
-  main list, which keeps scrolling on its own. Section items are focusable links with `aria-current`, Enter or Space
+- `layout-sidebar` groups: `setPinnedSections()` adds a pinned group after the main list, behind a thin divider, with
+  a header labelled by the host (`pinned-label`) that collapses it and emits `sidebar-pinned-toggle`;
+  `setPinnedCollapsed()` restores that state silently. Both groups share one scroll area and row styling: the pinned
+  group sits at the bottom while everything fits and scrolls with the list otherwise. The host `heading` attribute
+  titles the main list. Section items are focusable links with `aria-current`, Enter or Space
   selects one and the arrow keys, Home and End move between the items of both groups. `registerSection()` keeps a
   host `group` and `getSections({ group })` filters by it.
 - Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate

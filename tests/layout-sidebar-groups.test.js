@@ -94,9 +94,12 @@ test('section registry keeps a host group and filters by it', () => {
   assert.deepEqual(registry.getSections({ scope: 'home', group: '' }).map((section) => section.id), ['chats']);
 });
 
-test('layout sidebar renders a host heading and a pinned group apart from the main list', async () => {
+test('layout sidebar renders a host heading and a pinned group after the main list in one scroll area', async () => {
   let el = await mountSidebar();
+  let scroll = el.querySelector('.sb-scroll');
 
+  assert.deepEqual([...scroll.children].map((child) => child.className), ['sb-heading', 'sb-sections', 'sb-pinned']);
+  assert.equal(el.querySelector('.sb-pinned-sections').parentElement, el.querySelector('.sb-pinned'));
   assert.equal(el.querySelector('.sb-heading').textContent, 'Workspace A');
   assert.deepEqual(sectionIds(el.querySelector('.sb-sections')), ['chats', 'board']);
   assert.deepEqual(sectionIds(el.querySelector('.sb-pinned-sections')), ['groups', 'settings']);

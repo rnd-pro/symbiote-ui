@@ -167,13 +167,19 @@ export let sidebarStyles = css`
     }
   }
 
-  /* ═══════════════════════ Sections container ═══════════════════════ */
-  layout-sidebar .sb-sections {
+  /* ═══════════════════════ Scroll area: main list, then the pinned group ═══════════════════════ */
+  layout-sidebar .sb-scroll {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
-    min-block-size: var(--sn-layout-sidebar-sections-min-block-size, 64px);
+    min-block-size: 0;
     overflow-y: auto;
     overflow-x: hidden;
     ${themedScrollFadeBlockStyles}
+  }
+
+  layout-sidebar .sb-sections {
+    flex-shrink: 0;
     padding: var(--sn-step-2) 0;
 
     layout-sidebar[collapsed] & {
@@ -181,15 +187,13 @@ export let sidebarStyles = css`
     }
   }
 
-  /* ═══════════════════════ Pinned group ═══════════════════════ */
+  /* The free space above the pinned group keeps it at the bottom while everything fits. */
   layout-sidebar .sb-pinned {
     display: flex;
     flex-direction: column;
-    flex: 0 1 auto;
-    min-block-size: 0;
-    max-block-size: var(--sn-layout-sidebar-pinned-max-block-size, 50%);
+    flex-shrink: 0;
+    margin-block-start: auto;
     border-top: 1px solid var(--sn-layout-sidebar-pinned-border, var(--sn-sys-outline));
-    background: var(--sn-layout-sidebar-pinned-bg, color-mix(in oklab, var(--sn-sys-surface) 96%, var(--sn-sys-on-surface) 4%));
 
     &[hidden] {
       display: none;
@@ -251,26 +255,10 @@ export let sidebarStyles = css`
   }
 
   layout-sidebar .sb-pinned-sections {
-    min-block-size: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
     padding-bottom: var(--sn-step-2);
 
     layout-sidebar[pinned-collapsed] & {
       display: none;
-    }
-
-    & .sec-item {
-      font-size: var(--sn-text-sm);
-    }
-
-    & .sec-icon {
-      font-size: var(--sn-text-lg);
-    }
-
-    & .sec-label {
-      font-size: var(--sn-text-sm);
-      font-weight: 400;
     }
   }
 

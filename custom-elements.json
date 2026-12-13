@@ -38223,7 +38223,7 @@
        "type": {
         "text": "array"
        },
-       "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+       "description": "Section descriptors of the pinned group after the main list; it shares the scroll area and sits at the bottom while everything fits."
       },
       {
        "kind": "field",
@@ -38445,19 +38445,7 @@
        "description": "Theme CSS custom property consumed by layout-sidebar."
       },
       {
-       "name": "--sn-layout-sidebar-sections-min-block-size",
-       "description": "Theme CSS custom property consumed by layout-sidebar."
-      },
-      {
-       "name": "--sn-layout-sidebar-pinned-max-block-size",
-       "description": "Theme CSS custom property consumed by layout-sidebar."
-      },
-      {
        "name": "--sn-layout-sidebar-pinned-border",
-       "description": "Theme CSS custom property consumed by layout-sidebar."
-      },
-      {
-       "name": "--sn-layout-sidebar-pinned-bg",
        "description": "Theme CSS custom property consumed by layout-sidebar."
       },
       {
@@ -38518,7 +38506,7 @@
        {
         "name": "pinnedSections",
         "type": "array",
-        "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+        "description": "Section descriptors of the pinned group after the main list; it shares the scroll area and sits at the bottom while everything fits."
        },
        {
         "name": "pinnedCollapsed",
@@ -38640,10 +38628,7 @@
        "--sn-sidebar-collapsed-item-size",
        "--sn-sidebar-collapsed-item-radius",
        "--sn-sidebar-collapsed-sections-padding",
-       "--sn-layout-sidebar-sections-min-block-size",
-       "--sn-layout-sidebar-pinned-max-block-size",
        "--sn-layout-sidebar-pinned-border",
-       "--sn-layout-sidebar-pinned-bg",
        "--sn-sys-focus-ring"
       ],
       "status": "draft",
@@ -38813,7 +38798,7 @@
         {
          "name": "pinnedSections",
          "type": "array",
-         "description": "Section descriptors of the pinned group at the bottom; it scrolls apart from the main list."
+         "description": "Section descriptors of the pinned group after the main list; it shares the scroll area and sits at the bottom while everything fits."
         },
         {
          "name": "pinnedCollapsed",
@@ -38935,10 +38920,7 @@
         "--sn-sidebar-collapsed-item-size",
         "--sn-sidebar-collapsed-item-radius",
         "--sn-sidebar-collapsed-sections-padding",
-        "--sn-layout-sidebar-sections-min-block-size",
-        "--sn-layout-sidebar-pinned-max-block-size",
         "--sn-layout-sidebar-pinned-border",
-        "--sn-layout-sidebar-pinned-bg",
         "--sn-sys-focus-ring"
        ],
        "status": "draft",

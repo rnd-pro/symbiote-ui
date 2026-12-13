@@ -238,8 +238,9 @@ export class LayoutSidebar extends Symbiote {
   }
 
   /**
-   * Configure the pinned group at the bottom of the sidebar. It scrolls apart from the main list and its
-   * header, labelled by the host through the `pinned-label` attribute, collapses it.
+   * Configure the pinned group after the main list. Both share one scroll area: the group sits at the bottom
+   * while everything fits and scrolls with the list otherwise. Its header, labelled by the host through the
+   * `pinned-label` attribute, collapses it.
    * @param {Array<{id: string, icon: string, label: string, disabled?: boolean, visible?: boolean}>} items
    * @returns {void}
    */
