@@ -25413,6 +25413,10 @@
        "description": "Theme CSS custom property consumed by sn-data-table."
       },
       {
+       "name": "--sn-data-table-header-white-space",
+       "description": "Theme CSS custom property consumed by sn-data-table."
+      },
+      {
        "name": "--sn-data-table-row-border",
        "description": "Theme CSS custom property consumed by sn-data-table."
       },
@@ -25568,6 +25572,7 @@
        "--sn-data-table-header-size",
        "--sn-data-table-header-weight",
        "--sn-data-table-header-transform",
+       "--sn-data-table-header-white-space",
        "--sn-data-table-row-border",
        "--sn-data-table-cell-padding",
        "--sn-data-table-cell-size",
@@ -25725,6 +25730,7 @@
         "--sn-data-table-header-size",
         "--sn-data-table-header-weight",
         "--sn-data-table-header-transform",
+        "--sn-data-table-header-white-space",
         "--sn-data-table-row-border",
         "--sn-data-table-cell-padding",
         "--sn-data-table-cell-size",

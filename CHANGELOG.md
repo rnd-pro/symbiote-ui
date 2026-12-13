@@ -17,6 +17,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `sn-data-table`: `--sn-data-table-header-white-space` (default `nowrap`) lets a host wrap long header labels, so a
+  column is as wide as its cells rather than its label.
 - `sn-tree-panel` options: `horizontal-overflow="scroll"` keeps full item names on one line and scrolls only the
   tree content sideways (trackpad and Shift + wheel), with the filter fixed; the default `ellipsis` keeps truncating
   names to the panel width. `hide-kind` keeps each item kind in the accessible text of its row without drawing it.

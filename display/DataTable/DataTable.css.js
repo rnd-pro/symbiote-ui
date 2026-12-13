@@ -53,7 +53,7 @@ sn-data-table[hidden] {
   font-weight: var(--sn-data-table-header-weight, 500);
   line-height: var(--sn-data-table-line-height, 1.4);
   text-transform: var(--sn-data-table-header-transform, none);
-  white-space: nowrap;
+  white-space: var(--sn-data-table-header-white-space, nowrap);
 }
 
 .sn-data-table td {
