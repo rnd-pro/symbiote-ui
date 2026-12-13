@@ -73,6 +73,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 - `sn-tree-view` keyboard navigation brings the focused row into view inside its own scroll container, including the
   icon and label of a deeply indented row when the tree scrolls sideways; `scrollSelectedIntoView()` does the same.
   A refresh of the items keeps keyboard focus on the row with the same id.
+- `chat-composer`: the settings, plus, listening, microphone and send controls share one vertical centre. The input
+  height follows a wrapped placeholder or text again when the placeholder changes or the input width changes (panel
+  resize, sidebar toggle), so a long hint is not clipped at the top. The send hover uses
+  `--sn-composer-send-hover-bg` for an enabled button only (the generic icon-button hover no longer overrides it),
+  with a black or white icon chosen from the lightness of that background.
 - `parseGitDiffPatch` follows the line counts of each hunk header, so a removed `-- text` line or an added
   `++ text` line is shown as hunk content instead of being dropped as a `---` or `+++` file header.
 - `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and

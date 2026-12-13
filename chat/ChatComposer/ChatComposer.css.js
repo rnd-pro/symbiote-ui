@@ -82,7 +82,7 @@ chat-composer-usage-row-item {
 .composer-leading-controls {
   grid-column: 1;
   grid-row: 2;
-  align-self: end;
+  align-self: center;
   display: none;
   min-inline-size: 0;
 }
@@ -126,7 +126,7 @@ chat-composer[leading-controls] .composer-body > sn-button.btn-send {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  align-self: end;
+  align-self: center;
   justify-self: flex-end;
   gap: var(--sn-composer-control-gap);
   max-width: min(54cqi, var(--sn-composer-actions-max-inline-size, 460px));
@@ -137,13 +137,13 @@ chat-composer[leading-controls] .composer-body > sn-button.btn-send {
 .btn-mic {
   grid-column: 4;
   grid-row: 2;
-  align-self: end;
+  align-self: center;
 }
 
 .composer-body > sn-button.btn-send {
   grid-column: 5;
   grid-row: 2;
-  align-self: end;
+  align-self: center;
   justify-self: end;
 }
 
@@ -178,9 +178,11 @@ sn-button.btn-send[variant="icon"] .material-symbols-outlined {
   font-size: var(--sn-composer-send-icon-size);
 }
 
-sn-button.btn-send[variant="icon"]:hover {
+/* Matches the generic icon-button hover (enabled only) so the send hover token wins; the icon turns black or white
+   from the lightness of that background, whatever accent the host puts there. */
+sn-button.btn-send[variant="icon"]:hover:not([disabled]):not([loading]) {
   background: var(--sn-button-hover-bg, color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), var(--sn-sys-surface-raised)));
-  color: var(--sn-button-color);
+  color: oklch(from var(--sn-button-hover-bg, var(--sn-sys-accent)) clamp(0, (0.62 - l) * 1000, 1) 0 0);
   box-shadow: var(--sn-shadow-md);
   transform: scale(1.05);
 }
@@ -225,7 +227,7 @@ sn-button.btn-send[variant="icon"].btn-stop::after {
   container: composer-footer / inline-size;
   grid-column: 2;
   grid-row: 2;
-  align-self: end;
+  align-self: center;
   justify-self: stretch;
   display: flex;
   flex-wrap: nowrap;
@@ -1188,7 +1190,7 @@ chat-composer.drag-over .composer-body {
 @container composer-body (width <= 340px) {
   .composer-actions {
     justify-self: stretch;
-    align-self: end;
+    align-self: center;
     justify-content: flex-end;
   }
 

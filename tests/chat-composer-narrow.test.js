@@ -116,3 +116,45 @@ test('voice language control with empty title keeps the template default tooltip
 
   composer.remove();
 });
+
+test('input height is recalculated when the placeholder or the input width changes', async () => {
+  let observers = [];
+  globalThis.ResizeObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+      observers.push(this);
+    }
+
+    observe(target) {
+      this.target = target;
+    }
+
+    disconnect() {}
+  };
+  let composer = document.createElement('chat-composer');
+  document.body.append(composer);
+  await nextRenderTick();
+  let resizes = 0;
+  composer.resizeInput = () => {
+    resizes += 1;
+  };
+  let resizeTo = (width) => observers[0].callback([
+    {
+      contentRect: {
+        width,
+      },
+    },
+  ]);
+
+  composer.$.placeholder = 'provider-x/a-long-model-name + @ mentions + / workflows';
+  assert.equal(resizes, 1);
+  assert.equal(observers[0].target, composer.getInputElement());
+  resizeTo(320);
+  resizeTo(320);
+  resizeTo(0);
+  resizeTo(480);
+  assert.equal(resizes, 3);
+
+  composer.remove();
+  delete globalThis.ResizeObserver;
+});

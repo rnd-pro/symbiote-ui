@@ -2714,7 +2714,7 @@ test('chat composer exposes reusable voice controls and agent-facing metadata', 
   assert.match(styles, /\.composer-leading-controls[\s\S]*display: none/);
   assert.match(styles, /\[leading-controls\][\s\S]*\.composer-leading-controls[\s\S]*display: flex/);
   assert.match(styles, /\.composer-actions[\s\S]*justify-self: flex-end/);
-  assert.match(styles, /\.composer-actions[\s\S]*align-self: end/);
+  assert.match(styles, /\.composer-actions[\s\S]*align-self: center/);
   assert.match(styles, /\.composer-actions[\s\S]*flex-wrap: nowrap/);
   assert.match(styles, /\.composer-actions[\s\S]*max-width: min\(54cqi/);
   assert.match(styles, /\.composer-body textarea \{[\s\S]*grid-column: 1 \/ -1;[\s\S]*grid-row: 1/);
