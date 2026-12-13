@@ -8,6 +8,7 @@ graph-explorer-shell {
   overflow: hidden;
   background: var(--sn-sys-surface);
   contain: strict;
+  container: graph-explorer / inline-size;
 }
 
 graph-explorer-shell .graph-explorer-canvas-layer,
@@ -130,6 +131,24 @@ graph-explorer-shell .graph-explorer-stats {
   color: var(--sn-sys-on-surface-dim);
   font-family: var(--sn-font);
   font-size: var(--sn-graph-explorer-stats-size, 10px);
+}
+
+@container graph-explorer (max-width: 720px) {
+  graph-explorer-shell .graph-explorer-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  graph-explorer-shell .graph-explorer-btn:has(.material-symbols-outlined) {
+    gap: 0;
+    padding: var(--sn-graph-explorer-compact-button-padding, 4px 6px);
+    font-size: 0;
+  }
+
+  graph-explorer-shell .graph-explorer-toolbar-sep {
+    display: none;
+  }
 }
 
 graph-explorer-shell .graph-explorer-stat-val {
