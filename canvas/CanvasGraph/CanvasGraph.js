@@ -56,6 +56,7 @@ import {
   viewportToCameraCenter,
 } from './CanvasGraphViewport.js';
 import { resolveWheelZoomFactor } from '../../interactions/Zoom.js';
+import { ViewportAutoFit } from '../ViewportAutoFit.js';
 import { renderNow } from '../../core/render-clock.js';
 import {
   CanvasGraphMediaImages,
@@ -853,7 +854,12 @@ export class CanvasGraph extends Symbiote {
       4: { edges: [], nodes: [] }
     };
 
-    const resizeObserver = new ResizeObserver(() => this.resizeCanvas());
+    this._autoFit = new ViewportAutoFit((options) => this.fitView({ ...options, animate: false, refitOnResize: true }));
+    const resizeObserver = new ResizeObserver((entries) => {
+      this.resizeCanvas();
+      let rect = entries[entries.length - 1]?.contentRect;
+      if (rect) this._autoFit.handleResize(rect.width, rect.height);
+    });
     resizeObserver.observe(this);
     this.resizeCanvas();
 
@@ -875,6 +881,7 @@ export class CanvasGraph extends Symbiote {
 
   disconnectedCallback() {
     if (this._layoutSuspendReason === 'layout-move') return;
+    this._autoFit?.release();
     this._loopRunning = false;
     if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
     this._cancelThemeSync?.();
@@ -1156,12 +1163,28 @@ export class CanvasGraph extends Symbiote {
     return Math.max(minZoom, Math.min(MAX_CANVAS_GRAPH_ZOOM, zoom));
   }
 
+  /**
+   * Fit the visible level into the canvas.
+   * @param {number|{padding?: number, animate?: boolean, minZoom?: number, maxZoom?: number, viewportEase?: string, refitOnResize?: boolean}} [padding]
+   *   Padding, or options; `refitOnResize` repeats this fit when the canvas is resized or revealed until a manual pan, zoom or focus
+   * @param {boolean} [animate]
+   * @returns {boolean}
+   */
   fitView(padding = 60, animate = true) {
+    let opts = normalizeFitViewArgs(padding, animate);
+    if (padding && typeof padding === 'object' && padding.refitOnResize === true) {
+      this._autoFit?.arm({
+        padding: opts.padding,
+        minZoom: opts.minZoom,
+        maxZoom: opts.maxZoom,
+      });
+    } else {
+      this._autoFit?.release();
+    }
     if (!this.nodePositions.size) return false;
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return false;
 
-    let opts = normalizeFitViewArgs(padding, animate);
     let fit = resolveCanvasGraphViewportFit({
       frame: this._getVisibleGraphFrame(),
       rect,
@@ -1236,6 +1259,7 @@ export class CanvasGraph extends Symbiote {
   }
 
   fitNodes(nodeIds, options = {}) {
+    this._autoFit?.release();
     let ids = normalizeFocusNodeIds(nodeIds);
     if (ids.length === 0) return false;
 
@@ -1394,6 +1418,7 @@ export class CanvasGraph extends Symbiote {
   }
 
   setViewport(viewport = {}) {
+    this._autoFit?.release();
     if (!Number.isFinite(viewport.zoom)
       || !Number.isFinite(viewport.panX)
       || !Number.isFinite(viewport.panY)) {
@@ -1853,6 +1878,7 @@ export class CanvasGraph extends Symbiote {
   }
 
   flyToNode(nodeId, options = {}) {
+    this._autoFit?.release();
     const node = this.graphDB?.nodes.get(nodeId);
     if (node && node.parentId) {
       if (node.parentId !== this.currentGroupId) {
@@ -4183,6 +4209,7 @@ export class CanvasGraph extends Symbiote {
   }
 
   _startPinchGesture() {
+    this._autoFit?.release();
     let [first, second] = this._getPinchPointers();
     if (!first || !second) return false;
     let distance = getPointerDistance(first, second);
@@ -4275,6 +4302,7 @@ export class CanvasGraph extends Symbiote {
       return false;
     }
     let factor = resolveWheelZoomFactor(event);
+    this._autoFit?.release();
     let targetZoom = Number.isFinite(this._targetZoom) ? this._targetZoom : this.zoom;
     if (!Number.isFinite(factor) || factor <= 0 || !Number.isFinite(targetZoom)) return false;
     let rect = this.canvas.getBoundingClientRect();
@@ -4394,6 +4422,7 @@ export class CanvasGraph extends Symbiote {
         this.hoverNode = null;
         this._setHoverAction('');
       } else if (this.isPanning) {
+        this._autoFit?.release();
         this._wakeLoop();  // Panning — resume rendering
         this.panX = this.panStart.x + (e.clientX - this.panStart.px);
         this.panY = this.panStart.y + (e.clientY - this.panStart.py);

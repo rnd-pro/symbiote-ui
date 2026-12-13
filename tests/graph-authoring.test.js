@@ -323,7 +323,7 @@ describe('SelectionSync Connection Focus', () => {
     let settleBlock = source.match(/_settleConnectionsAfterViewport\(passes = 3, metadata = null\) \{([\s\S]*?)\n  \}/)?.[1] || '';
     assert.match(settleBlock, /_scheduleConnectionSettleRefresh\(passes, metadata\)/);
     assert.doesNotMatch(settleBlock, /refreshConnections/);
-    assert.match(source, /fitView\(options = \{\}\) \{\s+let fitted = this\._viewport\?\.fitView\(options\);\s+this\._settleConnectionsAfterViewport\(3\);\s+return fitted !== false;/);
+    assert.match(source, /fitView\(options = \{\}\) \{[\s\S]*?let fitted = this\._viewport\?\.fitView\(fitOptions\);\s+this\._settleConnectionsAfterViewport\(3\);\s+return fitted !== false;/);
     assert.match(source, /selectNode\(nodeId\) \{\s+let options = this\._activeFocusTransitionOptions \|\| \{\};\s+let prepared = this\._prepareFocusTransition\(nodeId, options\);/);
     assert.match(source, /this\._runFocusTransition\(nodeId, prepared, options\);/);
     assert.match(source, /this\._connRenderer\?\.getRouteBetweenNodes\?\.\(fromId, target\)/);

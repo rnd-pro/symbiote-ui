@@ -194,7 +194,7 @@ export class SelectionSync {
 
 
     let inspector = this.#canvas.ref.inspector;
-    if (inspector) {
+    if (inspector && this.#canvas._inspectorEnabled !== false) {
       inspector._canvas = this.#canvas;
       if (selectedNodes.size === 1) {
         let nodeId = [...selectedNodes][0];
