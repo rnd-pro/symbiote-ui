@@ -4584,6 +4584,7 @@ export let COMPONENTS = [
         { name: 'getSelection', type: 'function', description: 'Returns the engine selection as { startLine, endLine }, or null on the basic viewer.' },
         { name: 'positionAt', type: 'function', description: 'Returns { line, column, text } at the caret, or under a point given in client coordinates; null without a file.' },
         { name: 'navigationRequest', type: 'function', description: 'Returns the sn-source-navigate detail for definition or references of the symbol at the caret or under a point; hosts call it for their own navigation commands.' },
+        { name: 'focusCode', type: 'function', description: "Moves keyboard focus to the code: the engine view, or the basic viewer's text (hosts call it after a navigation jump)." },
         { name: 'setSourceEngine', type: 'function', description: 'Sets a shared engine loader (display/source-engine createSourceEngineLoader); the engine loads on the first source text, and the code-block stays the basic viewer while it loads and when it fails.' },
         { name: 'getSourceEngineState', type: 'function', description: 'Returns { state, engine, active } of the source engine.' },
         { name: 'setDiagnostics', type: 'function', description: 'Passes diagnostics to the engine and the nested code-block.' },

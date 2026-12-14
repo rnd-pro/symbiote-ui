@@ -114,6 +114,13 @@ export class SourceViewerEngine {
     return this.active ? this.slot.handle.positionAt(point) : null;
   }
 
+  /** @returns {boolean} whether the engine view took focus */
+  focus() {
+    if (!this.active) return false;
+    this.slot.handle.focus();
+    return true;
+  }
+
   #syncDisplay() {
     let handle = this.slot.handle;
     if (!handle || !this.#document) return;

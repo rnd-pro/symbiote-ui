@@ -387,6 +387,12 @@ export class SourceViewer extends Symbiote {
     this.scrollToLine(line);
   }
 
+  /** Moves keyboard focus to the code: the engine view, or the basic viewer's text. */
+  focusCode() {
+    if (this._engine.focus()) return;
+    this.getCodeBlock()?.querySelector(".cb-scroll")?.focus({ preventScroll: true });
+  }
+
   /** @returns {{ startLine: number, endLine: number } | null} the engine selection; the basic viewer has none */
   getSelection() {
     return this._engine.getSelection();

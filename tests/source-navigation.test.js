@@ -154,6 +154,36 @@ test('source-viewer: a line revealed while the engine loads is shown once it tak
   });
 });
 
+// A jump reloads the viewer's content, so the host returns focus to the code for the next F12 or Back key.
+test('source-viewer: focusCode focuses the engine view, or the basic viewer text', async () => {
+  document.body.innerHTML = '';
+  let viewer = document.createElement('source-viewer');
+  document.body.append(viewer);
+  await tick();
+  let focused = [];
+  let scroll = viewer.getCodeBlock().querySelector('.cb-scroll');
+  scroll.focus = () => focused.push('basic');
+  viewer.showFile({
+    path: 'src/basic.js',
+    raw: 'let a = 1;\n',
+  });
+  viewer.focusCode();
+  viewer.setSourceEngine(contract.createSourceEngineLoader(() => createTestSourceEngine()));
+  viewer.showFile({
+    path: 'src/engine.js',
+    raw: 'let b = 2;\n',
+  });
+  await tick();
+  await tick();
+  assert.equal(viewer.hasAttribute('engine-active'), true);
+  viewer._engine.handle.focus = () => focused.push('engine');
+  viewer.focusCode();
+  assert.deepEqual(focused, [
+    'basic',
+    'engine',
+  ]);
+});
+
 test('quick open ranking: a name prefix, then a name match at a word start, before scattered matches', () => {
   let files = [
     'src/node/audit-runner.js',
