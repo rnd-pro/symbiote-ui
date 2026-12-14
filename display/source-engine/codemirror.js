@@ -139,6 +139,19 @@ function mountView(container, options = {}) {
       return selectionLines(view.state);
     },
     getSelection: () => selectionLines(view.state),
+    positionAt(point) {
+      let pos = point ? view.posAtCoords({
+        x: point.x,
+        y: point.y,
+      }) : view.state.selection.main.head;
+      if (pos == null) return null;
+      let line = view.state.doc.lineAt(pos);
+      return {
+        line: line.number,
+        column: pos - line.from + 1,
+        text: line.text,
+      };
+    },
     setDecorations(list) {
       let decorations = normalizeSourceDecorations(list)
         .filter((item) => item.startLine <= view.state.doc.lines);

@@ -34,6 +34,8 @@ export class SourceViewerEngine {
   /** @type {{ text: string, language: string, path: string, repository: string, revision: string } | null} */
   #document = null;
   #diagnostics = [];
+  /** A line revealed while the engine was loading: shown once the engine takes the document. */
+  #pendingLine = null;
 
   /**
    * @param {HTMLElement & { $: any, getCodeBlock: () => any }} viewer
@@ -69,6 +71,7 @@ export class SourceViewerEngine {
    * @param {{ text: string, language: string, path: string, repository?: string, revision?: string }} document
    */
   showText(document) {
+    this.#pendingLine = null;
     this.#document = {
       repository: '',
       revision: '',
@@ -88,6 +91,7 @@ export class SourceViewerEngine {
   /** Something other than source text (rendered Markdown, an image, a directory) takes the view. */
   showOther() {
     this.#document = null;
+    this.#pendingLine = null;
     this.viewer.toggleAttribute('engine-active', false);
   }
 
@@ -97,11 +101,17 @@ export class SourceViewerEngine {
   }
 
   revealLine(line) {
-    return this.active ? this.slot.handle.revealLine(line) : null;
+    if (this.active) return this.slot.handle.revealLine(line);
+    if (this.#document) this.#pendingLine = line;
+    return null;
   }
 
   getSelection() {
     return this.active ? this.slot.handle.getSelection() : null;
+  }
+
+  positionAt(point) {
+    return this.active ? this.slot.handle.positionAt(point) : null;
   }
 
   #syncDisplay() {
@@ -109,6 +119,8 @@ export class SourceViewerEngine {
     if (!handle || !this.#document) return;
     handle.setDocument(this.#document);
     handle.setDecorations(diagnosticsToDecorations(this.#diagnostics));
+    if (this.#pendingLine) handle.revealLine(this.#pendingLine);
+    this.#pendingLine = null;
     let codeBlock = this.viewer.getCodeBlock();
     if (codeBlock?.$) codeBlock.$.code = '';
     this.viewer.toggleAttribute('engine-active', true);

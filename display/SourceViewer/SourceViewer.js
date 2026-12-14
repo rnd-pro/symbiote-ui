@@ -9,6 +9,8 @@ import {
   normalizeSourceSyntaxTheme,
 } from "../source-contract.js";
 import { SourceViewerEngine } from "./source-viewer-engine.js";
+import { basicPositionAt, installSourceNavigation } from "./source-viewer-navigation.js";
+import { createNavigationRequest } from "../source-engine/contract.js";
 import { getSourceLanguage } from "./source-paths.js";
 
 export { buildDirectoryInfo, getSourceLanguage, isDirectoryLikePath } from "./source-paths.js";
@@ -59,6 +61,9 @@ export class SourceViewer extends Symbiote {
   });
 
   renderCallback() {
+    // The basic viewer's text takes focus, so its caret and F12 work by keyboard as well as in the engine view.
+    this.getCodeBlock()?.querySelector(".cb-scroll")?.setAttribute("tabindex", "0");
+    this._removeNavigation = installSourceNavigation(this);
     this.sub("hasFile", (value) => {
       this.toggleAttribute("has-file", value);
     });
@@ -373,6 +378,8 @@ export class SourceViewer extends Symbiote {
       this._engine.revealLine(line);
       return;
     }
+    // While an engine loads, it reveals the line once it takes the text.
+    this._engine.revealLine(line);
     this.getCodeBlock()?.scrollToLine?.(line);
   }
 
@@ -383,6 +390,30 @@ export class SourceViewer extends Symbiote {
   /** @returns {{ startLine: number, endLine: number } | null} the engine selection; the basic viewer has none */
   getSelection() {
     return this._engine.getSelection();
+  }
+
+  /**
+   * The line, column and line text at the caret, or under a point given in client coordinates.
+   * @param {{ x: number, y: number }} [point]
+   * @returns {{ line: number, column: number, text: string } | null}
+   */
+  positionAt(point) {
+    if (this._engine.active) return this._engine.positionAt(point);
+    return basicPositionAt(this.getCodeBlock(), point);
+  }
+
+  /**
+   * What F12, Shift+F12 and Cmd/Ctrl+click send as `sn-source-navigate`: the symbol at the caret or under a point,
+   * with this file's path, repository and revision. Hosts call it for their own navigation commands.
+   * @param {'definition' | 'references'} kind
+   * @param {{ x: number, y: number }} [point]
+   */
+  navigationRequest(kind, point) {
+    if (!this.$.hasFile || this.$.viewMode === "rendered") return null;
+    return createNavigationRequest({
+      path: this._currentPath || "",
+      ...this._sourceContext,
+    }, this.positionAt(point), kind);
   }
 
   setDiagnostics(messages) {
@@ -397,6 +428,7 @@ export class SourceViewer extends Symbiote {
 
   destroyCallback() {
     super.destroyCallback?.();
+    this._removeNavigation?.();
     this._engine.dispose();
   }
 }

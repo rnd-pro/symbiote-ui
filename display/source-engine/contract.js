@@ -16,7 +16,14 @@ export const SOURCE_ENGINE_EVENTS = Object.freeze({
   state: 'sn-source-engine-state',
   selection: 'sn-source-selection-change',
   comment: 'sn-source-comment-request',
+  navigate: 'sn-source-navigate',
 });
+
+/** What a navigation request asks the host for: a symbol's definition or its references. */
+export const SOURCE_NAVIGATION_KINDS = Object.freeze([
+  'definition',
+  'references',
+]);
 
 export const SOURCE_VIEW_METHODS = Object.freeze([
   'setDocument',
@@ -26,6 +33,7 @@ export const SOURCE_VIEW_METHODS = Object.freeze([
   'setSelection',
   'getSelection',
   'setDecorations',
+  'positionAt',
   'requestComment',
   'focus',
   'dispose',
@@ -146,6 +154,53 @@ export function normalizeLineRange(value) {
   return {
     startLine: Math.min(startLine, endLine),
     endLine: Math.max(startLine, endLine),
+  };
+}
+
+const IDENTIFIER_CHAR = /[\p{L}\p{N}_$]/u;
+
+/**
+ * The identifier that contains a column of a line, or ends right before it (a caret after a name).
+ * @param {string} text line text
+ * @param {number} column 1-based column
+ * @returns {{ name: string, startColumn: number, endColumn: number } | null}
+ */
+export function symbolAt(text, column) {
+  let line = cleanString(text);
+  let index = Math.trunc(Number(column)) - 1;
+  if (!Number.isInteger(index) || index < 0 || index > line.length) return null;
+  if (!IDENTIFIER_CHAR.test(line[index] || '') && IDENTIFIER_CHAR.test(line[index - 1] || '')) index--;
+  if (!IDENTIFIER_CHAR.test(line[index] || '')) return null;
+  let start = index;
+  let end = index + 1;
+  while (start > 0 && IDENTIFIER_CHAR.test(line[start - 1])) start--;
+  while (end < line.length && IDENTIFIER_CHAR.test(line[end])) end++;
+  let name = line.slice(start, end);
+  if (/^\p{N}/u.test(name)) return null;
+  return {
+    name,
+    startColumn: start + 1,
+    endColumn: end + 1,
+  };
+}
+
+/**
+ * A navigation request: the symbol at a document position, for the host to resolve (definition or references).
+ * @param {any} document source document: path, repository, revision
+ * @param {{ line: number, column: number, text: string } | null} position
+ * @param {string} kind one of SOURCE_NAVIGATION_KINDS
+ */
+export function createNavigationRequest(document, position, kind) {
+  let symbol = position ? symbolAt(position.text, position.column) : null;
+  if (!symbol || !SOURCE_NAVIGATION_KINDS.includes(kind)) return null;
+  return {
+    kind,
+    symbol: symbol.name,
+    path: cleanString(document?.path),
+    repository: cleanString(document?.repository),
+    revision: cleanString(document?.revision),
+    line: position.line,
+    column: symbol.startColumn,
   };
 }
 

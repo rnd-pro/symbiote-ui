@@ -150,6 +150,24 @@ export const sourceEngineContractCases = Object.freeze([
     },
   },
   {
+    name: 'view reports the position of its selection head with the line text',
+    run: async ({ engine, assert, createContainer }) => {
+      let view = engine.mountView(createContainer(), {
+        document: {
+          text: CONTRACT_SAMPLE_TEXT,
+          language: 'js',
+        },
+      });
+      view.revealLine(5);
+      assert.deepEqual(view.positionAt(), {
+        line: 5,
+        column: 1,
+        text: 'export function sub(a, b) {',
+      });
+      view.dispose();
+    },
+  },
+  {
     name: 'view reports selection changes and comment requests by line',
     run: async ({ engine, assert, createContainer }) => {
       let selections = [];

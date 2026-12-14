@@ -41,9 +41,11 @@ export function createTestSourceEngine(options = {}) {
         startLine: 1,
         endLine: 1,
       };
+      let column = 1;
       let decorations = [];
       let pre = renderLines(container, document.text);
-      let lineCount = () => Math.max(1, document.text.split('\n').length);
+      let lines = () => document.text.split('\n');
+      let lineCount = () => Math.max(1, lines().length);
       return {
         setDocument(value) {
           record('setDocument', [value]);
@@ -53,6 +55,7 @@ export function createTestSourceEngine(options = {}) {
             startLine: 1,
             endLine: 1,
           };
+          column = 1;
         },
         getDocument: () => ({
           ...document,
@@ -65,6 +68,7 @@ export function createTestSourceEngine(options = {}) {
             startLine: target,
             endLine: target,
           };
+          column = 1;
           return target;
         },
         setSelection(range) {
@@ -74,6 +78,7 @@ export function createTestSourceEngine(options = {}) {
               startLine: Math.min(next.startLine, lineCount()),
               endLine: Math.min(next.endLine, lineCount()),
             };
+            column = Math.max(1, Math.trunc(Number(range.column)) || 1);
           }
           viewOptions.onSelectionChange?.({
             ...selection,
@@ -90,6 +95,15 @@ export function createTestSourceEngine(options = {}) {
           return decorations.length;
         },
         getDecorations: () => decorations.slice(),
+        // No layout here: a pointer position is unknown; without one the position is the selection head.
+        positionAt(point) {
+          if (point) return null;
+          return {
+            line: selection.endLine,
+            column,
+            text: lines()[selection.endLine - 1] || '',
+          };
+        },
         requestComment() {
           let request = {
             side: 'modified',

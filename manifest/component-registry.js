@@ -4582,6 +4582,8 @@ export let COMPONENTS = [
         { name: 'scrollToLine', type: 'function', description: 'Scrolls the engine or the nested code-block to a line.' },
         { name: 'revealLine', type: 'function', description: 'Reveals a line and, with an engine, moves the selection there.' },
         { name: 'getSelection', type: 'function', description: 'Returns the engine selection as { startLine, endLine }, or null on the basic viewer.' },
+        { name: 'positionAt', type: 'function', description: 'Returns { line, column, text } at the caret, or under a point given in client coordinates; null without a file.' },
+        { name: 'navigationRequest', type: 'function', description: 'Returns the sn-source-navigate detail for definition or references of the symbol at the caret or under a point; hosts call it for their own navigation commands.' },
         { name: 'setSourceEngine', type: 'function', description: 'Sets a shared engine loader (display/source-engine createSourceEngineLoader); the engine loads on the first source text, and the code-block stays the basic viewer while it loads and when it fails.' },
         { name: 'getSourceEngineState', type: 'function', description: 'Returns { state, engine, active } of the source engine.' },
         { name: 'setDiagnostics', type: 'function', description: 'Passes diagnostics to the engine and the nested code-block.' },
@@ -4630,6 +4632,19 @@ export let COMPONENTS = [
             { name: 'path', type: 'string' },
             { name: 'startLine', type: 'number' },
             { name: 'endLine', type: 'number' },
+          ],
+        },
+        {
+          name: 'sn-source-navigate',
+          description: 'Requests navigation for the symbol at the caret (F12: definition, Shift+F12: references) or under the pointer (Cmd/Ctrl+click: definition); the host resolves it.',
+          detail: [
+            { name: 'kind', type: 'string', required: true },
+            { name: 'symbol', type: 'string', required: true },
+            { name: 'path', type: 'string' },
+            { name: 'repository', type: 'string' },
+            { name: 'revision', type: 'string' },
+            { name: 'line', type: 'number' },
+            { name: 'column', type: 'number' },
           ],
         },
         {
