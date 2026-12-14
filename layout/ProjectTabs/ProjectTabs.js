@@ -288,7 +288,6 @@ export class ProjectTabs extends Symbiote {
     this.removeEventListener('drop', this.#onDrop);
     this.removeEventListener('dragend', this.#onDragEnd);
     this.removeEventListener('contextmenu', this.#onContextMenu);
-    this.ref.bar?.removeEventListener('wheel', this.#onWheel);
     super.disconnectedCallback?.();
   }
 

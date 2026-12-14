@@ -54,6 +54,8 @@ export class GraphTabs extends Symbiote {
   init$ = {
     tabItems: [],
     newTabTitle: translate('tabs.new'),
+    // Items bind `^onCloseTab`; the ancestor lookup only finds keys registered in state.
+    onCloseTab: (event) => this.onCloseTab(event),
   };
 
   /** @type {TabPage[]} */

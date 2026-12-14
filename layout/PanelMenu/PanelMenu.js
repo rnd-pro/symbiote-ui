@@ -30,6 +30,8 @@ export class PanelMenu extends Symbiote {
     },
   };
 
+  #outsideClickTimer = 0;
+
   /**
    * Show menu at position
    * @param {number} x
@@ -57,21 +59,22 @@ export class PanelMenu extends Symbiote {
     bringOverlayToFront(this);
     this.$.visible = true;
 
-
-    if (typeof setTimeout !== 'undefined') {
-      setTimeout(() => {
-        if (typeof document !== 'undefined') {
-          document.addEventListener('pointerdown', this._onOutsideClick);
-        }
-      }, 0);
-    }
+    // Deferred so the click that opened the menu does not close it.
+    this.#stopOutsideClicks();
+    this.#outsideClickTimer = setTimeout(() => {
+      document.addEventListener('pointerdown', this._onOutsideClick);
+    }, 0);
   }
 
   hide() {
     this.$.visible = false;
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('pointerdown', this._onOutsideClick);
-    }
+    this.#stopOutsideClicks();
+  }
+
+  #stopOutsideClicks() {
+    clearTimeout(this.#outsideClickTimer);
+    this.#outsideClickTimer = 0;
+    document.removeEventListener('pointerdown', this._onOutsideClick);
   }
 
   _onOutsideClick = (e) => {
@@ -80,10 +83,8 @@ export class PanelMenu extends Symbiote {
     }
   };
 
-  disconnectedCallback() {
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('pointerdown', this._onOutsideClick);
-    }
+  destroyCallback() {
+    this.#stopOutsideClicks();
   }
 }
 
