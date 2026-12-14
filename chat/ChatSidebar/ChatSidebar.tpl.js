@@ -8,8 +8,8 @@ export default html`
     </button>
     <span class="nav-title" ${{ textContent: 'title' }}></span>
     <div class="nav-spacer"></div>
-    <button class="nav-btn" ${{ onclick: 'onToggleNav' }}>
-      <span class="material-symbols-outlined chat-nav-collapse-icon">chevron_left</span>
+    <button class="nav-btn" ref="toggleNavBtn" ${{ onclick: 'onToggleNav' }}>
+      <span class="material-symbols-outlined chat-nav-collapse-icon" aria-hidden="true">chevron_left</span>
     </button>
   </div>
   <div class="chat-items" itemize="chats" item-tag="chat-sidebar-item"></div>

@@ -70,10 +70,11 @@ chat-sidebar-shell[resizing] .chat-nav  {
 .chat-nav-header {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   gap: var(--sn-chat-sidebar-header-gap, 2px);
   padding: var(--sn-chat-sidebar-header-padding, 2px 4px);
-  min-height: var(--sn-chat-sidebar-header-min-height, 28px);
-  background: var(--sn-sys-surface-raised);
+  min-height: var(--sn-header-pane-min-height, 36px);
+  background: var(--sn-header-pane-bg, var(--sn-sys-surface-raised));
   border-bottom: none;
   flex-shrink: 0;
 }
@@ -94,13 +95,13 @@ chat-sidebar-shell[resizing] .chat-nav  {
 }
 
 .chat-nav-header .nav-title {
-  font-size: var(--sn-chat-sidebar-title-size, 11px);
-  font-weight: 600;
-  color: var(--sn-sys-on-surface-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: var(--sn-header-pane-title-size, 12px);
+  font-weight: var(--sn-header-pane-title-weight, 650);
+  color: var(--sn-sys-on-surface);
+  text-transform: var(--sn-header-pane-title-transform, none);
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-nav[collapsed] .nav-title  {

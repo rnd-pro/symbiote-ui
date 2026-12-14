@@ -4,6 +4,7 @@ import { itemizeProcessor as positionalItemize } from '@symbiotejs/symbiote/core
 import '../ChatMessageItem/ChatMessageItem.js';
 import { withUniqueItemIds } from '../chat-event-items.js';
 import { translate } from '../../locale/index.js';
+import { setControlLabel } from '../control-label.js';
 import css from './ChatTranscript.css.js';
 
 function emit(el, type, detail = {}) {
@@ -41,6 +42,7 @@ export class ChatTranscript extends Symbiote {
     liveStatusIcon: 'pending',
     liveStatusText: '',
     liveStatusIconClass: 'material-symbols-outlined spin-icon',
+    scrollBottomLabel: '',
     onScroll: () => {
       this.updateScrollBottomButton();
       emit(this, 'chat-transcript-scroll', this.getScrollState());
@@ -55,6 +57,7 @@ export class ChatTranscript extends Symbiote {
   };
 
   renderCallback() {
+    this.sub('scrollBottomLabel', (label) => setControlLabel(this.ref.scrollBottomBtn, label));
     if (!this._messageItemsSubscriptionReady) {
       this._messageItemsSubscriptionReady = true;
       this.sub('messageItems', (items) => {
@@ -215,6 +218,14 @@ export class ChatTranscript extends Symbiote {
       container.scrollTop = container.scrollHeight;
     }
     this.updateScrollBottomButton();
+  }
+
+  /**
+   * Title and accessible name of the scroll-to-bottom button, from the host. Without it the button has no name.
+   * @param {{ scrollBottom?: string }} [labels]
+   */
+  setControlLabels({ scrollBottom = '' } = {}) {
+    this.$.scrollBottomLabel = String(scrollBottom || '');
   }
 
   updateScrollBottomButton() {
@@ -475,8 +486,8 @@ ChatTranscript.template = html`
     <span>{{liveStatusText}}</span>
   </div>
 </div>
-<button class="scroll-bottom-btn" ref="scrollBottomBtn" title="Scroll to bottom" ${{ onclick: 'onScrollToBottom' }}>
-  <span class="material-symbols-outlined">arrow_downward</span>
+<button class="scroll-bottom-btn" ref="scrollBottomBtn" ${{ onclick: 'onScrollToBottom' }}>
+  <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
 </button>
 `;
 

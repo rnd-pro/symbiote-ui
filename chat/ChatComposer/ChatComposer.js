@@ -9,7 +9,40 @@ import {
   wakeCommandCandidates,
   matchVoiceCommandAtEnd,
 } from '../voice-input-defaults.js';
+import { setControlLabel } from '../control-label.js';
 import css from './ChatComposer.css.js';
+
+// Icon buttons named by host text: the label key of setControlLabels, the button ref, and the setVoiceControls
+// entry whose title, when given, names the button instead.
+/** @type {Readonly<Record<string, { ref: string, voiceControl?: string }>>} */
+const CONTROL_LABELS = Object.freeze({
+  voiceApprove: {
+    ref: 'voiceApproveBtn',
+  },
+  voiceSend: {
+    ref: 'voiceSendBtn',
+  },
+  wakeListen: {
+    ref: 'wakeListenBtn',
+    voiceControl: 'wakeListen',
+  },
+  voiceResponse: {
+    ref: 'voiceResponseBtn',
+    voiceControl: 'response',
+  },
+  voicePresent: {
+    ref: 'voicePresentBtn',
+    voiceControl: 'present',
+  },
+  voiceCommand: {
+    ref: 'voiceCommandBtn',
+    voiceControl: 'command',
+  },
+  voiceInput: {
+    ref: 'voiceInputBtn',
+    voiceControl: 'input',
+  },
+});
 
 function emit(el, type, detail = {}) {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
@@ -299,6 +332,7 @@ export class ChatComposer extends Symbiote {
     isSending: false,
     sendLabel: '',
     stopLabel: '',
+    removeContextLabel: '',
 
     onInput: (event) => {
       let input = event.target;
@@ -1461,6 +1495,29 @@ export class ChatComposer extends Symbiote {
     this.$.stopLabel = String(stop || '');
   }
 
+  /**
+   * Titles and accessible names of the icon buttons, from the host: voiceApprove, voiceSend, wakeListen,
+   * voiceResponse, voicePresent, voiceCommand, voiceInput and removeContext (the remove button of an attached
+   * context). A button without host text has no name. A voice control title given to setVoiceControls wins.
+   * @param {Record<string, string>} [labels]
+   */
+  setControlLabels(labels = {}) {
+    this._controlLabels = {
+      ...this._controlLabels,
+      ...labels,
+    };
+    this.$.removeContextLabel = String(this._controlLabels.removeContext || '');
+    this._syncControlLabels();
+  }
+
+  _syncControlLabels() {
+    let labels = this._controlLabels || {};
+    for (let [key, { ref, voiceControl }] of Object.entries(CONTROL_LABELS)) {
+      let label = (voiceControl && this._voiceControls?.[voiceControl]?.title) || labels[key];
+      setControlLabel(this.ref[ref], String(label || ''));
+    }
+  }
+
   setVoiceControls(config = {}) {
     let current = this._voiceControls || {};
     this._voiceControls = {
@@ -1575,14 +1632,7 @@ export class ChatComposer extends Symbiote {
     btn.classList.toggle('btn-stop', sending);
     icon.textContent = sending ? 'stop' : 'arrow_upward';
     btn.setAttribute('aria-busy', sending ? 'true' : 'false');
-    let label = sending ? this.$.stopLabel : this.$.sendLabel;
-    if (label) {
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('title', label);
-    } else {
-      btn.removeAttribute('aria-label');
-      btn.removeAttribute('title');
-    }
+    setControlLabel(btn, sending ? this.$.stopLabel : this.$.sendLabel);
   }
 
   _syncDisabledState() {
@@ -1626,6 +1676,7 @@ export class ChatComposer extends Symbiote {
     this._syncVoiceCommand(this._voiceControls?.command || {});
     this._syncVoiceLanguage(this._voiceControls?.language || {});
     this._syncDisabledState();
+    this._syncControlLabels();
   }
 
   _syncVoiceInput({ visible = false, state = 'idle', enabled = true } = {}) {
@@ -1673,17 +1724,13 @@ export class ChatComposer extends Symbiote {
     btn.classList.toggle('speaking', Boolean(speaking));
   }
 
-  _syncVoicePresent({ visible = false, enabled = true, active = false, title = '' } = {}) {
+  _syncVoicePresent({ visible = false, enabled = true, active = false } = {}) {
     let btn = this.ref.voicePresentBtn;
     if (!btn) return;
     btn.hidden = !visible;
     btn.disabled = Boolean(this.$.disabled) || !enabled;
     btn.classList.toggle('active', Boolean(active));
     btn.classList.toggle('enabled', Boolean(enabled));
-    if (title) {
-      btn.title = title;
-      btn.setAttribute('aria-label', title);
-    }
   }
 
   _syncVoiceCommand({ visible = false, enabled = true, active = false, text = '' } = {}) {
@@ -1729,8 +1776,8 @@ ChatComposer.template = html`
     <div class="context-chip" ${{ '@title': 'title' }}>
       <span class="material-symbols-outlined icon-sm">{{icon}}</span>
       <span class="context-path">{{name}}</span>
-      <sn-button class="context-remove" variant="icon" ${{ '@data-key': 'key', onclick: '^onRemoveContext' }}>
-        <span class="material-symbols-outlined">close</span>
+      <sn-button class="context-remove" variant="icon" ${{ '@data-key': 'key', '@title': '^removeContextLabel', '@aria-label': '^removeContextLabel', onclick: '^onRemoveContext' }}>
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </sn-button>
     </div>
   </div>
@@ -1744,10 +1791,10 @@ ChatComposer.template = html`
       <sn-button class="voice-preview-btn cancel" ref="voiceCancelBtn" variant="danger" title="Cancel" ${{ onclick: 'onVoiceCancel' }}>
         <span class="material-symbols-outlined">close</span>
       </sn-button>
-      <sn-button class="voice-preview-btn approve" ref="voiceApproveBtn" variant="success" title="Approve and send" ${{ onclick: 'onVoiceApprove' }}>
+      <sn-button class="voice-preview-btn approve" ref="voiceApproveBtn" variant="success" ${{ onclick: 'onVoiceApprove' }}>
         <span class="material-symbols-outlined">check</span>
       </sn-button>
-      <sn-button class="voice-preview-btn send" ref="voiceSendBtn" variant="success" title="Send" ${{ onclick: 'onVoiceSend' }}>
+      <sn-button class="voice-preview-btn send" ref="voiceSendBtn" variant="success" ${{ onclick: 'onVoiceSend' }}>
         <span class="material-symbols-outlined">send</span>
       </sn-button>
     </div>
@@ -1845,23 +1892,23 @@ ChatComposer.template = html`
       </div>
     </section>
     <div class="composer-actions">
-      <button class="btn-wake-listen" ref="wakeListenBtn" type="button" title="Wake listening" hidden ${{ onclick: 'onWakeListen' }}>
+      <button class="btn-wake-listen" ref="wakeListenBtn" type="button" hidden ${{ onclick: 'onWakeListen' }}>
         <span class="material-symbols-outlined">hearing</span>
         <span class="wake-command-text" ref="wakeCommandText"></span>
       </button>
-      <button class="btn-voice-response" ref="voiceResponseBtn" type="button" title="Voice response" hidden ${{ onclick: 'onVoiceResponse' }}>
+      <button class="btn-voice-response" ref="voiceResponseBtn" type="button" hidden ${{ onclick: 'onVoiceResponse' }}>
         <span class="material-symbols-outlined">record_voice_over</span>
       </button>
-      <button class="btn-voice-present" ref="voicePresentBtn" type="button" title="Present" hidden ${{ onclick: 'onVoicePresent' }}>
+      <button class="btn-voice-present" ref="voicePresentBtn" type="button" hidden ${{ onclick: 'onVoicePresent' }}>
         <span class="material-symbols-outlined">co_present</span>
       </button>
-      <button class="btn-voice-command" ref="voiceCommandBtn" type="button" title="Voice command mode" hidden ${{ onclick: 'onVoiceCommand' }}>
+      <button class="btn-voice-command" ref="voiceCommandBtn" type="button" hidden ${{ onclick: 'onVoiceCommand' }}>
         <span class="material-symbols-outlined">rule</span>
         <span class="voice-command-button-text" ref="voiceCommandText"></span>
       </button>
       <button class="btn-voice-language" ref="voiceLanguageBtn" type="button" title="Voice language" hidden ${{ onclick: 'onVoiceLanguageClick' }}></button>
     </div>
-    <button class="btn-mic" ref="voiceInputBtn" type="button" title="Voice input" hidden ${{ onclick: 'onVoiceInput' }}>
+    <button class="btn-mic" ref="voiceInputBtn" type="button" hidden ${{ onclick: 'onVoiceInput' }}>
       <span class="material-symbols-outlined" ref="voiceInputIcon">mic</span>
     </button>
     <sn-button class="btn-send" process-inner-html="false" ref="btnSend" variant="icon" ${{ onclick: 'onSend' }}>

@@ -194,6 +194,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
   runs again, and hiding the menu right after opening it no longer leaves a document listener. `graph-tabs` closes a tab from its close button.
   `Drag` adds its window listeners only during a drag and ends the drag on `pointercancel` (`onDrop` receives that
   event). `node-callout` drops its document-wide mutation observer and stops its frame loop while hidden or removed.
+- `chat-composer`, `chat-transcript` and `chat-sidebar-shell`: icon buttons had fixed English titles (Voice input,
+  Scroll to bottom ...) or no name (context remove, chat list toggle). `setControlLabels(labels)` on the composer and
+  the transcript and the `collapseNavLabel` / `expandNavLabel` properties of the sidebar take host text; a voice
+  control title given to `setVoiceControls` names its button. The chat list header uses the pane header level (36 px,
+  no uppercase).
 
 ## [0.3.0-alpha.71] - 2026-08-02
 

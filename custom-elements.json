@@ -4956,6 +4956,11 @@
       },
       {
        "kind": "method",
+       "name": "setControlLabels",
+       "description": "Sets the titles and accessible names of the voice, voice preview and context remove buttons from host text; a voice control title wins."
+      },
+      {
+       "kind": "method",
        "name": "setVoiceControls",
        "description": "Sets visible voice buttons and their state for host override or browser VoiceRuntime fallback."
       },
@@ -5707,6 +5712,11 @@
         "name": "setSendLabels",
         "type": "function",
         "description": "Sets the accessible names of the send button in its send and stop modes."
+       },
+       {
+        "name": "setControlLabels",
+        "type": "function",
+        "description": "Sets the titles and accessible names of the voice, voice preview and context remove buttons from host text; a voice control title wins."
        },
        {
         "name": "setVoiceControls",
@@ -6524,6 +6534,11 @@
          "name": "setSendLabels",
          "type": "function",
          "description": "Sets the accessible names of the send button in its send and stop modes."
+        },
+        {
+         "name": "setControlLabels",
+         "type": "function",
+         "description": "Sets the titles and accessible names of the voice, voice preview and context remove buttons from host text; a voice control title wins."
         },
         {
          "name": "setVoiceControls",
@@ -8713,6 +8728,22 @@
        "description": "Whether narrow containers may auto-collapse the chat list."
       },
       {
+       "kind": "field",
+       "name": "collapseNavLabel",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the collapse toggle while the list is expanded."
+      },
+      {
+       "kind": "field",
+       "name": "expandNavLabel",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the collapse toggle while the list is collapsed."
+      },
+      {
        "kind": "method",
        "name": "setChats",
        "description": "Replaces nested chat descriptors."
@@ -8885,6 +8916,16 @@
         "name": "autoCollapse",
         "type": "boolean",
         "description": "Whether narrow containers may auto-collapse the chat list."
+       },
+       {
+        "name": "collapseNavLabel",
+        "type": "string",
+        "description": "Host text naming the collapse toggle while the list is expanded."
+       },
+       {
+        "name": "expandNavLabel",
+        "type": "string",
+        "description": "Host text naming the collapse toggle while the list is collapsed."
        }
       ],
       "methods": [
@@ -9152,6 +9193,16 @@
          "name": "autoCollapse",
          "type": "boolean",
          "description": "Whether narrow containers may auto-collapse the chat list."
+        },
+        {
+         "name": "collapseNavLabel",
+         "type": "string",
+         "description": "Host text naming the collapse toggle while the list is expanded."
+        },
+        {
+         "name": "expandNavLabel",
+         "type": "string",
+         "description": "Host text naming the collapse toggle while the list is collapsed."
         }
        ],
        "methods": [
@@ -10754,6 +10805,11 @@
       },
       {
        "kind": "method",
+       "name": "setControlLabels",
+       "description": "Sets the title and accessible name of the scroll-to-bottom button from host text."
+      },
+      {
+       "kind": "method",
        "name": "getScrollState",
        "description": "Returns overflow and bottom-position state."
       },
@@ -10965,6 +11021,11 @@
         "description": "Scrolls the message container to the bottom."
        },
        {
+        "name": "setControlLabels",
+        "type": "function",
+        "description": "Sets the title and accessible name of the scroll-to-bottom button from host text."
+       },
+       {
         "name": "getScrollState",
         "type": "function",
         "description": "Returns overflow and bottom-position state."
@@ -11144,6 +11205,11 @@
          "name": "scrollToBottom",
          "type": "function",
          "description": "Scrolls the message container to the bottom."
+        },
+        {
+         "name": "setControlLabels",
+         "type": "function",
+         "description": "Sets the title and accessible name of the scroll-to-bottom button from host text."
         },
         {
          "name": "getScrollState",

@@ -3,6 +3,7 @@ import '../ChatSidebarItem/ChatSidebarItem.js';
 import template from './ChatSidebar.tpl.js';
 import css from './ChatSidebar.css.js';
 import { translate } from '../../locale/index.js';
+import { setControlLabel } from '../control-label.js';
 import {
   AUTO_COLLAPSE_WIDTH,
   AUTO_UNCOLLAPSE_WIDTH,
@@ -57,6 +58,8 @@ export class ChatSidebarShell extends Symbiote {
     chats: [],
     title: translate('chat.sidebar.title'),
     newChatTitle: translate('chat.sidebar.new'),
+    collapseNavLabel: '',
+    expandNavLabel: '',
     onToggleNav: () => {
       this._autoCollapsed = false;
       this.setCollapsed(!this.$.navCollapsed);
@@ -71,6 +74,15 @@ export class ChatSidebarShell extends Symbiote {
 
   initCallback() {
     this.$.autoCollapse = this._readAutoCollapseAttribute();
+
+    // The collapse toggle is named by host text for the action it performs now.
+    let syncToggleLabel = () => {
+      let label = this.$.navCollapsed ? this.$.expandNavLabel : this.$.collapseNavLabel;
+      setControlLabel(this.ref.toggleNavBtn, label);
+    };
+    this.sub('collapseNavLabel', syncToggleLabel);
+    this.sub('expandNavLabel', syncToggleLabel, false);
+    this.sub('navCollapsed', syncToggleLabel, false);
 
     this.sub('navCollapsed', (value) => {
       this._applyNavWidth();
