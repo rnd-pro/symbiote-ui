@@ -35931,6 +35931,306 @@
    ]
   },
   {
+   "path": "layout/SectionHeader/SectionHeader.js",
+   "declarations": [
+    {
+     "kind": "class",
+     "customElement": true,
+     "name": "SectionHeader",
+     "tagName": "sn-section-header",
+     "description": "Pane or section header with the geometry and type of a shared header level: host-supplied title, description and icon, inline meta content and an actions slot.",
+     "componentDescription": "Pane or section header with the geometry and type of a shared header level: host-supplied title, description and icon, inline meta content and an actions slot. Use this pane and section header when composing layout UI. Capabilities: header, header-level, heading, slots, themeable. Data ownership: host-owned title, description, icon and actions. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+     "attributes": [
+      {
+       "name": "level",
+       "type": {
+        "text": "string"
+       },
+       "description": "Header level: pane (block size, padding, background and divider of a pane header) or section (a label inside content). Defaults to section."
+      },
+      {
+       "name": "heading",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host title text; rendered as a heading (aria-level 2 for pane, 3 for section) with a title tooltip for truncated text."
+      },
+      {
+       "name": "description",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host description shown after the title on the same line."
+      },
+      {
+       "name": "icon",
+       "type": {
+        "text": "string"
+       },
+       "description": "Optional Material Symbols icon name before the title."
+      }
+     ],
+     "members": [],
+     "events": [],
+     "slots": [
+      {
+       "name": "default",
+       "description": "Inline meta content after the title, for example badges, counts or a status line."
+      },
+      {
+       "name": "actions",
+       "description": "Controls at the end of the header."
+      }
+     ],
+     "cssProperties": [
+      {
+       "name": "--sn-header-pane-min-height",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-padding",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-gap",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-bg",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-title-size",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-title-weight",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-title-transform",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-pane-icon-size",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-gap",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-title-size",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-title-weight",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-title-transform",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-title-color",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      },
+      {
+       "name": "--sn-header-section-icon-size",
+       "description": "Theme CSS custom property consumed by sn-section-header."
+      }
+     ],
+     "contract": {
+      "capabilities": [
+       "header",
+       "header-level",
+       "heading",
+       "slots",
+       "themeable"
+      ],
+      "attributes": [
+       {
+        "name": "level",
+        "type": "string",
+        "description": "Header level: pane (block size, padding, background and divider of a pane header) or section (a label inside content). Defaults to section."
+       },
+       {
+        "name": "heading",
+        "type": "string",
+        "description": "Host title text; rendered as a heading (aria-level 2 for pane, 3 for section) with a title tooltip for truncated text."
+       },
+       {
+        "name": "description",
+        "type": "string",
+        "description": "Host description shown after the title on the same line."
+       },
+       {
+        "name": "icon",
+        "type": "string",
+        "description": "Optional Material Symbols icon name before the title."
+       }
+      ],
+      "properties": [
+       {
+        "name": "level",
+        "type": "string",
+        "description": "Header level: pane or section."
+       }
+      ],
+      "methods": [],
+      "events": [],
+      "slots": [
+       {
+        "name": "default",
+        "description": "Inline meta content after the title, for example badges, counts or a status line."
+       },
+       {
+        "name": "actions",
+        "description": "Controls at the end of the header."
+       }
+      ],
+      "themeAliases": [
+       "--sn-header-pane-min-height",
+       "--sn-header-pane-padding",
+       "--sn-header-pane-gap",
+       "--sn-header-pane-bg",
+       "--sn-header-pane-title-size",
+       "--sn-header-pane-title-weight",
+       "--sn-header-pane-title-transform",
+       "--sn-header-pane-icon-size",
+       "--sn-header-section-gap",
+       "--sn-header-section-title-size",
+       "--sn-header-section-title-weight",
+       "--sn-header-section-title-transform",
+       "--sn-header-section-title-color",
+       "--sn-header-section-icon-size"
+      ],
+      "status": "draft",
+      "schemaVersion": "component-descriptor-v2",
+      "dataSchema": "schemas/runtime-ui-v1.json",
+      "ssr": {
+       "mode": "hydrate-only",
+       "importSafe": false,
+       "jsdaRenderable": false,
+       "requiresDom": true,
+       "browserApis": [
+        "events"
+       ],
+       "notes": "Default browser component classification pending component-specific JSDA SSR smoke coverage."
+      }
+     },
+     "agent": {
+      "componentDescription": "Pane or section header with the geometry and type of a shared header level: host-supplied title, description and icon, inline meta content and an actions slot. Use this pane and section header when composing layout UI. Capabilities: header, header-level, heading, slots, themeable. Data ownership: host-owned title, description, icon and actions. WebMCP tools are not enabled unless an explicit descriptor is declared.",
+      "semanticRole": "pane and section header",
+      "usage": "Use for the first header inside a panel (level pane) or a group label inside content (level section) instead of local header markup.",
+      "dataOwnership": "host-owned title, description, icon and actions",
+      "webmcp": {
+       "mode": "described-only",
+       "toolNames": [],
+       "toolNaming": "Use stable component-scoped tool names and typed input schemas; do not infer actions from pixels.",
+       "componentContext": "componentDescription is agent-facing context appended to component tool descriptions when a host exposes WebMCP tools.",
+       "bindVisibility": "Symbiote bind attributes and custom element tags preserve semantic boundaries for agents and browser tooling.",
+       "globalToolMode": "Do not enable global Symbiote.mcpToolMode by default in symbiote-ui; hosts opt in per component or descriptor.",
+       "references": [
+        "https://rnd-pro.com/pulse/symbiote-webmcp-support/",
+        "https://github.com/symbiotejs/symbiote.js/blob/webmcp/docs/webmcp.md"
+       ]
+      }
+     },
+     "metadata": {
+      "contract": {
+       "capabilities": [
+        "header",
+        "header-level",
+        "heading",
+        "slots",
+        "themeable"
+       ],
+       "attributes": [
+        {
+         "name": "level",
+         "type": "string",
+         "description": "Header level: pane (block size, padding, background and divider of a pane header) or section (a label inside content). Defaults to section."
+        },
+        {
+         "name": "heading",
+         "type": "string",
+         "description": "Host title text; rendered as a heading (aria-level 2 for pane, 3 for section) with a title tooltip for truncated text."
+        },
+        {
+         "name": "description",
+         "type": "string",
+         "description": "Host description shown after the title on the same line."
+        },
+        {
+         "name": "icon",
+         "type": "string",
+         "description": "Optional Material Symbols icon name before the title."
+        }
+       ],
+       "properties": [
+        {
+         "name": "level",
+         "type": "string",
+         "description": "Header level: pane or section."
+        }
+       ],
+       "methods": [],
+       "events": [],
+       "slots": [
+        {
+         "name": "default",
+         "description": "Inline meta content after the title, for example badges, counts or a status line."
+        },
+        {
+         "name": "actions",
+         "description": "Controls at the end of the header."
+        }
+       ],
+       "themeAliases": [
+        "--sn-header-pane-min-height",
+        "--sn-header-pane-padding",
+        "--sn-header-pane-gap",
+        "--sn-header-pane-bg",
+        "--sn-header-pane-title-size",
+        "--sn-header-pane-title-weight",
+        "--sn-header-pane-title-transform",
+        "--sn-header-pane-icon-size",
+        "--sn-header-section-gap",
+        "--sn-header-section-title-size",
+        "--sn-header-section-title-weight",
+        "--sn-header-section-title-transform",
+        "--sn-header-section-title-color",
+        "--sn-header-section-icon-size"
+       ],
+       "status": "draft",
+       "schemaVersion": "component-descriptor-v2",
+       "dataSchema": "schemas/runtime-ui-v1.json",
+       "ssr": {
+        "mode": "hydrate-only",
+        "importSafe": false,
+        "jsdaRenderable": false,
+        "requiresDom": true,
+        "browserApis": [
+         "events"
+        ],
+        "notes": "Default browser component classification pending component-specific JSDA SSR smoke coverage."
+       }
+      }
+     }
+    }
+   ],
+   "exports": [
+    {
+     "kind": "custom-element-definition",
+     "name": "sn-section-header",
+     "declaration": {
+      "name": "SectionHeader"
+     }
+    }
+   ]
+  },
+  {
    "path": "layout/CrossLayoutPortalBridge/CrossLayoutPortalBridge.js",
    "declarations": [
     {

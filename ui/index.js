@@ -360,6 +360,7 @@ export let SplitPanel;
 export let ScrollArea;
 export let FloatingPanel;
 export let AspectRatio;
+export let SectionHeader;
 export let Chart;
 export let OperationsOverview;
 export let RichTextEditor;
@@ -862,6 +863,7 @@ if (hasDOMGlobals) {
     scrollArea,
     floatingPanel,
     aspectRatio,
+    sectionHeader,
     chart,
     operationsOverview,
     richTextEditor,
@@ -974,6 +976,7 @@ if (hasDOMGlobals) {
     import('../layout/ScrollArea/ScrollArea.js'),
     import('../layout/FloatingPanel/FloatingPanel.js'),
     import('../layout/AspectRatio/AspectRatio.js'),
+    import('../layout/SectionHeader/SectionHeader.js'),
     import('../display/Chart/Chart.js'),
     import('../display/OperationsOverview/OperationsOverview.js'),
     import('../control/RichTextEditor/RichTextEditor.js'),
@@ -1101,6 +1104,7 @@ if (hasDOMGlobals) {
   ({ default: ScrollArea } = scrollArea);
   ({ default: FloatingPanel } = floatingPanel);
   ({ default: AspectRatio } = aspectRatio);
+  ({ default: SectionHeader } = sectionHeader);
   ({ default: Chart } = chart);
   ({ default: OperationsOverview } = operationsOverview);
   ({ default: RichTextEditor } = richTextEditor);
@@ -1227,6 +1231,7 @@ if (hasDOMGlobals) {
     ScrollArea,
     FloatingPanel,
     AspectRatio,
+    SectionHeader,
     Chart,
     OperationsOverview,
     RichTextEditor,

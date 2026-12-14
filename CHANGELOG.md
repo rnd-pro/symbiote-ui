@@ -17,6 +17,15 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `sn-section-header` (`symbiote-ui/ui/layout`): pane or section header with the geometry and type of a header level,
+  host-supplied `heading`, `description` and `icon`, a default slot for inline meta and an `actions` slot. The title
+  is a heading (aria-level 2 for pane, 3 for section) and keeps its full text as a tooltip when truncated. New level
+  tokens `--sn-header-pane-icon-size`, `--sn-header-section-gap` and `--sn-header-section-icon-size`.
+- Header level aliases for the tree panel toolbar (`--sn-tree-panel-toolbar-block-size`, pane block size) and title
+  (`--sn-tree-panel-title-size`, `-weight`, new `-transform`; sentence case instead of a fixed uppercase), the source
+  viewer header block size (pane, was the panel chrome height) and the kanban column title (section). The tree
+  toolbar and the source viewer header beside it now share one block size. `sn-list-detail-shell` titles and
+  description and the `layout-node` panel title keep their full text as a tooltip when truncated.
 - Header levels (`themes/header-levels.js`, re-exported from `themes/Theme.js`): `--sn-header-panel-*`,
   `--sn-header-pane-*` and `--sn-header-section-*` define header geometry and title type once for the default
   provider theme and the cascade theme. `--sn-layout-header-*`, the list-detail header and title tokens and
@@ -107,6 +116,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `project-tabs`: tabs, the add and list buttons and the close button show the token focus ring on keyboard focus; a
+  focused close button is visible (it was transparent until hover).
 - `sn-list-detail-shell`: the list and detail headers share one block size (the header min-height token); actions and
   the detail description fit inside it, and the description sits on the title line. The list title sits in the same
   heading element as the detail title, so hiding it keeps the list actions at the end. Before, a 28 px action or a

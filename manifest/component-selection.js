@@ -188,6 +188,12 @@ const CURATED_GUIDANCE = {
     when: 'use when a region loads, refreshes, can be empty or fail and must keep its content on refresh',
     antipattern: "don't hand-roll loading, empty and error text or busy flags per panel",
     alternatives: ['sn-skeleton', 'sn-empty-state', 'sn-loading-overlay']
+  },
+  'sn-section-header': {
+    intent: 'pane or section header',
+    when: 'use for the first header inside a panel or a group label inside content, so headers share one level geometry',
+    antipattern: "don't hand-roll header markup with its own height, padding, title size, weight or casing per panel",
+    alternatives: ['sn-list-detail-shell', 'sn-toolbar']
   }
 };
 

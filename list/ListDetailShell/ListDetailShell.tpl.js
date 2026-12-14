@@ -6,7 +6,7 @@ export default html`
     <slot name="list-header"></slot>
     <span class="sn-list-detail-icon material-symbols-outlined" ${{ textContent: 'sidebarIcon', '@hidden': '!sidebarIcon' }}></span>
     <span class="sn-list-detail-heading">
-      <span class="sn-list-detail-title" ${{ textContent: 'sidebarTitle', '@hidden': '!sidebarTitle' }}></span>
+      <span class="sn-list-detail-title" ${{ textContent: 'sidebarTitle', title: 'sidebarTitle', '@hidden': '!sidebarTitle' }}></span>
     </span>
     <slot name="sidebar-actions"></slot>
   </header>
@@ -23,8 +23,8 @@ export default html`
     <slot name="detail-header"></slot>
     <span class="sn-list-detail-icon material-symbols-outlined" ${{ textContent: 'detailIcon', '@hidden': '!detailIcon' }}></span>
     <span class="sn-list-detail-heading">
-      <span class="sn-list-detail-title" ${{ textContent: 'detailTitle', '@hidden': '!detailTitle' }}></span>
-      <span class="sn-list-detail-description" ${{ textContent: 'detailDescription', '@hidden': '!detailDescription' }}></span>
+      <span class="sn-list-detail-title" ${{ textContent: 'detailTitle', title: 'detailTitle', '@hidden': '!detailTitle' }}></span>
+      <span class="sn-list-detail-description" ${{ textContent: 'detailDescription', title: 'detailDescription', '@hidden': '!detailDescription' }}></span>
     </span>
     <slot name="detail-actions"></slot>
   </header>

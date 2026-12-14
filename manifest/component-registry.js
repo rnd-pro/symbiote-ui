@@ -2946,6 +2946,55 @@ export let COMPONENTS = [
     }
   },
   {
+    tagName: 'sn-section-header',
+    className: 'SectionHeader',
+    exportName: 'SectionHeader',
+    module: 'layout/SectionHeader/SectionHeader.js',
+    category: 'layout',
+    description: 'Pane or section header with the geometry and type of a shared header level: host-supplied title, description and icon, inline meta content and an actions slot.',
+    agent: {
+      semanticRole: 'pane and section header',
+      usage: 'Use for the first header inside a panel (level pane) or a group label inside content (level section) instead of local header markup.',
+      dataOwnership: 'host-owned title, description, icon and actions',
+    },
+    contract: {
+      status: 'draft',
+      schemaVersion: 'component-descriptor-v2',
+      dataSchema: 'schemas/runtime-ui-v1.json',
+      capabilities: ['header', 'header-level', 'heading', 'slots', 'themeable'],
+      attributes: [
+        { name: 'level', type: 'string', description: 'Header level: pane (block size, padding, background and divider of a pane header) or section (a label inside content). Defaults to section.' },
+        { name: 'heading', type: 'string', description: 'Host title text; rendered as a heading (aria-level 2 for pane, 3 for section) with a title tooltip for truncated text.' },
+        { name: 'description', type: 'string', description: 'Host description shown after the title on the same line.' },
+        { name: 'icon', type: 'string', description: 'Optional Material Symbols icon name before the title.' }
+      ],
+      properties: [
+        { name: 'level', type: 'string', description: 'Header level: pane or section.' }
+      ],
+      slots: [
+        { name: 'default', description: 'Inline meta content after the title, for example badges, counts or a status line.' },
+        { name: 'actions', description: 'Controls at the end of the header.' }
+      ],
+      events: [],
+      themeAliases: [
+        '--sn-header-pane-min-height',
+        '--sn-header-pane-padding',
+        '--sn-header-pane-gap',
+        '--sn-header-pane-bg',
+        '--sn-header-pane-title-size',
+        '--sn-header-pane-title-weight',
+        '--sn-header-pane-title-transform',
+        '--sn-header-pane-icon-size',
+        '--sn-header-section-gap',
+        '--sn-header-section-title-size',
+        '--sn-header-section-title-weight',
+        '--sn-header-section-title-transform',
+        '--sn-header-section-title-color',
+        '--sn-header-section-icon-size'
+      ]
+    }
+  },
+  {
     tagName: 'sn-chart',
     className: 'Chart',
     module: 'display/Chart/Chart.js',

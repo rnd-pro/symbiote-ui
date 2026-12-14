@@ -12,7 +12,7 @@ export let template = html`
       </div>
       <button class="header-btn type-btn" ${{ onclick: 'onTypeClick' }}>
         <span class="material-symbols-outlined panel-icon" aria-hidden="true" ${{ textContent: 'panelIcon' }}></span>
-        <span class="panel-title" ${{ textContent: 'panelTitle' }}></span>
+        <span class="panel-title" ${{ textContent: 'panelTitle', title: 'panelTitle' }}></span>
         <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>
       </button>
       <div class="header-spacer"></div>

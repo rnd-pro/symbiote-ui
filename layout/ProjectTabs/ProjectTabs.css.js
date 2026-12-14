@@ -209,6 +209,20 @@ project-tab-item:hover .tab-close:not([hidden]) {
   color: var(--sn-sys-on-surface);
 }
 
+/* Keyboard focus shows the token ring inside the tab bar, which clips anything drawn outside a tab. */
+.tab:focus-visible,
+project-tab-item:focus-visible,
+.tab-add:focus-visible,
+.tab-close:focus-visible {
+  outline: var(--sn-sys-focus-ring-width) solid var(--sn-sys-focus-ring);
+  outline-offset: calc(var(--sn-sys-focus-ring-width) * -1);
+}
+
+.tab-close:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .tab-add {
   display: flex;
   align-items: center;

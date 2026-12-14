@@ -46,10 +46,13 @@
   --sn-header-pane-title-size: calc(12px * var(--sn-theme-type-scale) * var(--sn-theme-heading-scale));
   --sn-header-pane-title-weight: 650;
   --sn-header-pane-title-transform: none;
+  --sn-header-pane-icon-size: calc(16px * var(--sn-theme-type-scale));
+  --sn-header-section-gap: calc(6px * var(--sn-theme-density));
   --sn-header-section-title-size: calc(11px * var(--sn-theme-type-scale) * var(--sn-theme-heading-scale));
   --sn-header-section-title-weight: 600;
   --sn-header-section-title-transform: none;
   --sn-header-section-title-color: var(--sn-sys-on-surface-dim);
+  --sn-header-section-icon-size: calc(14px * var(--sn-theme-type-scale));
   --sn-layout-header-min-height: var(--sn-header-panel-min-height);
   --sn-layout-header-padding: var(--sn-header-panel-padding);
   --sn-layout-header-gap: var(--sn-header-panel-gap);
@@ -64,6 +67,13 @@
   --sn-list-detail-title-transform: var(--sn-header-pane-title-transform);
   --sn-card-title-size: var(--sn-header-section-title-size);
   --sn-card-title-weight: var(--sn-header-section-title-weight);
+  --sn-tree-panel-toolbar-block-size: var(--sn-header-pane-min-height);
+  --sn-tree-panel-title-size: var(--sn-header-section-title-size);
+  --sn-tree-panel-title-weight: var(--sn-header-section-title-weight);
+  --sn-tree-panel-title-transform: var(--sn-header-section-title-transform);
+  --sn-source-header-block-size: var(--sn-header-pane-min-height);
+  --sn-kanban-title-size: var(--sn-header-section-title-size);
+  --sn-kanban-title-weight: var(--sn-header-section-title-weight);
   --sn-theme-variant: classic;
   --sn-theme-hue: 218;
   --sn-theme-chroma: 89%;
@@ -479,8 +489,6 @@
   --sn-tree-panel-font-size: 12px;
   --sn-tree-panel-title-gap: calc(5px * var(--sn-theme-density));
   --sn-tree-panel-title-padding: var(--sn-step-3) var(--sn-step-4);
-  --sn-tree-panel-title-size: 11px;
-  --sn-tree-panel-title-weight: 700;
   --sn-tree-panel-icon-size: 14px;
   --sn-tree-panel-toolbar-gap: var(--sn-step-3);
   --sn-tree-panel-toolbar-padding: var(--sn-step-3) var(--sn-step-4);

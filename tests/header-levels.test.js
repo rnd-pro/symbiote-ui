@@ -59,3 +59,18 @@ test('list-detail headers share one block size and one heading structure', () =>
   assert.equal(tpl.match(/<header class="sn-list-detail-header">/g)?.length, 2);
   assert.equal(tpl.match(/<span class="sn-list-detail-heading">/g)?.length, 2);
 });
+
+test('tree panel, source viewer and kanban headers take their level from the header tokens', () => {
+  let tree = readFileSync(new URL('../tree/TreePanel/TreePanel.css.js', import.meta.url), 'utf8');
+  let source = readFileSync(new URL('../display/SourceViewer/SourceViewer.css.js', import.meta.url), 'utf8');
+  let kanban = readFileSync(new URL('../board/KanbanBoard/KanbanBoard.css.js', import.meta.url), 'utf8');
+  assert.equal(HEADER_FAMILY_TOKENS['--sn-tree-panel-toolbar-block-size'], 'var(--sn-header-pane-min-height)');
+  assert.equal(HEADER_FAMILY_TOKENS['--sn-source-header-block-size'], 'var(--sn-header-pane-min-height)');
+  assert.equal(HEADER_FAMILY_TOKENS['--sn-tree-panel-title-transform'], 'var(--sn-header-section-title-transform)');
+  assert.equal(HEADER_FAMILY_TOKENS['--sn-kanban-title-size'], 'var(--sn-header-section-title-size)');
+  assert.match(tree, /block-size: var\(--sn-tree-panel-toolbar-block-size\);/);
+  assert.match(tree, /text-transform: var\(--sn-tree-panel-title-transform\);/);
+  assert.doesNotMatch(tree, /uppercase/);
+  assert.match(source, /block-size: var\(--sn-source-header-block-size,/);
+  assert.match(kanban, /font-size: var\(--sn-kanban-title-size/);
+});

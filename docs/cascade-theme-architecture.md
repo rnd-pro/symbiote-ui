@@ -184,8 +184,15 @@ the same before and after a theme widget applies its state:
   case (title size, weight, casing, color).
 
 Component families alias a level (`--sn-list-detail-header-min-height:
-var(--sn-header-pane-min-height)`, `--sn-layout-header-*`, `--sn-card-title-*`), so a host retunes
-one level instead of each family.
+var(--sn-header-pane-min-height)`, `--sn-layout-header-*`, `--sn-card-title-*`, the tree panel
+toolbar block size and title, the source viewer header block size, the kanban column title), so a
+host retunes one level instead of each family.
+
+`sn-section-header` renders the pane and section levels for host content: `level="pane"` takes the
+pane block size, padding, background and divider; the default `section` level is a label inside
+content. Title (`heading`), `description` and `icon` come from host attributes; inline meta goes in
+the default slot and controls in the `actions` slot. A truncated title keeps its full text as a
+tooltip. Use it instead of local header markup with its own height, title size, weight or casing.
 
 ### DOM — domain palettes
 

@@ -40,7 +40,7 @@ sn-tree-panel[hidden] {
   color: var(--sn-sys-on-surface-dim);
   font-size: var(--sn-tree-panel-title-size);
   font-weight: var(--sn-tree-panel-title-weight);
-  text-transform: uppercase;
+  text-transform: var(--sn-tree-panel-title-transform);
 }
 
 .sn-tree-panel-title[hidden] {
@@ -52,9 +52,13 @@ sn-tree-panel[hidden] {
   font-size: var(--sn-tree-panel-icon-size);
 }
 
+/* The toolbar is the tree's pane header: the pane block size keeps it level with the header of the pane beside it. */
 .sn-tree-panel-toolbar {
   display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--sn-tree-panel-toolbar-block-size);
   gap: var(--sn-tree-panel-toolbar-gap);
   padding: var(--sn-tree-panel-toolbar-padding);
   border-bottom: 1px solid var(--sn-sys-outline);

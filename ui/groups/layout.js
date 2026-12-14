@@ -15,3 +15,4 @@ export { default as SplitPanel } from '../../layout/SplitPanel/SplitPanel.js';
 export { default as ScrollArea } from '../../layout/ScrollArea/ScrollArea.js';
 export { default as FloatingPanel } from '../../layout/FloatingPanel/FloatingPanel.js';
 export { default as AspectRatio } from '../../layout/AspectRatio/AspectRatio.js';
+export { SectionHeader } from '../../layout/SectionHeader/SectionHeader.js';
