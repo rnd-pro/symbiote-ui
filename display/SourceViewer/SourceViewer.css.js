@@ -161,4 +161,35 @@ export default `
       display: none;
     }
   }
+  .sv-engine-note {
+    margin: 0;
+    padding: var(--sn-step-2) var(--sn-step-6);
+    border-bottom: 1px solid var(--sn-source-border);
+    background: var(--sn-source-header-bg);
+    color: var(--sn-sys-on-surface-dim);
+    font-size: var(--sn-text-xs);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+  .sv-engine {
+    display: none;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: hidden;
+
+    .cm-editor {
+      block-size: 100%;
+    }
+  }
+  source-viewer[engine-active] {
+    code-block {
+      display: none;
+    }
+
+    .sv-engine {
+      display: block;
+    }
+  }
 `;

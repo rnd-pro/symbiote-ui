@@ -8,6 +8,11 @@
     "path": { "type": "string" },
     "originalPath": { "type": ["string", "null"] },
     "modifiedPath": { "type": ["string", "null"] },
+    "repository": { "type": "string", "description": "Repository the diff belongs to; carried into comment anchors." },
+    "revision": { "type": "string", "description": "Revision of the modified side; carried into comment anchors." },
+    "originalRevision": { "type": "string", "description": "Revision of the original side." },
+    "originalText": { "type": "string", "description": "Full original text; lets an engine show the whole file instead of the hunks." },
+    "modifiedText": { "type": "string", "description": "Full modified text." },
     "hunks": {
       "type": "array",
       "items": {

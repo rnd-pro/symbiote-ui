@@ -4552,9 +4552,14 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
-      capabilities: ['source-code', 'markdown-preview', 'markdown-document-viewer', 'image-preview', 'directory-summary', 'diagnostics', 'save-action-intent', 'syntax-theme-tokens', 'transform-toggle', 'content-slots'],
+      capabilities: ['source-code', 'markdown-preview', 'markdown-document-viewer', 'image-preview', 'directory-summary', 'diagnostics', 'save-action-intent', 'syntax-theme-tokens', 'transform-toggle', 'content-slots', 'source-engine-host'],
       attributes: [
         { name: 'image-api-base', type: 'string', description: 'Optional base URL for resolving image preview sources.' },
+        { name: 'engine-loading-text', type: 'string', description: 'Host text shown while the source engine loads; defaults to the locale catalog.' },
+        { name: 'engine-failed-text', type: 'string', description: 'Host text shown when the source engine failed to load and the basic viewer stays; defaults to the locale catalog.' },
+        { name: 'engine-content-label', type: 'string', description: 'Accessible name of the engine text area.' },
+        { name: 'engine-state', type: 'string', description: 'Reflected engine state: basic, loading, ready or failed.' },
+        { name: 'engine-active', type: 'boolean', description: 'Reflected: the engine shows the current source text.' },
       ],
       properties: [
         { name: 'filename', type: 'string', description: 'Current file name or empty-state label.' },
@@ -4574,8 +4579,12 @@ export let COMPONENTS = [
         { name: 'setSyntaxTheme', type: 'function', description: 'Applies a syntax theme token map to the viewer and nested code-block.' },
         { name: 'setSyntaxTokens', type: 'function', description: 'Applies shorthand syntax tokens to the viewer and nested code-block.' },
         { name: 'triggerSourceAction', type: 'function', description: 'Emits the configured source action intent without owning persistence.' },
-        { name: 'scrollToLine', type: 'function', description: 'Scrolls nested code-block to a line.' },
-        { name: 'setDiagnostics', type: 'function', description: 'Passes diagnostics to nested code-block.' },
+        { name: 'scrollToLine', type: 'function', description: 'Scrolls the engine or the nested code-block to a line.' },
+        { name: 'revealLine', type: 'function', description: 'Reveals a line and, with an engine, moves the selection there.' },
+        { name: 'getSelection', type: 'function', description: 'Returns the engine selection as { startLine, endLine }, or null on the basic viewer.' },
+        { name: 'setSourceEngine', type: 'function', description: 'Sets a shared engine loader (display/source-engine createSourceEngineLoader); the engine loads on the first source text, and the code-block stays the basic viewer while it loads and when it fails.' },
+        { name: 'getSourceEngineState', type: 'function', description: 'Returns { state, engine, active } of the source engine.' },
+        { name: 'setDiagnostics', type: 'function', description: 'Passes diagnostics to the engine and the nested code-block.' },
         { name: 'renderContentSlots', type: 'function', description: 'Forwards a content-slot composer to the nested code-block, mounting host-owned content into every `:::content-slot <key>` placeholder in the rendered markdown body; the composer receives the same (hostElement, slotKey, { scrollRoot }) context.' },
         { name: 'clearContentSlots', type: 'function', description: 'Clears the nested code-block content-slot composer.' },
         { name: 'scrollToTop', type: 'function', description: 'Forwards a top-left viewport reset to the nested code-block.' },
@@ -4604,6 +4613,29 @@ export let COMPONENTS = [
             { name: 'path', type: 'string' },
             { name: 'mode', type: 'string' },
           ],
+        },
+        {
+          name: 'sn-source-engine-state',
+          description: 'Fires when the source engine state changes: loading, ready, failed or basic.',
+          detail: [
+            { name: 'state', type: 'string', required: true },
+            { name: 'engine', type: 'string' },
+            { name: 'error', type: 'string' },
+          ],
+        },
+        {
+          name: 'sn-source-selection-change',
+          description: 'Fires when the engine selection changes.',
+          detail: [
+            { name: 'path', type: 'string' },
+            { name: 'startLine', type: 'number' },
+            { name: 'endLine', type: 'number' },
+          ],
+        },
+        {
+          name: 'sn-source-comment-request',
+          description: 'Requests a comment on the selected lines; the anchor carries repository, revision, path, side and lines.',
+          detail: [{ name: 'anchor', type: 'object', required: true }],
         },
       ],
       themeAliases: [
@@ -7029,21 +7061,32 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/source-diff-v1.json',
-      capabilities: ['diff-viewer', 'code-review', 'commentable'],
+      capabilities: ['diff-viewer', 'code-review', 'commentable', 'source-engine-host'],
       attributes: [
         { name: 'layout', type: 'string', description: 'Layout mode: unified or side-by-side.' },
-        { name: 'readonly', type: 'boolean', description: 'View-only mode: hides review actions, hunk actions, and comment triggers.' }
+        { name: 'readonly', type: 'boolean', description: 'View-only mode: hides review actions and hunk actions, and comment controls unless commentable is set.' },
+        { name: 'commentable', type: 'boolean', description: 'Shows keyboard-reachable comment controls even in readonly mode: one per hunk in the tab order, line controls reached with the arrow keys.' },
+        { name: 'engine-loading-text', type: 'string', description: 'Host text shown while the source engine loads; defaults to the locale catalog.' },
+        { name: 'engine-failed-text', type: 'string', description: 'Host text shown when the source engine failed to load and the table stays; defaults to the locale catalog.' },
+        { name: 'engine-comment-label', type: 'string', description: 'Title of the engine comment gutter marker.' },
+        { name: 'engine-original-label', type: 'string', description: 'Accessible name of the engine original side.' },
+        { name: 'engine-modified-label', type: 'string', description: 'Accessible name of the engine modified side.' }
       ],
       properties: [
         { name: 'path', type: 'string', description: 'Target file path.' },
         { name: 'layout', type: 'string', description: 'Active layout mode.' }
       ],
       methods: [
-        { name: 'setDiffData', type: 'function', description: 'Sets diff hunks and lines data.' },
-        { name: 'getDiffData', type: 'function', description: 'Gets current diff dataset.' }
+        { name: 'setDiffData', type: 'function', description: 'Sets diff hunks and lines data, with optional repository, revision and full texts.' },
+        { name: 'getDiffData', type: 'function', description: 'Gets current diff dataset.' },
+        { name: 'setLayout', type: 'function', description: 'Switches between unified and side-by-side.' },
+        { name: 'getChunks', type: 'function', description: 'Lists the engine chunks (index, header, start lines); empty on the basic table.' },
+        { name: 'setSourceEngine', type: 'function', description: 'Sets a shared engine loader; the engine loads on the first diff and the table stays the basic view while it loads and when it fails.' },
+        { name: 'getSourceEngineState', type: 'function', description: 'Returns { state, engine, active } of the source engine.' }
       ],
       events: [
-        { name: 'sn-diff-comment-add', description: 'Triggered when inline comment is added.' },
+        { name: 'sn-diff-comment-add', description: 'Requests a comment on a line or hunk. Detail: path, line, side, startLine, endLine, hunkIndex, hunkHeader, repository, revision and the same fields as anchor.' },
+        { name: 'sn-source-engine-state', description: 'Fires when the source engine state changes: loading, ready, failed or basic.' },
         { name: 'sn-review-accept', description: 'Triggered when hunk or file is accepted.' },
         { name: 'sn-review-reject', description: 'Triggered when hunk or file is rejected.' },
         { name: 'sn-review-request-change', description: 'Triggered when hunk or file changes are requested.' }

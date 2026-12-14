@@ -18,6 +18,8 @@ export default `
         </button>
       </div>
     </div>
+    <p class="sv-engine-note" role="status" bind="textContent: engineNote; hidden: !engineNote"></p>
     <code-block></code-block>
+    <div class="sv-engine"></div>
   </div>
 `;

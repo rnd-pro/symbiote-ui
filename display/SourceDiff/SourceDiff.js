@@ -2,178 +2,305 @@ import Symbiote from '@symbiotejs/symbiote';
 import template from './SourceDiff.tpl.js';
 import css from './SourceDiff.css.js';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
-import { normalizeDiffData } from '../source-contract.js';
+import { translate } from '../../locale/index.js';
+import { SourceEngineSlot } from '../source-engine/engine-slot.js';
+import {
+  SOURCE_DIFF_LAYOUTS,
+  SOURCE_ENGINE_STATES,
+  createSourceAnchor,
+  hunkLineRange,
+  normalizeEngineDiff,
+} from '../source-engine/contract.js';
+import { escapeHtml, renderDiffTable } from './source-diff-render.js';
+
+const LAYOUT_TOGGLE = Object.freeze({
+  unified: {
+    next: 'side-by-side',
+    icon: 'splitscreen',
+    key: 'sourceDiff.sideBySide',
+  },
+  'side-by-side': {
+    next: 'unified',
+    icon: 'view_headline',
+    key: 'sourceDiff.unified',
+  },
+});
+
+const ENGINE_NOTE = Object.freeze({
+  [SOURCE_ENGINE_STATES.loading]: [
+    'engine-loading-text',
+    'sourceEngine.loading',
+  ],
+  [SOURCE_ENGINE_STATES.failed]: [
+    'engine-failed-text',
+    'sourceEngine.failed',
+  ],
+});
 
 function emit(el, type, detail = {}) {
-  el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
-}
-
-function escapeHtml(text) {
-  if (text == null) return '';
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
-
-function escapeAttr(value) {
-  return escapeHtml(value).replaceAll('`', '&#96;');
-}
-
-function renderDiagnostics(line) {
-  let diagnostics = Array.isArray(line?.diagnostics) ? line.diagnostics : [];
-  if (diagnostics.length === 0) return '';
-  let severity = diagnostics.some((item) => item.severity === 'error') ? 'error'
-    : diagnostics.some((item) => item.severity === 'warning') ? 'warning'
-      : diagnostics.some((item) => item.severity === 'hint') ? 'hint'
-        : 'info';
-  let title = diagnostics
-    .map((item) => item.message || item.code || item.severity)
-    .filter(Boolean)
-    .join('\n');
-  return `<span class="sn-source-diff-diagnostic" data-severity="${escapeAttr(severity)}" title="${escapeAttr(title)}">${diagnostics.length}</span>`;
-}
-
-function getAlignedPairs(lines) {
-  let pairs = [];
-  let leftAccum = [];
-  let rightAccum = [];
-
-  let flush = () => {
-    let max = Math.max(leftAccum.length, rightAccum.length);
-    for (let i = 0; i < max; i++) {
-      pairs.push({
-        left: leftAccum[i] || null,
-        right: rightAccum[i] || null,
-      });
-    }
-    leftAccum = [];
-    rightAccum = [];
-  };
-
-  for (let line of lines) {
-    if (line.type === 'deletion') {
-      leftAccum.push(line);
-    } else if (line.type === 'addition') {
-      rightAccum.push(line);
-    } else {
-      flush();
-      pairs.push({ left: line, right: line });
-    }
-  }
-  flush();
-  return pairs;
+  el.dispatchEvent(new CustomEvent(type, {
+    bubbles: true,
+    composed: true,
+    detail,
+  }));
 }
 
 export class SourceDiff extends Symbiote {
-  static observedAttributes = ['readonly'];
+  static observedAttributes = [
+    'readonly',
+    'commentable',
+    'layout',
+  ];
 
   #diffData = null;
+  #engine = new SourceEngineSlot(this, {
+    mount: (engine) => this.#mountEngine(engine),
+    onState: (state) => this.#syncEngineState(state),
+  });
 
   init$ = {
     readonly: false,
+    commentable: false,
     path: '',
     statsText: '',
     layout: 'unified',
     layoutIcon: 'splitscreen',
-    layoutText: 'Side-by-Side',
+    layoutText: translate('sourceDiff.sideBySide'),
+    acceptAllText: translate('sourceDiff.acceptAll'),
+    rejectAllText: translate('sourceDiff.rejectAll'),
+    requestChangesText: translate('sourceDiff.requestChanges'),
+    engineNote: '',
     diffHtml: '',
 
-    onToggleLayout: () => {
-      let next = this.$.layout === 'unified' ? 'side-by-side' : 'unified';
-      this.$.layout = next;
-      this.$.layoutIcon = next === 'unified' ? 'splitscreen' : 'view_headline';
-      this.$.layoutText = next === 'unified' ? 'Side-by-Side' : 'Unified View';
-      this.#render();
-    },
+    onToggleLayout: () => this.setLayout(LAYOUT_TOGGLE[this.$.layout].next),
 
     onAcceptAll: () => {
-      emit(this, 'sn-review-accept', { path: this.$.path, mode: 'all', diffData: this.#diffData });
+      emit(this, 'sn-review-accept', this.#reviewDetail());
     },
 
     onRejectAll: () => {
-      emit(this, 'sn-review-reject', { path: this.$.path, mode: 'all', diffData: this.#diffData });
+      emit(this, 'sn-review-reject', this.#reviewDetail());
     },
 
     onRequestChanges: () => {
-      emit(this, 'sn-review-request-change', { path: this.$.path, mode: 'all', diffData: this.#diffData });
+      emit(this, 'sn-review-request-change', this.#reviewDetail());
     },
 
     onBodyClick: (event) => {
-      // Hunk action handling
       let hunkBtn = event.target?.closest('.sn-source-diff-hunk-btn');
       if (hunkBtn) {
         event.stopPropagation();
-        let idx = parseInt(hunkBtn.dataset.hunkIndex);
+        let index = parseInt(hunkBtn.dataset.hunkIndex);
         let action = hunkBtn.dataset.action;
-        let hunk = this.#diffData?.hunks?.[idx];
-        if (hunk && ['accept', 'reject', 'request-change'].includes(action)) {
+        let hunk = this.#diffData?.hunks?.[index];
+        if (!hunk) return;
+        if (action === 'comment') {
+          this.#requestComment({
+            side: 'modified',
+            ...(hunkLineRange(hunk, 'modified') || hunkLineRange(hunk, 'original')),
+            hunkIndex: index,
+          });
+        } else if ([
+          'accept',
+          'reject',
+          'request-change',
+        ].includes(action)) {
           emit(this, `sn-review-${action}`, {
-            path: this.$.path,
-            mode: 'hunk',
-            hunkIndex: idx,
+            ...this.#reviewDetail('hunk'),
+            hunkIndex: index,
             hunk,
           });
         }
         return;
       }
 
-      // Comment button click handling
       let commentBtn = event.target?.closest('.sn-source-diff-comment-btn');
       if (commentBtn) {
         event.stopPropagation();
-        let line = parseInt(commentBtn.dataset.line);
-        let side = commentBtn.dataset.side; // 'original' or 'modified'
-        emit(this, 'sn-diff-comment-add', {
-          path: this.$.path,
-          line,
-          side,
+        this.#requestComment({
+          side: commentBtn.dataset.side === 'original' ? 'original' : 'modified',
+          startLine: parseInt(commentBtn.dataset.line),
         });
       }
-    }
+    },
+
+    onBodyKeydown: (event) => this.#moveCommentFocus(event),
   };
 
   connectedCallback() {
     super.connectedCallback?.();
     this.$.readonly = this.hasAttribute('readonly');
+    this.$.commentable = this.hasAttribute('commentable');
     this.#render();
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    if (name === 'readonly') {
-      this.$.readonly = newValue !== null;
+    if (name === 'readonly' || name === 'commentable') {
+      this.$[name] = newValue !== null;
+      this.#engine.remount();
       this.#render();
+      return;
+    }
+    if (name === 'layout') {
+      this.setLayout(newValue);
       return;
     }
     super.attributeChangedCallback?.(name, oldValue, newValue);
   }
 
-  setDiffData(data = {}) {
-    this.#diffData = normalizeDiffData(data) || { path: '', hunks: [] };
+  destroyCallback() {
+    super.destroyCallback?.();
+    this.#engine.dispose();
+  }
 
-    // Compute addition/deletion stats
+  get commentsEnabled() {
+    return this.$.commentable || !this.$.readonly;
+  }
+
+  /**
+   * Shows the diff through an engine once it loads; the table stays the basic view meanwhile and when loading fails.
+   * @param {(() => Promise<any>) | null} load shared loader from createSourceEngineLoader, or null for the table only
+   */
+  setSourceEngine(load) {
+    if (!this.#engine.setLoader(load)) return;
+    this.toggleAttribute('engine-active', false);
+    this.#render();
+  }
+
+  getSourceEngineState() {
+    return {
+      state: this.#engine.state,
+      engine: this.#engine.engineId,
+      active: this.hasAttribute('engine-active'),
+    };
+  }
+
+  /**
+   * @param {string} layout unified or side-by-side
+   */
+  setLayout(layout) {
+    if (!SOURCE_DIFF_LAYOUTS.includes(layout)) return this.$.layout;
+    let toggle = LAYOUT_TOGGLE[layout];
+    this.$ = {
+      layout,
+      layoutIcon: toggle.icon,
+      layoutText: translate(toggle.key),
+    };
+    this.#engine.handle?.setLayout(layout);
+    this.#render();
+    return layout;
+  }
+
+  /**
+   * @param {object} data hunks plus optional repository, revision and full original and modified texts
+   */
+  setDiffData(data = {}) {
+    this.#diffData = normalizeEngineDiff(data);
+
     let additions = 0;
     let deletions = 0;
-    (this.#diffData.hunks || []).forEach((hunk) => {
-      (hunk.lines || []).forEach((line) => {
+    for (let hunk of this.#diffData.hunks) {
+      for (let line of hunk.lines) {
         if (line.type === 'addition') additions++;
         if (line.type === 'deletion') deletions++;
-      });
-    });
+      }
+    }
     // The `$` setter also works before the diff is connected.
     this.$ = {
       path: this.#diffData.path || this.#diffData.modifiedPath || this.#diffData.originalPath || '',
-      statsText: `+${additions} -${deletions} lines`,
+      statsText: translate('sourceDiff.stats', {
+        additions,
+        deletions,
+      }),
     };
 
+    this.#engine.handle?.setDiff(this.#diffData);
     this.#render();
   }
 
   getDiffData() {
     return this.#diffData;
+  }
+
+  getChunks() {
+    return this.#engine.handle?.getChunks() || [];
+  }
+
+  #reviewDetail(mode = 'all') {
+    return {
+      path: this.$.path,
+      mode,
+      repository: this.#diffData?.repository || '',
+      revision: this.#diffData?.revision || '',
+      diffData: this.#diffData,
+    };
+  }
+
+  #requestComment(request) {
+    let hunkIndex = Number.isInteger(request.hunkIndex) ? request.hunkIndex : null;
+    if (hunkIndex == null) {
+      let key = request.side === 'original' ? 'originalLineNumber' : 'modifiedLineNumber';
+      hunkIndex = this.#diffData?.hunks.findIndex((hunk) => hunk.lines.some((line) => line[key] === request.startLine));
+    }
+    let hunk = this.#diffData?.hunks[hunkIndex];
+    let anchor = createSourceAnchor(this.#diffData || {}, {
+      ...request,
+      path: this.$.path,
+      hunkIndex: hunk ? hunkIndex : null,
+      hunkHeader: request.hunkHeader || hunk?.header || '',
+    });
+    emit(this, 'sn-diff-comment-add', {
+      path: anchor.path,
+      line: anchor.startLine,
+      side: anchor.side,
+      startLine: anchor.startLine,
+      endLine: anchor.endLine,
+      hunkIndex: anchor.hunkIndex,
+      hunkHeader: anchor.hunkHeader,
+      repository: anchor.repository,
+      revision: anchor.revision,
+      anchor,
+    });
+  }
+
+  // Line comment buttons sit outside the tab order; arrows move between them and the hunk controls.
+  #moveCommentFocus(event) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    let current = event.target?.closest?.('.sn-source-diff-comment-btn, .sn-source-diff-hunk-btn[data-action="comment"]');
+    if (!current) return;
+    let targets = [...this.querySelectorAll('.sn-source-diff-comment-btn, .sn-source-diff-hunk-btn[data-action="comment"]')];
+    let next = targets[targets.indexOf(current) + (event.key === 'ArrowDown' ? 1 : -1)];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  }
+
+  #mountEngine(engine) {
+    let container = this.querySelector('.sn-source-diff-engine');
+    return engine.mountDiff(container, {
+      diff: this.#diffData,
+      layout: this.$.layout,
+      commentable: this.commentsEnabled,
+      labels: {
+        comment: this.getAttribute('engine-comment-label') || '',
+        original: this.getAttribute('engine-original-label') || '',
+        modified: this.getAttribute('engine-modified-label') || '',
+      },
+      phrases: this.enginePhrases || {},
+      onCommentRequest: (request) => this.#requestComment(request),
+    });
+  }
+
+  #syncEngineState(state) {
+    this.setAttribute('engine-state', state);
+    let [attribute, key] = ENGINE_NOTE[state] || [];
+    this.$.engineNote = attribute ? this.getAttribute(attribute) || translate(key) : '';
+    if (state === SOURCE_ENGINE_STATES.ready && this.#diffData) {
+      this.#engine.handle.setDiff(this.#diffData);
+      this.toggleAttribute('engine-active', true);
+      this.$.diffHtml = '';
+    }
   }
 
   #render() {
@@ -185,129 +312,29 @@ export class SourceDiff extends Symbiote {
       'add_comment',
       'check',
       'close',
-      'rate_review'
+      'rate_review',
     ]);
 
-    if (!this.#diffData || !Array.isArray(this.#diffData.hunks) || this.#diffData.hunks.length === 0) {
-      this.$.diffHtml = '<div class="sn-source-diff-empty">No diff content to display</div>';
+    if (!this.#diffData || this.#diffData.hunks.length === 0) {
+      this.toggleAttribute('engine-active', false);
+      this.$.diffHtml = `<div class="sn-source-diff-empty">${escapeHtml(translate('sourceDiff.empty'))}</div>`;
       return;
     }
 
-    if (this.$.layout === 'side-by-side') {
-      this.$.diffHtml = this.#renderSideBySide();
-    } else {
-      this.$.diffHtml = this.#renderUnified();
+    if (this.#engine.handle) {
+      this.toggleAttribute('engine-active', true);
+      this.$.diffHtml = '';
+      return;
     }
-  }
 
-  #renderHunkActions(hunkIdx) {
-    if (this.$.readonly) return '';
-    return [
-      `<span class="sn-source-diff-hunk-actions">`,
-      `<button class="sn-source-diff-hunk-btn" data-action="accept" data-hunk-index="${hunkIdx}" title="Accept hunk"><span class="material-symbols-outlined">check</span></button>`,
-      `<button class="sn-source-diff-hunk-btn" data-action="reject" data-hunk-index="${hunkIdx}" title="Reject hunk"><span class="material-symbols-outlined">close</span></button>`,
-      `<button class="sn-source-diff-hunk-btn" data-action="request-change" data-hunk-index="${hunkIdx}" title="Request changes"><span class="material-symbols-outlined">rate_review</span></button>`,
-      `</span>`,
-    ].join('');
-  }
-
-  #renderUnified() {
-    let htmlLines = [];
-    htmlLines.push('<table class="sn-source-diff-table">');
-
-    (this.#diffData.hunks || []).forEach((hunk, hunkIdx) => {
-      // Hunk Header row
-      htmlLines.push(`<tr class="sn-source-diff-hunk-header">`);
-      htmlLines.push(`<td colspan="3">`);
-      htmlLines.push(`<span>${escapeHtml(hunk.header || 'Hunk')}</span>`);
-      htmlLines.push(this.#renderHunkActions(hunkIdx));
-      htmlLines.push(`</td>`);
-      htmlLines.push(`</tr>`);
-
-      (hunk.lines || []).forEach((line) => {
-        let typeClass = '';
-        let prefix = ' ';
-        if (line.type === 'addition') {
-          typeClass = ' sn-source-diff-line-add';
-          prefix = '+';
-        } else if (line.type === 'deletion') {
-          typeClass = ' sn-source-diff-line-delete';
-          prefix = '-';
-        }
-
-        let origNum = line.originalLineNumber != null ? String(line.originalLineNumber) : '';
-        let modNum = line.modifiedLineNumber != null ? String(line.modifiedLineNumber) : '';
-
-        // Add inline comment triggers on gutter
-        let activeLineNum = line.modifiedLineNumber ?? line.originalLineNumber;
-        let side = line.type === 'deletion' ? 'original' : 'modified';
-        let commentTrigger = activeLineNum && !this.$.readonly
-          ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(activeLineNum)}" data-side="${escapeAttr(side)}">+</button>`
-          : '';
-        let diagnostics = renderDiagnostics(line);
-
-        htmlLines.push(`<tr class="sn-source-diff-row${typeClass}">`);
-        htmlLines.push(`<td class="sn-source-diff-gutter">${escapeHtml(origNum)}</td>`);
-        htmlLines.push(`<td class="sn-source-diff-gutter">${escapeHtml(modNum)}${diagnostics}${commentTrigger}</td>`);
-        htmlLines.push(`<td class="sn-source-diff-code"><span>${prefix}</span> ${escapeHtml(line.content)}</td>`);
-        htmlLines.push(`</tr>`);
-      });
+    this.$.diffHtml = renderDiffTable({
+      diff: this.#diffData,
+      layout: this.$.layout,
+      reviewActions: !this.$.readonly,
+      commentable: this.commentsEnabled,
+      text: translate,
     });
-
-    htmlLines.push('</table>');
-    return htmlLines.join('');
-  }
-
-  #renderSideBySide() {
-    let htmlLines = [];
-    htmlLines.push('<table class="sn-source-diff-table sn-source-diff-side-by-side">');
-
-    (this.#diffData.hunks || []).forEach((hunk, hunkIdx) => {
-      // Hunk Header row
-      htmlLines.push(`<tr class="sn-source-diff-hunk-header">`);
-      htmlLines.push(`<td colspan="4">`);
-      htmlLines.push(`<span>${escapeHtml(hunk.header || 'Hunk')}</span>`);
-      htmlLines.push(this.#renderHunkActions(hunkIdx));
-      htmlLines.push(`</td>`);
-      htmlLines.push(`</tr>`);
-
-      let aligned = getAlignedPairs(hunk.lines || []);
-
-      aligned.forEach((pair) => {
-        let left = pair.left;
-        let right = pair.right;
-
-        let leftClass = left ? (left.type === 'deletion' ? ' sn-source-diff-line-delete' : '') : ' sn-source-diff-empty-cell';
-        let rightClass = right ? (right.type === 'addition' ? ' sn-source-diff-line-add' : '') : ' sn-source-diff-empty-cell';
-
-        let leftOrigNum = left?.originalLineNumber != null ? String(left.originalLineNumber) : '';
-        let rightModNum = right?.modifiedLineNumber != null ? String(right.modifiedLineNumber) : '';
-
-        let leftCommentTrigger = left?.originalLineNumber && !this.$.readonly
-          ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(left.originalLineNumber)}" data-side="original">+</button>`
-          : '';
-        let rightCommentTrigger = right?.modifiedLineNumber && !this.$.readonly
-          ? `<button class="sn-source-diff-comment-btn" data-line="${escapeAttr(right.modifiedLineNumber)}" data-side="modified">+</button>`
-          : '';
-        let leftDiagnostics = renderDiagnostics(left);
-        let rightDiagnostics = renderDiagnostics(right);
-
-        htmlLines.push(`<tr class="sn-source-diff-row">`);
-        
-        // Left Column (Original)
-        htmlLines.push(`<td class="sn-source-diff-gutter${leftClass}">${escapeHtml(leftOrigNum)}${leftDiagnostics}${leftCommentTrigger}</td>`);
-        htmlLines.push(`<td class="sn-source-diff-code${leftClass}">${left ? escapeHtml(left.content) : ''}</td>`);
-        
-        // Right Column (Modified)
-        htmlLines.push(`<td class="sn-source-diff-gutter${rightClass}">${escapeHtml(rightModNum)}${rightDiagnostics}${rightCommentTrigger}</td>`);
-        htmlLines.push(`<td class="sn-source-diff-code${rightClass}">${right ? escapeHtml(right.content) : ''}</td>`);
-
-        htmlLines.push(`</tr>`);
-      });
-    });
-
-    htmlLines.push('</table>');
-    return htmlLines.join('');
+    this.#engine.request();
   }
 }
 

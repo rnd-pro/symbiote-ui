@@ -8,188 +8,13 @@ import {
   normalizeSourceAction,
   normalizeSourceSyntaxTheme,
 } from "../source-contract.js";
+import { SourceViewerEngine } from "./source-viewer-engine.js";
+import { getSourceLanguage } from "./source-paths.js";
 
-const EXT_LANG = {
-  ".md": "md",
-  ".markdown": "md",
-  ".sql": "sql",
-  ".json": "json",
-  ".css": "css",
-  ".html": "html",
-  ".htm": "html",
-  ".xml": "xml",
-  ".yaml": "yaml",
-  ".yml": "yaml",
-  ".toml": "toml",
-  ".sh": "sh",
-  ".bash": "bash",
-  ".env": "env",
-  ".ini": "ini",
-  ".conf": "conf",
-  ".cfg": "cfg",
-  ".txt": "plain",
-  ".csv": "csv",
-  ".gitignore": "plain",
-  ".dockerignore": "plain",
-  ".editorconfig": "plain",
-  ".py": "python",
-  ".pyw": "python",
-  ".pyi": "python",
-  ".rb": "ruby",
-  ".rake": "ruby",
-  ".gemspec": "ruby",
-  ".go": "go",
-  ".rs": "rust",
-  ".java": "java",
-  ".kt": "kotlin",
-  ".kts": "kotlin",
-  ".swift": "swift",
-  ".c": "c",
-  ".h": "c",
-  ".cpp": "c",
-  ".hpp": "c",
-  ".cc": "c",
-  ".cxx": "c",
-  ".hh": "c",
-  ".cs": "csharp",
-  ".php": "php",
-  ".phtml": "php",
-  ".dart": "dart",
-  ".lua": "lua",
-  ".ts": "typescript",
-  ".tsx": "typescript",
-  ".graphql": "graphql",
-  ".gql": "graphql",
-  ".prisma": "prisma",
-  ".dockerfile": "dockerfile",
-  ".r": "plain",
-  ".scala": "java",
-  ".groovy": "java",
-  ".gradle": "java",
-  ".png": "image",
-  ".jpg": "image",
-  ".jpeg": "image",
-  ".gif": "image",
-  ".svg": "image",
-  ".webp": "image",
-  ".bmp": "image",
-  ".ico": "image",
-  ".pdf": "binary",
-  ".zip": "binary",
-  ".tar": "binary",
-  ".gz": "binary",
-  ".woff": "binary",
-  ".woff2": "binary",
-  ".ttf": "binary",
-  ".eot": "binary",
-  ".mp3": "binary",
-  ".mp4": "binary",
-  ".wav": "binary",
-  ".avi": "binary",
-  ".mov": "binary",
-};
-
-const FILE_LIKE_BASENAMES = new Set([
-  "Dockerfile",
-  "Makefile",
-  "Procfile",
-  "LICENSE",
-  "README",
-  "CHANGELOG",
-  "Gemfile",
-  "Rakefile",
-  "Vagrantfile",
-]);
+export { buildDirectoryInfo, getSourceLanguage, isDirectoryLikePath } from "./source-paths.js";
 
 function emit(el, type, detail = {}) {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
-}
-
-function normalizeDirectoryPath(path) {
-  return String(path || "").replace(/^\.\//, "").replace(/\/$/, "");
-}
-
-export function getSourceLanguage(path) {
-  if (!path) return "js";
-  const base = path.split("/").pop() || "";
-  const dot = path.lastIndexOf(".");
-  if (dot >= 0) {
-    const ext = EXT_LANG[path.substring(dot).toLowerCase()];
-    if (ext) return ext;
-  }
-  if (base === "Dockerfile") return "dockerfile";
-  if (["Makefile", "Procfile", "LICENSE", "README", "CHANGELOG"].some((name) => base.startsWith(name))) {
-    return "plain";
-  }
-  return dot < 0 ? "plain" : "js";
-}
-
-export function isDirectoryLikePath(path, directoryIndex = null) {
-  if (!path) return false;
-  const norm = normalizeDirectoryPath(path);
-  const base = norm.split("/").pop() || "";
-  const pathLooksLikeDir = path.endsWith("/") || (!path.includes(".") && !FILE_LIKE_BASENAMES.has(base));
-  if (pathLooksLikeDir) return true;
-  if (!directoryIndex) return false;
-
-  const directories = Array.isArray(directoryIndex.directories)
-    ? directoryIndex.directories
-    : [];
-  for (const dir of directories) {
-    const normalized = normalizeDirectoryPath(dir);
-    if (normalized === norm || normalized.startsWith(`${norm}/`)) return true;
-  }
-  return false;
-}
-
-export function buildDirectoryInfo(path, directoryInfo = null) {
-  const norm = normalizeDirectoryPath(path);
-  const lines = [`Directory: ${norm || "."}`, "-".repeat(60), ""];
-  if (!directoryInfo) {
-    lines.push("Directory metadata is not available.");
-    return lines.join("\n");
-  }
-
-  const subdirectories = Array.from(directoryInfo.subdirectories || []).map(String).filter(Boolean).sort();
-  const directFiles = Array.from(directoryInfo.files || []).map(String).filter(Boolean).sort();
-  const fileTypes = directoryInfo.fileTypes && typeof directoryInfo.fileTypes === "object"
-    ? directoryInfo.fileTypes
-    : {};
-
-  if (subdirectories.length > 0) {
-    lines.push(`Subdirectories (${subdirectories.length}):`);
-    for (const dir of subdirectories) lines.push(`  - ${dir}/`);
-    lines.push("");
-  }
-
-  if (directFiles.length > 0) {
-    lines.push(`Files (${directFiles.length}):`);
-    for (const file of directFiles) lines.push(`  - ${file}`);
-    lines.push("");
-  }
-
-  const sortedExt = Object.entries(fileTypes).sort((a, b) => b[1] - a[1]);
-  if (sortedExt.length > 0) {
-    lines.push("File types:");
-    for (const [ext, count] of sortedExt) {
-      const bar = "#".repeat(Math.min(count, 30));
-      lines.push(`  ${ext.padEnd(12)} ${String(count).padStart(4)}  ${bar}`);
-    }
-    lines.push("");
-  }
-
-  lines.push("-".repeat(60));
-  const totalFiles = Number.isFinite(directoryInfo.totalFiles) ? directoryInfo.totalFiles : directFiles.length;
-  const totalSubdirectories = Number.isFinite(directoryInfo.totalSubdirectories)
-    ? directoryInfo.totalSubdirectories
-    : subdirectories.length;
-  lines.push(`Total: ${totalFiles} files across ${totalSubdirectories} subdirectories`);
-
-  if (directoryInfo.symbolCount > 0) {
-    lines.push(`Symbols: ${directoryInfo.symbolCount} exported nodes in this directory`);
-  }
-
-  return lines.join("\n");
 }
 
 export class SourceViewer extends Symbiote {
@@ -209,6 +34,7 @@ export class SourceViewer extends Symbiote {
     saveTitle: "Save source",
     showSaveAction: false,
     toggleIcon: "compress",
+    engineNote: "",
     onSourceAction: () => this.triggerSourceAction(),
     onShowGraph: () => emit(this, "source-viewer-show-graph", { path: this._currentPath }),
     onToggleMode: () => this.toggleMode(),
@@ -224,6 +50,13 @@ export class SourceViewer extends Symbiote {
   _transformSource = null;
   _saveAction = null;
   _syntaxTheme = null;
+  _sourceContext = {
+    repository: "",
+    revision: "",
+  };
+  _engine = new SourceViewerEngine(this, (document) => {
+    this.getCodeBlock()?.setContent(document.text, document.language, { syntaxTheme: this._syntaxTheme });
+  });
 
   renderCallback() {
     this.sub("hasFile", (value) => {
@@ -254,7 +87,25 @@ export class SourceViewer extends Symbiote {
     this.getCodeBlock()?.setImageApiBase(base);
   }
 
+  /**
+   * Shows source text through an engine once it loads; the code-block stays the basic viewer meanwhile and when
+   * loading fails. Pass a shared loader (createSourceEngineLoader) or null for the basic viewer only.
+   * @param {(() => Promise<any>) | null} load
+   */
+  setSourceEngine(load) {
+    this._engine.setLoader(load);
+  }
+
+  getSourceEngineState() {
+    return {
+      state: this._engine.slot.state,
+      engine: this._engine.slot.engineId,
+      active: this._engine.active,
+    };
+  }
+
   showEmpty(filename = "Select a file") {
+    this._engine.showOther();
     this.$.filename = filename;
     this.$.hasFile = false;
     this.$.statsText = "";
@@ -283,6 +134,7 @@ export class SourceViewer extends Symbiote {
 
   showImage(path) {
     this._resetForPath(path);
+    this._engine.showOther();
     this.setImageApiBase(this.getAttribute("image-api-base") || "");
     const codeBlock = this.getCodeBlock();
     if (codeBlock) {
@@ -306,6 +158,10 @@ export class SourceViewer extends Symbiote {
     this._baseStatsText = options.statsText || "";
     this._transformSource = typeof options.transform === "function" ? options.transform : null;
     this._fileData = { raw, renderedRaw, lang };
+    this._sourceContext = {
+      repository: String(options.repository || ""),
+      revision: String(options.revision || ""),
+    };
     this.$.statsText = this._baseStatsText;
     this.setSaveAction(options.saveAction || options.save || null);
     this.setSyntaxTheme(options.syntaxTheme || { tokens: options.syntaxTokens });
@@ -315,6 +171,7 @@ export class SourceViewer extends Symbiote {
       this.$.viewMode = "rendered";
       this.$.modeLabel = "rendered";
       this.$.showToggle = true;
+      this._engine.showOther();
       if (codeBlock) {
         codeBlock.setContent(renderedRaw, "md", {
           basePath: path,
@@ -325,9 +182,7 @@ export class SourceViewer extends Symbiote {
       this.$.viewMode = "source";
       this.$.modeLabel = "source";
       this.$.showToggle = Boolean(this._transformSource);
-      if (codeBlock) {
-        codeBlock.setContent(raw, lang, { syntaxTheme: this._syntaxTheme });
-      }
+      this._showCode(raw, lang);
     }
     this.$.hasFile = true;
   }
@@ -407,30 +262,32 @@ export class SourceViewer extends Symbiote {
 
     if (lang === "md" || lang === "markdown") {
       if (this.$.viewMode === "rendered") {
+        this._engine.showOther();
         codeBlock.setContent(this._fileData.renderedRaw, "md", {
           basePath: this._currentPath,
           syntaxTheme: this._syntaxTheme,
         });
       } else {
-        codeBlock.setContent(this._fileData.raw, "plain", { syntaxTheme: this._syntaxTheme });
+        this._showCode(this._fileData.raw, lang, "plain");
       }
       return;
     }
 
     if (this.$.viewMode !== "transformed") {
       this.$.statsText = this._baseStatsText;
-      codeBlock.setContent(this._fileData.raw, lang, { syntaxTheme: this._syntaxTheme });
+      this._showCode(this._fileData.raw, lang);
       return;
     }
 
     if (this._transformCache) {
-      codeBlock.setContent(this._transformCache, lang, { syntaxTheme: this._syntaxTheme });
+      this._showCode(this._transformCache, lang);
       if (this._transformStatsText) this.$.statsText = this._transformStatsText;
       return;
     }
     if (!this._transformSource || this._loadingTransform) return;
 
     this._loadingTransform = true;
+    this._engine.showOther();
     codeBlock.setContent(this._isReadable ? "// Compressing..." : "// Expanding...", lang, { syntaxTheme: this._syntaxTheme });
     try {
       const result = await this._transformSource({
@@ -442,7 +299,7 @@ export class SourceViewer extends Symbiote {
       this._transformCache = result?.code || (this._isReadable ? "// Compression unavailable" : "// Expand unavailable");
       this._transformStatsText = result?.statsText || "";
       if (this._transformStatsText) this.$.statsText = this._transformStatsText;
-      codeBlock.setContent(this._transformCache, lang, { syntaxTheme: this._syntaxTheme });
+      this._showCode(this._transformCache, lang);
     } catch {
       codeBlock.setContent(this._isReadable ? "// Compression failed" : "// Expand failed", lang, { syntaxTheme: this._syntaxTheme });
     } finally {
@@ -450,8 +307,24 @@ export class SourceViewer extends Symbiote {
     }
   }
 
+  /**
+   * @param {string} text
+   * @param {string} lang language of the engine document
+   * @param {string} [blockLang] language of the basic viewer, when it differs (Markdown source shows as plain text)
+   */
+  _showCode(text, lang, blockLang = lang) {
+    let taken = this._engine.showText({
+      text,
+      language: lang,
+      path: this._currentPath || "",
+      ...this._sourceContext,
+    });
+    if (!taken) this.getCodeBlock()?.setContent(text, blockLang, { syntaxTheme: this._syntaxTheme });
+  }
+
   _showPlain(path, text, label) {
     this._resetForPath(path);
+    this._engine.showOther();
     const codeBlock = this.getCodeBlock();
     if (codeBlock) {
       codeBlock.$.lang = "plain";
@@ -496,15 +369,35 @@ export class SourceViewer extends Symbiote {
   }
 
   scrollToLine(line) {
+    if (this._engine.active) {
+      this._engine.revealLine(line);
+      return;
+    }
     this.getCodeBlock()?.scrollToLine?.(line);
   }
 
+  revealLine(line) {
+    this.scrollToLine(line);
+  }
+
+  /** @returns {{ startLine: number, endLine: number } | null} the engine selection; the basic viewer has none */
+  getSelection() {
+    return this._engine.getSelection();
+  }
+
   setDiagnostics(messages) {
+    this._engine.setDiagnostics(messages);
     this.getCodeBlock()?.setDiagnostics?.(messages);
   }
 
   clearDiagnostics() {
+    this._engine.setDiagnostics([]);
     this.getCodeBlock()?.clearDiagnostics?.();
+  }
+
+  destroyCallback() {
+    super.destroyCallback?.();
+    this._engine.dispose();
   }
 }
 

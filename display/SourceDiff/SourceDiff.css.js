@@ -71,6 +71,46 @@ sn-source-diff {
   display: none;
 }
 
+.sn-source-diff-mode-btn:focus-visible,
+.sn-source-diff-btn:focus-visible,
+.sn-source-diff-hunk-btn:focus-visible,
+.sn-source-diff-comment-btn:focus-visible {
+  outline: 2px solid var(--sn-sys-accent);
+  outline-offset: 1px;
+}
+
+.sn-source-diff-engine-note {
+  margin: 0;
+  padding: var(--sn-step-2) var(--sn-step-8);
+  border-block-end: 1px solid var(--sn-sys-outline-subtle);
+  color: var(--sn-sys-on-surface-dim);
+  font-size: var(--sn-text-xs);
+}
+
+.sn-source-diff-engine-note[hidden] {
+  display: none;
+}
+
+.sn-source-diff-engine {
+  display: none;
+}
+
+sn-source-diff[engine-active] .sn-source-diff-body {
+  display: none;
+}
+
+sn-source-diff[engine-active] .sn-source-diff-engine {
+  display: block;
+  min-block-size: 100px;
+  /* Long unwrapped lines scroll inside the editor instead of widening a grid or flex host. */
+  contain: inline-size;
+}
+
+.sn-source-diff-engine .cm-editor,
+.sn-source-diff-engine .cm-mergeView {
+  max-block-size: 500px;
+}
+
 .sn-source-diff-mode-btn:hover,
 .sn-source-diff-btn:hover {
   background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), transparent);
@@ -119,6 +159,7 @@ sn-source-diff {
 
 .sn-source-diff-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-family: var(--sn-code-font-family, monospace);
   font-size: var(--sn-code-font-size, 12px);
@@ -167,8 +208,11 @@ sn-source-diff {
   background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), transparent);
 }
 
+.sn-source-diff-gutter-col {
+  width: 5.5em;
+}
+
 .sn-source-diff-gutter {
-  width: 45px;
   text-align: right;
   padding: var(--sn-step-1) var(--sn-step-5) var(--sn-step-1) var(--sn-step-2);
   color: var(--sn-sys-on-surface-faint);
@@ -178,9 +222,10 @@ sn-source-diff {
   position: relative;
 }
 
-/* Comment add anchor button */
+/* Line comment button: always focusable, shown on row hover and keyboard focus */
 .sn-source-diff-comment-btn {
-  display: none;
+  display: inline-flex;
+  opacity: 0;
   position: absolute;
   right: var(--sn-step-1);
   top: 50%;
@@ -198,8 +243,9 @@ sn-source-diff {
   font-weight: bold;
 }
 
-.sn-source-diff-row:hover .sn-source-diff-comment-btn {
-  display: inline-flex;
+.sn-source-diff-row:hover .sn-source-diff-comment-btn,
+.sn-source-diff-comment-btn:focus-visible {
+  opacity: 1;
 }
 
 .sn-source-diff-diagnostic {
@@ -259,8 +305,7 @@ sn-source-diff {
   opacity: 0.5;
 }
 
-/* Side by side columns width */
-.sn-source-diff-side-by-side td {
-  width: 50%;
+.sn-source-diff-hunk-header td {
+  overflow-wrap: anywhere;
 }
 `;
