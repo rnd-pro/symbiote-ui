@@ -132,6 +132,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `sn-tree-panel`: the filter input had a placeholder but no accessible name. It is named by the new `filter-label`
+  host attribute, or by its placeholder text; the region name without a `title` is localized (`tree.label`) instead
+  of the English "Navigation Tree".
 - `code-block`: after a layout move (disconnect and reconnect without a new render) a registered content-slot
   composer no longer ran on later markdown replacements; the block observes its markdown body again on reconnect.
 - `graph-node`: the content link and item links took any URL scheme from node data (`javascript:` included). Only

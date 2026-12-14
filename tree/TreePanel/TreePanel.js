@@ -43,8 +43,7 @@ export class TreePanel extends Symbiote {
       this.setAttribute('role', 'region');
     }
     if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
-      let title = this.getAttribute('title') || 'Navigation Tree';
-      this.setAttribute('aria-label', title);
+      this.setAttribute('aria-label', this.getAttribute('title') || translate('tree.label'));
     }
   }
 
@@ -148,7 +147,10 @@ export class TreePanel extends Symbiote {
 
   #syncInputChrome() {
     if (this.ref.filter) {
-      this.ref.filter.placeholder = this.getAttribute('filter-placeholder') || translate('tree.filterPlaceholder');
+      let placeholder = this.getAttribute('filter-placeholder') || translate('tree.filterPlaceholder');
+      this.ref.filter.placeholder = placeholder;
+      // A placeholder is no accessible name: the input is named by filter-label, or by the placeholder text.
+      this.ref.filter.setAttribute('aria-label', this.getAttribute('filter-label') || placeholder);
       this.ref.filter.value = this.filterText;
     }
     if (this.ref.collapseButton) {

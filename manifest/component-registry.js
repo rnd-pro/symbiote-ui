@@ -6459,6 +6459,7 @@ export let COMPONENTS = [
         { name: 'title-icon', type: 'string', description: 'Optional Material Symbols icon name shown before the title.' },
         { name: 'placeholder', type: 'string', description: 'Placeholder text shown before tree data is available.' },
         { name: 'filter-placeholder', type: 'string', description: 'Search input placeholder.' },
+        { name: 'filter-label', type: 'string', description: 'Accessible name of the filter input; without it the input is named by its placeholder text.' },
         { name: 'collapse-title', type: 'string', description: 'Accessible title for the collapse-all action.' },
         { name: 'horizontal-overflow', type: 'string', description: 'Horizontal overflow of item names: ellipsis (default) truncates them to the panel width; scroll keeps full names on one line and scrolls only the tree content sideways, with the filter fixed.' },
         { name: 'hide-kind', type: 'boolean', description: 'Keeps each item kind in the accessible text of its row without drawing it.' },

@@ -52247,6 +52247,13 @@
        "description": "Search input placeholder."
       },
       {
+       "name": "filter-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Accessible name of the filter input; without it the input is named by its placeholder text."
+      },
+      {
        "name": "collapse-title",
        "type": {
         "text": "string"
@@ -52474,6 +52481,11 @@
         "name": "filter-placeholder",
         "type": "string",
         "description": "Search input placeholder."
+       },
+       {
+        "name": "filter-label",
+        "type": "string",
+        "description": "Accessible name of the filter input; without it the input is named by its placeholder text."
        },
        {
         "name": "collapse-title",
@@ -52717,6 +52729,11 @@
          "name": "filter-placeholder",
          "type": "string",
          "description": "Search input placeholder."
+        },
+        {
+         "name": "filter-label",
+         "type": "string",
+         "description": "Accessible name of the filter input; without it the input is named by its placeholder text."
         },
         {
          "name": "collapse-title",
