@@ -5,7 +5,9 @@ export default html`
   <header class="sn-list-detail-header">
     <slot name="list-header"></slot>
     <span class="sn-list-detail-icon material-symbols-outlined" ${{ textContent: 'sidebarIcon', '@hidden': '!sidebarIcon' }}></span>
-    <span class="sn-list-detail-title" ${{ textContent: 'sidebarTitle', '@hidden': '!sidebarTitle' }}></span>
+    <span class="sn-list-detail-heading">
+      <span class="sn-list-detail-title" ${{ textContent: 'sidebarTitle', '@hidden': '!sidebarTitle' }}></span>
+    </span>
     <slot name="sidebar-actions"></slot>
   </header>
   <div class="sn-list-detail-list">

@@ -246,7 +246,9 @@ export class Select extends Symbiote {
       this.#observer.disconnect();
     }
     try {
-      const optionElements = Array.from(this.querySelectorAll('option'));
+      // Only the authored options: the native select inside the template holds copies of them.
+      const optionElements = Array.from(this.querySelectorAll('option'))
+        .filter((opt) => !this.ref.nativeSelect?.contains(opt));
       this.#options = optionElements.map(opt => ({
         value: opt.value || opt.textContent.trim(),
         label: opt.textContent.trim(),

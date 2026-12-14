@@ -167,6 +167,26 @@ test('sn-select coordinates selection options, form binding, and keyboard naviga
   await nextRenderTick();
   assert.equal(closed, true);
 
+  // Later syncs keep one option per authored option (the native copies are not collected again)
+  let counts = () => ({
+    custom: select.ref.optionsContainer.children.length,
+    native: select.ref.nativeSelect.options.length,
+  });
+  const opt3 = document.createElement('option');
+  opt3.value = 'val3';
+  opt3.textContent = 'Option Three';
+  select.appendChild(opt3);
+  await nextRenderTick();
+  assert.deepEqual(counts(), { custom: 3, native: 3 });
+
+  select.insertBefore(opt3, opt1);
+  await nextRenderTick();
+  assert.deepEqual(counts(), { custom: 3, native: 3 });
+  assert.deepEqual(
+    Array.from(select.ref.optionsContainer.children, (item) => item.textContent),
+    ['Option Three', 'Option One', 'Option Two'],
+  );
+
   select.remove();
 });
 
