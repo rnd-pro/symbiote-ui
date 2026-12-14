@@ -9,12 +9,15 @@
  */
 
 import Symbiote, { html } from '@symbiotejs/symbiote';
+import { itemizeProcessor as keyedItemize } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
+import { itemizeProcessor as positionalItemize } from '@symbiotejs/symbiote/core/itemizeProcessor.js';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import { template } from './PaletteBrowser.tpl.js';
 import { styles } from './PaletteBrowser.css.js';
 import { translate } from '../../locale/index.js';
 
 let optionUid = 0;
+let listUid = 0;
 
 class PalItem extends Symbiote {
   init$ = {
@@ -88,6 +91,17 @@ PalCategory.template = html`
 PalCategory.reg('pal-category');
 
 export class PaletteBrowser extends Symbiote {
+  // Categories are keyed by name, so a collapsed category keeps its element and state when a search removes the
+  // categories before it.
+  constructor() {
+    super();
+    this.templateProcessors.delete(positionalItemize);
+    this.templateProcessors = new Set([
+      keyedItemize,
+      ...this.templateProcessors,
+    ]);
+  }
+
   init$ = {
     categories: [],
     title: translate('palette.title'),
@@ -110,6 +124,9 @@ export class PaletteBrowser extends Symbiote {
 
   renderCallback() {
     ensureMaterialSymbols(['widgets']);
+    let listId = `pal-listbox-${++listUid}`;
+    this.ref.palList.id = listId;
+    this.ref.palSearch.setAttribute('aria-controls', listId);
   }
 
   /**
@@ -131,6 +148,7 @@ export class PaletteBrowser extends Symbiote {
 
   #syncList(filter = '') {
     let lowerFilter = filter.toLowerCase();
+    let keyCounts = new Map();
     this.#factoryMap.clear();
     ensureMaterialSymbols(this.#rawCategories.flatMap((cat) => cat.items.map((it) => it.icon)));
 
@@ -157,7 +175,13 @@ export class PaletteBrowser extends Symbiote {
           };
         });
 
-        return { category: cat.category, catItems };
+        let keyCount = keyCounts.get(cat.category) || 0;
+        keyCounts.set(cat.category, keyCount + 1);
+        return {
+          _KEY_: keyCount ? `${cat.category}\u0000${keyCount}` : cat.category,
+          category: cat.category,
+          catItems,
+        };
       })
       .filter(Boolean);
 
