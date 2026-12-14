@@ -17,6 +17,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- `setRouteRedirect(redirect)` (`symbiote-ui/layout`, LayoutRouter): the redirect gets each route the URL reaches
+  (`{ panel, subpath, params }`) and returns the parts to replace, or nothing. The router replaces the URL before it
+  publishes the route, so URL listeners added after the router read only the replaced route instead of routing the
+  original one first and a corrected one again. The graph hash helpers moved to `LayoutRouter/graph-hash.js` and
+  are re-exported unchanged.
 - Host text for `layout-sidebar` controls: `edit-label`, `reset-label`, `toggle-label` (with `aria-expanded`),
   `visibility-label` and `close-panel-label` (`{label}` names the item). The edit and visibility buttons report
   `aria-pressed`, section items keep their label as a tooltip when the sidebar is collapsed, and the sidebar

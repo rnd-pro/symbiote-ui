@@ -21,6 +21,8 @@
  */
 import { PubSub } from '@symbiotejs/symbiote/core/PubSub.js';
 
+export { getGraphSearchString, getGraphUrlParams, parseGraphHash, updateHashParam } from './graph-hash.js';
+
 const CTX = 'ROUTER';
 
 /** @type {Set<string>} Keys that persist across section switches */
@@ -41,6 +43,12 @@ let _initialized = false;
 
 /** @type {Function|null} Current URL change listener to allow re-binding */
 let _urlChangeListener = null;
+
+/**
+ * @typedef {{ panel: string, subpath: string, params: Object<string, string> }} RouteParts
+ * @type {((route: RouteParts) => Partial<RouteParts> | null | undefined) | null}
+ */
+let _redirect = null;
 
 const routerCtx = PubSub.registerCtx(
   {
@@ -239,40 +247,64 @@ export function updateParams(params) {
 }
 
 /**
+ * Set the route redirect (null removes it): it gets each route the URL reaches and returns the parts to replace, or
+ * nothing. The router replaces the URL before it publishes the route, so URL listeners added after the router read
+ * only the replaced route. The current URL is redirected at once.
+ * @param {((route: RouteParts) => Partial<RouteParts> | null | undefined) | null} redirect
+ */
+export function setRouteRedirect(redirect) {
+  _redirect = typeof redirect === 'function' ? redirect : null;
+  if (typeof location !== 'undefined') syncFromUrl();
+}
+
+/**
  * Sync PubSub context from current URL.
  * In hash mode reads location.hash; in path mode reads location.pathname + search.
  */
 function syncFromUrl() {
-  if (_config.mode === 'path') {
-    _syncFromPath();
-  } else {
-    _syncFromHash();
+  let route = _readUrlRoute();
+  let params = parseQuery(route.query);
+  let target = _redirect?.({
+    panel: route.panel,
+    subpath: route.subpath,
+    params,
+  });
+  if (target) {
+    let panel = target.panel ?? route.panel;
+    let subpath = target.subpath ?? route.subpath;
+    // A hash route keeps the page's own path and search.
+    let url = _config.mode === 'path'
+      ? buildUrl(panel, subpath, target.params ?? params)
+      : `#${buildHash(panel, subpath, target.params ?? params)}`;
+    history.replaceState(null, '', url);
+    route = _readUrlRoute();
   }
+  _publishRoute(route.panel, route.subpath, route.query);
 }
 
-/**
- * Parse hash URL into PubSub context
- */
-function _syncFromHash() {
+/** @returns {{ panel: string, subpath: string, query: string }} route parts of location.hash or pathname + search */
+function _readUrlRoute() {
+  return _config.mode === 'path' ? _readPathRoute() : _readHashRoute();
+}
+
+function _readHashRoute() {
   const raw = location.hash.replace(/^#/, '') || _config.defaultPanel;
 
   const qIdx = raw.indexOf('?');
   const pathPart = qIdx >= 0 ? raw.substring(0, qIdx) : raw;
-  const queryPart = qIdx >= 0 ? raw.substring(qIdx + 1) : '';
+  const query = qIdx >= 0 ? raw.substring(qIdx + 1) : '';
 
   const slashIdx = pathPart.indexOf('/');
   const panel = slashIdx >= 0 ? pathPart.substring(0, slashIdx) : pathPart;
   const subpath = slashIdx >= 0 ? pathPart.substring(slashIdx + 1) : '';
 
-  _publishRoute(panel, subpath, queryPart);
+  return { panel, subpath, query };
 }
 
-/**
- * Parse path-based URL into PubSub context
- */
-function _syncFromPath() {
+function _readPathRoute() {
   const pathname = decodeURIComponent(location.pathname);
   const basePath = _config.basePath;
+  const query = location.search.replace(/^\?/, '');
 
   // Strip basePath prefix
   let relative = pathname.startsWith(basePath)
@@ -285,16 +317,14 @@ function _syncFromPath() {
     .replace(/\/index$/, '');
 
   if (!relative) {
-    _publishRoute(_config.defaultPanel, '', location.search.replace(/^\?/, ''));
-    return;
+    return { panel: _config.defaultPanel, subpath: '', query };
   }
 
   const slashIdx = relative.indexOf('/');
   const panel = slashIdx >= 0 ? relative.substring(0, slashIdx) : relative;
   const subpath = slashIdx >= 0 ? relative.substring(slashIdx + 1).replace(/\/+$/, '') : '';
-  const queryPart = location.search.replace(/^\?/, '');
 
-  _publishRoute(panel, subpath, queryPart);
+  return { panel, subpath, query };
 }
 
 /**
@@ -418,56 +448,4 @@ if (typeof location !== 'undefined' && typeof window !== 'undefined') {
   syncFromUrl();
   // Default to hash mode listener; configureRouter() will re-bind if needed
   window.addEventListener('hashchange', _urlChangeListener);
-}
-
-/**
- * Generic search parameters builder
- */
-export function getGraphSearchString(locationObj = typeof window !== 'undefined' ? window.location : {}) {
-  if (!locationObj || !locationObj.hash) return ''
-  const params = new URLSearchParams(locationObj.search || '')
-  const hashQuery = locationObj.hash.includes('?') ? locationObj.hash.split('?')[1] : ''
-  const hashParams = new URLSearchParams(hashQuery)
-  for (let [key, value] of hashParams) {
-    params.set(key, value)
-  }
-  return params.toString()
-}
-
-export function getGraphUrlParams(locationObj = typeof window !== 'undefined' ? window.location : {}) {
-  return new URLSearchParams(getGraphSearchString(locationObj))
-}
-
-/**
- * Reads the graph path and query of a graph route hash such as `#graph/src/ui?focus=a.js`.
- * A hash of another route (for example `#follow?project=p1` with the default prefix) has no graph path.
- * @param {string} [hash]
- * @param {string} [prefix] - route segment that owns the graph path
- */
-export function parseGraphHash(hash = typeof window !== 'undefined' ? window.location.hash : '', prefix = 'graph') {
-  if (!hash) return { path: '', params: new URLSearchParams() }
-  const [hashBase, queryStr] = hash.replace('#', '').split('?')
-  const hashParams = hashBase.split('/')
-  const ownsPath = hashParams[0] === prefix
-  return {
-    path: ownsPath ? hashParams.slice(1).join('/') : '',
-    params: new URLSearchParams(queryStr || ''),
-  }
-}
-
-export function updateHashParam(key, value, locationObj = typeof window !== 'undefined' ? window.location : {}, historyObj = typeof history !== 'undefined' ? history : {}) {
-  if (!locationObj || !locationObj.hash) return
-  const [basePath, queryStr] = locationObj.hash.split('?')
-  const params = new URLSearchParams(queryStr || '')
-  if (value === null || value === undefined) {
-    params.delete(key)
-  } else {
-    params.set(key, value)
-  }
-  const newQuery = params.toString()
-  const newHash = newQuery ? `${basePath}?${newQuery}` : basePath
-  if (locationObj.hash === newHash) return
-  if (historyObj && typeof historyObj.replaceState === 'function') {
-    historyObj.replaceState(null, '', newHash)
-  }
 }

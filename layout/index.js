@@ -31,6 +31,7 @@ export {
   registerGlobalParam,
   setDefaultPanel,
   setGlobalParam,
+  setRouteRedirect,
   updateParams,
   getGraphSearchString,
   getGraphUrlParams,

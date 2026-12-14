@@ -273,6 +273,7 @@ export let getRoute;
 export let getRouterBasePath;
 export let getRouterMode;
 export let setDefaultPanel;
+export let setRouteRedirect;
 export let registerGlobalParam;
 export let setGlobalParam;
 export let syncWithRouter;
@@ -1032,6 +1033,7 @@ if (hasDOMGlobals) {
     getRouterBasePath,
     getRouterMode,
     setDefaultPanel,
+    setRouteRedirect,
     registerGlobalParam,
     setGlobalParam,
   } = layoutRouter);
