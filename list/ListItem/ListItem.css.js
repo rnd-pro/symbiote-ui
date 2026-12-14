@@ -122,6 +122,16 @@ sn-list-item[loading] .sn-list-item {
   min-inline-size: 0;
 }
 
+.sn-list-item-icon[hidden] {
+  display: none;
+}
+
+/* An empty prefix or suffix leaves no flex gap before or after the body. */
+.sn-list-item-prefix:not(:has(> :not([hidden]))),
+.sn-list-item-suffix:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
 .sn-list-item-prefix {
   flex: 0 0 auto;
 }

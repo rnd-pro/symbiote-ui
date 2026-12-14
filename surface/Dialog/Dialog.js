@@ -2,9 +2,15 @@ import Symbiote from '@symbiotejs/symbiote';
 import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import template from './Dialog.tpl.js';
 import css from './Dialog.css.js';
+import { translate } from '../../locale/index.js';
+
+// The close button names itself from the host's close-label; without one it uses the dialog.close catalog text.
+function closeLabelText(value) {
+  return value || translate('dialog.close');
+}
 
 export class Dialog extends Symbiote {
-  static observedAttributes = ['open', 'label', 'no-backdrop-dismiss'];
+  static observedAttributes = ['open', 'label', 'no-backdrop-dismiss', 'close-label'];
 
   #triggerEl = null;
   #syncingOpen = false;
@@ -40,6 +46,7 @@ export class Dialog extends Symbiote {
     this.templateProcessors.add(slotProcessor);
     this.init$ = {
       label: '',
+      closeLabel: closeLabelText(''),
     };
   }
 
@@ -99,6 +106,8 @@ export class Dialog extends Symbiote {
       }
     } else if (name === 'label') {
       this.$.label = newValue || '';
+    } else if (name === 'close-label') {
+      this.$.closeLabel = closeLabelText(newValue);
     }
   }
 

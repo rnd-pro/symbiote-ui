@@ -1740,6 +1740,7 @@ const EXPANDED_CATALOG_COMPONENTS = [
         { name: 'open', type: 'boolean', description: 'Controls whether the dialog is open.' },
         { name: 'label', type: 'string', description: 'Accessible header label text.' },
         { name: 'no-backdrop-dismiss', type: 'boolean', description: 'Prevents closing dialog via backdrop click or escape key.' },
+        { name: 'close-label', type: 'string', description: 'Accessible name of the close button; defaults to the dialog.close locale text.' },
       ],
       properties: [
         { name: 'open', type: 'boolean', description: 'Controls whether the dialog is open.' },

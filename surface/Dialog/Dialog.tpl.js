@@ -5,8 +5,8 @@ export default html`
     <div class="sn-dialog-panel">
       <header class="sn-dialog-header">
         <slot name="title"><h2 class="sn-dialog-title">{{label}}</h2></slot>
-        <button ref="closeBtn" type="button" class="sn-dialog-close-btn" aria-label="Close dialog">
-          <span class="material-symbols-outlined">close</span>
+        <button ref="closeBtn" type="button" class="sn-dialog-close-btn" ${{ '@aria-label': 'closeLabel', title: 'closeLabel' }}>
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
       <div class="sn-dialog-body">

@@ -48511,6 +48511,13 @@
         "text": "boolean"
        },
        "description": "Prevents closing dialog via backdrop click or escape key."
+      },
+      {
+       "name": "close-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Accessible name of the close button; defaults to the dialog.close locale text."
       }
      ],
      "members": [
@@ -48604,6 +48611,11 @@
         "name": "no-backdrop-dismiss",
         "type": "boolean",
         "description": "Prevents closing dialog via backdrop click or escape key."
+       },
+       {
+        "name": "close-label",
+        "type": "string",
+        "description": "Accessible name of the close button; defaults to the dialog.close locale text."
        }
       ],
       "properties": [
@@ -48713,6 +48725,11 @@
          "name": "no-backdrop-dismiss",
          "type": "boolean",
          "description": "Prevents closing dialog via backdrop click or escape key."
+        },
+        {
+         "name": "close-label",
+         "type": "string",
+         "description": "Accessible name of the close button; defaults to the dialog.close locale text."
         }
        ],
        "properties": [
