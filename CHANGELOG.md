@@ -17,6 +17,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- Narrow entry points beside the unchanged `symbiote-ui/ui` umbrella: component groups `symbiote-ui/ui/control`,
+  `ui/display`, `ui/surface`, `ui/list`, `ui/layout`, `ui/chat`, `ui/canvas`, `ui/menu`, `ui/navigation` and
+  `ui/notifications`, each registering one category and exporting the umbrella's bindings for it; the Node-safe
+  `symbiote-ui/ui/helpers` (shared styles, dialogs, host adapters, overlay and focus helpers) and `symbiote-ui/contracts`
+  (resource tree, source document and persistence contracts). `symbiote-ui/layout` also exports the graph hash helpers
+  and `FocusController`.
 - `sn-data-table`: `--sn-data-table-header-white-space` (default `nowrap`) lets a host wrap long header labels, so a
   column is as wide as its cells rather than its label.
 - Chat events in the transcript: messages with `role: 'event'` render as compact rows (icon, class marker, title,

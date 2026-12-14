@@ -32,6 +32,7 @@
       "default": "./canvas/canvas-graph.js"
     },
     "./canvas/graph-explorer.js": "./canvas/graph-explorer.js",
+    "./contracts": "./contracts/index.js",
     "./contracts/resource-tree": "./contracts/resource-tree.js",
     "./icons/material-symbols": "./icons/MaterialSymbols.js",
     "./control/segmented-control": {
@@ -177,6 +178,17 @@
       "import": "./ui/index.js",
       "default": "./ui/index.js"
     },
+    "./ui/helpers": "./ui/helpers.js",
+    "./ui/canvas": "./ui/groups/canvas.js",
+    "./ui/chat": "./ui/groups/chat.js",
+    "./ui/control": "./ui/groups/control.js",
+    "./ui/display": "./ui/groups/display.js",
+    "./ui/layout": "./ui/groups/layout.js",
+    "./ui/list": "./ui/groups/list.js",
+    "./ui/menu": "./ui/groups/menu.js",
+    "./ui/navigation": "./ui/groups/navigation.js",
+    "./ui/notifications": "./ui/groups/notifications.js",
+    "./ui/surface": "./ui/groups/surface.js",
     "./ui/locale.js": "./ui/locale.js",
     "./ui/host-adapters.js": "./ui/host-adapters.js",
     "./ui/media": {
@@ -281,6 +293,7 @@
     "themes/CascadeThemeWidget/CascadeThemeWidget.js",
     "themes/CascadeThemeImportDialog/CascadeThemeImportDialog.js",
     "ui/index.js",
+    "ui/groups/*.js",
     "ui/media/**/*.js",
     "canvas/**/*.js",
     "board/**/*.js",

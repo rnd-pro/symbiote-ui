@@ -51,7 +51,7 @@ product app or frontend framework.
 
 - **Browser registration surface** — `symbiote-ui/ui` defines Custom Elements
   for chat, layout, graph, board, tree, editor, display, media, theme, and
-  utility modules.
+  utility modules; `symbiote-ui/ui/<group>` registers one component category.
 - **SSR-safe entry points** — root, `core`, `layout`, `graph`, `manifest`,
   `runtime`, `locale`, and related contracts stay safe for Node imports.
 - **Display and editor primitives** — source viewers, source editors, diffs,

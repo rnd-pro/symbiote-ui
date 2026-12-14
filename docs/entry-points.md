@@ -2,12 +2,24 @@
 
 - `symbiote-ui` - Node-safe core primitives, including the versioned cascade-theme share codec and insert-only user preset store.
 - `symbiote-ui/core` - graph editor data primitives.
-- `symbiote-ui/layout` - SSR-safe layout, behavior, and lifecycle helpers.
+- `symbiote-ui/layout` - SSR-safe layout tree, router, graph hash, section, behavior, lifecycle, and focus-follow helpers.
 - `symbiote-ui/graph` - provider graph normalization, projection, and deterministic layout-quality analysis.
 - `symbiote-ui/manifest` - component, schema, rule, theme, and provider catalogs.
 - `symbiote-ui/runtime` - Node-safe agent UI construction helpers.
 - `symbiote-ui/runtime/product-context` - Node-safe product context normalization for host-owned agent views.
-- `symbiote-ui/ui` - browser Web Component registration and UI runtime, including `cascade-theme-widget`, `cascade-theme-editor`, and the hydrate-only `sn-theme-import-dialog`.
+- `symbiote-ui/ui` - browser Web Component registration and UI runtime, including `cascade-theme-widget`, `cascade-theme-editor`, and the hydrate-only `sn-theme-import-dialog`. It loads every component; prefer the narrow entries below when a host uses a part of the library.
+- `symbiote-ui/ui/helpers` - browser UI helpers without component registration, Node-safe at import: `sharedUiStyles`, `uiAlert`/`uiConfirm`/`uiPrompt`, list and tree host adapters, overlay stacking and positioning, focus trap, roving focus, typeahead, and click ripple.
+- `symbiote-ui/ui/<group>` - component groups that register one catalog category each and export the same bindings as `symbiote-ui/ui`; they need DOM globals (a browser or Symbiote SSR) at import:
+  - `ui/control` - buttons, fields, selection controls, sliders, selects, pickers, and the other form controls.
+  - `ui/display` - status, data, source, diff, feedback, progress, and media display elements, plus `getSourceLanguage`, `isDirectoryLikePath`, `buildDirectoryInfo`, `normalizeDiffData`, and `parseGitDiffPatch`.
+  - `ui/surface` - card, dialog, popover, drawer, and accordion.
+  - `ui/list` - list item, list-detail shell, and listbox.
+  - `ui/layout` - `panel-layout`, layout nodes, `layout-sidebar`, shell menu, `project-tabs` with `renderTabBadges`, split, scroll, floating, and aspect-ratio panels.
+  - `ui/chat` - chat transcript, message, composer, workspace, list, and sidebar elements, plus the sidebar width constants.
+  - `ui/canvas` - `node-canvas`, `canvas-graph`, `graph-explorer-shell`, minimap, node search, graph tabs, breadcrumb, and `graph-node`.
+  - `ui/menu` - context menu, menu, items, separator, group, and dropdown.
+  - `ui/navigation` - `quick-open` with its search helpers, breadcrumb, and nav list.
+  - `ui/notifications` - `notification-widget` and `notification-editor`.
 - `symbiote-ui/ui/screencast-recorder.js` - browser Screen Capture API hotkey controller for host-owned screencast recording; default toggle hotkey is `Alt+Shift+R`, captured tab/display audio is requested by default, and no built-in indicator UI is rendered.
 - `symbiote-ui/webmcp` - WebMCP descriptor helpers and registration utilities.
 - `symbiote-ui/desktop` - browser side of the optional `symbiote-desktop` Tauri plugin (window snapshots, supervised service status and restart); every call returns null in a plain browser. See `docs/desktop.md`.
@@ -32,6 +44,7 @@
 - `symbiote-ui/xr/spatial-window-contract` - Node-safe versioned spatial-window layout descriptors, reconciliation diff, resize clamp and viewport math, chrome surface extents, and frozen scroll, selection, focus, viewport, sync, lifecycle, resize, and relay receipt factories.
 - `symbiote-ui/xr/spatial-window-placement` - Node-safe bounded deterministic provider default placement for unplaced spatial windows: a comfortable non-overlapping user-facing two-tier arc lattice with vertical levels, size-adaptive geometry, a 24-window capacity with structured exhaustion data, and free-slot resolution around explicitly posed and dragged windows.
 - `symbiote-ui/locale` - Node-safe locale catalogs and translation helpers.
+- `symbiote-ui/contracts` - Node-safe resource tree, source document, and persistence contracts re-exported from the engine without its render and audio catalogs.
 - `symbiote-ui/contracts/resource-tree` - Node-safe `buildResourceTreeFromEntries` re-export from the engine contract, without the broad contracts catalog.
 - `symbiote-ui/canvas/graph-explorer.js` - Node-safe graph-view helper constants and menu descriptors.
 - `symbiote-ui/layout/LayoutTree` - Node-safe BSP layout tree model and behavior normalization helpers.

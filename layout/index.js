@@ -1,8 +1,9 @@
 /**
  * @fileoverview SSR-safe layout primitives.
  *
- * This entrypoint exposes pure layout tree, routing, and section registry
- * helpers. Browser custom elements are exposed from `symbiote-ui/ui`.
+ * This entrypoint exposes pure layout tree, routing, graph hash, section
+ * registry, lifecycle and focus-follow helpers. Browser custom elements are
+ * exposed from `symbiote-ui/ui` and `symbiote-ui/ui/layout`.
  */
 
 export * as LayoutTree from './LayoutTree.js';
@@ -31,6 +32,10 @@ export {
   setDefaultPanel,
   setGlobalParam,
   updateParams,
+  getGraphSearchString,
+  getGraphUrlParams,
+  parseGraphHash,
+  updateHashParam,
 } from './LayoutRouter/LayoutRouter.js';
 export {
   setupPanelRouting,
@@ -67,3 +72,4 @@ export {
   resumeLayoutSubtree,
   suspendLayoutSubtree,
 } from './lifecycle.js';
+export { FocusController } from 'symbiote-engine/FocusController.js';

@@ -85,6 +85,11 @@ const EXPORT_ENTRYPOINTS = [
     description: 'Node-safe localization catalogs and translation helpers for built-in UI strings.',
   },
   {
+    specifier: 'symbiote-ui/contracts',
+    kind: 'node-safe',
+    description: 'Node-safe resource tree, source document and persistence contracts re-exported from the engine without its render and audio catalogs.',
+  },
+  {
     specifier: 'symbiote-ui/contracts/resource-tree',
     kind: 'node-safe',
     description: 'Node-safe resource-tree builder re-exported from the engine contract without the broad contracts catalog.',
@@ -117,7 +122,7 @@ const EXPORT_ENTRYPOINTS = [
   {
     specifier: 'symbiote-ui/layout',
     kind: 'ssr-entry-safe',
-    description: 'Layout tree, section registry, and router helpers without browser components.',
+    description: 'Layout tree, section registry, router, graph hash, lifecycle, and focus-follow helpers without browser components.',
   },
   {
     specifier: 'symbiote-ui/runtime',
@@ -158,6 +163,61 @@ const EXPORT_ENTRYPOINTS = [
     specifier: 'symbiote-ui/ui',
     kind: 'browser',
     description: 'Browser Web Components, layout modules, themes, router helpers, chat, navigation, and display modules.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/helpers',
+    kind: 'browser',
+    description: 'Browser UI helpers without component registration: shared styles, dialogs, host adapters, overlay stacking and positioning, focus and selection helpers. Node-safe at import time.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/canvas',
+    kind: 'browser-component',
+    description: 'Component group that registers the node-canvas, canvas-graph, graph-explorer-shell, minimap, node search, graph tabs and breadcrumb, plus graph-node.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/chat',
+    kind: 'browser-component',
+    description: 'Component group that registers the chat transcript, message, composer, workspace, list, and sidebar elements, plus the sidebar width constants.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/control',
+    kind: 'browser-component',
+    description: 'Component group that registers the buttons, fields, selection controls, sliders, selects, pickers, and the other form controls.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/display',
+    kind: 'browser-component',
+    description: 'Component group that registers the status, data, source, diff, feedback, progress, and media display elements, plus the source path and diff helpers.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/layout',
+    kind: 'browser-component',
+    description: 'Component group that registers the panel-layout, layout nodes and sidebar, shell menu, project tabs, split, scroll, floating, and aspect-ratio elements.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/list',
+    kind: 'browser-component',
+    description: 'Component group that registers the list item, list-detail shell, and listbox elements.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/menu',
+    kind: 'browser-component',
+    description: 'Component group that registers the context menu, menu, menu item, separator, group, and dropdown elements.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/navigation',
+    kind: 'browser-component',
+    description: 'Component group that registers the quick-open, breadcrumb, and nav-list elements, plus the quick-open search helpers.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/notifications',
+    kind: 'browser-component',
+    description: 'Component group that registers the notification widget and notification editor elements.',
+  },
+  {
+    specifier: 'symbiote-ui/ui/surface',
+    kind: 'browser-component',
+    description: 'Component group that registers the card, dialog, popover, drawer, and accordion elements.',
   },
   {
     specifier: 'symbiote-ui/ui/screencast-recorder.js',
