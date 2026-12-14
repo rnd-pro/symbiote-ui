@@ -64,6 +64,7 @@ sn-section-header {
   /* A pane header takes the pane block size whatever it holds, so adjacent pane headers stay aligned. */
   &[level="pane"] {
     gap: var(--sn-header-pane-gap);
+    flex-shrink: 0;
     block-size: var(--sn-header-pane-min-height);
     padding: var(--sn-header-pane-padding);
     border-block-end: 1px solid var(--sn-sys-outline);
