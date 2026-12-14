@@ -50,6 +50,11 @@ export class Dialog extends Symbiote {
     };
   }
 
+  // An attribute set before the first render is read here, after init$ has set up the state.
+  initCallback() {
+    this.$.closeLabel = closeLabelText(this.getAttribute('close-label'));
+  }
+
   connectedCallback() {
     super.connectedCallback?.();
     const dialog = this.ref.dialog;
