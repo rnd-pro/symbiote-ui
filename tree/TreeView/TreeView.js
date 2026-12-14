@@ -446,6 +446,9 @@ export class TreeView extends Symbiote {
       let toggle = document.createElement('button');
       toggle.className = 'sn-tree-toggle';
       toggle.type = 'button';
+      // A pointer target only: the row announces aria-expanded and the arrow keys expand it.
+      toggle.tabIndex = -1;
+      toggle.setAttribute('aria-hidden', 'true');
       toggle.hidden = !hasChildren;
       toggle.textContent = expanded ? 'expand_more' : 'chevron_right';
 

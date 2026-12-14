@@ -149,6 +149,35 @@ test('the focused tree row and its actions hold the tab stop', async () => {
   tree.remove();
 });
 
+test('a branch toggle stays out of the tab order and the accessibility tree', async () => {
+  let tree = document.createElement('sn-tree-view');
+  document.body.append(tree);
+  await nextRenderTick();
+  tree.items = [
+    {
+      id: 'body',
+      label: 'Body',
+      children: [
+        {
+          id: 'arm',
+          label: 'Arm',
+        },
+      ],
+    },
+  ];
+
+  let row = tree.querySelector('.sn-tree-row');
+  let toggle = row.querySelector('.sn-tree-toggle');
+  assert.equal(toggle.getAttribute('aria-hidden'), 'true');
+  assert.equal(toggle.getAttribute('tabindex'), '-1');
+  assert.equal(row.getAttribute('aria-expanded'), 'false');
+  let arrowRight = new window.Event('keydown', { bubbles: true });
+  arrowRight.key = 'ArrowRight';
+  row.dispatchEvent(arrowRight);
+  assert.equal(tree.querySelector('.sn-tree-row').getAttribute('aria-expanded'), 'true');
+  tree.remove();
+});
+
 test('project tabs hide their add button on request', async () => {
   installDom();
   await import('../layout/ProjectTabs/ProjectTabs.js');
