@@ -146,10 +146,11 @@ export class SliderControl extends Symbiote {
     let input = this._input;
     if (!input) return;
 
-    input.value = this.value;
+    // A range input clamps its value to the current bounds, so the bounds go first.
     input.min = this.min;
     input.max = this.max;
     input.step = this.step;
+    input.value = this.value;
     input.disabled = this.disabled;
     input.toggleAttribute('disabled', this.disabled);
     input.toggleAttribute('readonly', this.readonly);
