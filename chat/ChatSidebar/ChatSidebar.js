@@ -45,8 +45,6 @@ function readCssPixelValue(element, name, fallback) {
 }
 
 export class ChatSidebarShell extends Symbiote {
-  static isoMode = true;
-
   static get observedAttributes() {
     return ['auto-collapse'];
   }
@@ -91,8 +89,7 @@ export class ChatSidebarShell extends Symbiote {
 
     if (typeof ResizeObserver === 'function') {
       this._resizeObserver = new ResizeObserver(() => this._syncCollapseForAvailableWidth());
-      let shell = this.closest('.chat-shell') || this.parentElement;
-      if (shell) this._resizeObserver.observe(shell);
+      this._observeShellWidth();
     }
 
     queueMicrotask(() => {
@@ -101,9 +98,20 @@ export class ChatSidebarShell extends Symbiote {
     });
   }
 
+  // A layout move disconnects and reconnects the sidebar without a new initCallback; the shell may be a new one.
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._resizeObserver) this._observeShellWidth();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     this._resizeObserver?.disconnect();
+  }
+
+  _observeShellWidth() {
+    let shell = this.closest('.chat-shell') || this.parentElement;
+    if (shell) this._resizeObserver.observe(shell);
   }
 
   attributeChangedCallback(name, oldValue, newValue) {

@@ -17,8 +17,6 @@ function emitCancelable(el, type, detail = {}) {
 }
 
 export class ChatTranscript extends Symbiote {
-  static isoMode = true;
-
   // Message items are keyed by their id (message-model.js), so an item keeps its element and its opened rows
   // when items are inserted, filtered or prepended before it.
   constructor() {
@@ -91,8 +89,10 @@ export class ChatTranscript extends Symbiote {
     emit(this, 'chat-transcript-embeds-ready', { embeds });
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback?.();
+  // The sentinel and its scroll root are the transcript's own elements, so the observer stays valid across a
+  // layout move and is released only when the transcript is destroyed.
+  destroyCallback() {
+    super.destroyCallback?.();
     this._topSentinelObserver?.disconnect?.();
     this._topSentinelObserver = null;
   }
