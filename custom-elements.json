@@ -34124,6 +34124,10 @@
       {
        "name": "zoom-change",
        "description": "Emits when timeline zoom changes."
+      },
+      {
+       "name": "track-mute-change",
+       "description": "Emits one bubbling, composed, and cancelable track mute intent when a track header mute control is pressed; the pressed state changes only when the event is not default-prevented."
       }
      ],
      "slots": [],
@@ -34317,6 +34321,20 @@
           "type": "number"
          }
         ]
+       },
+       {
+        "name": "track-mute-change",
+        "description": "Emits one bubbling, composed, and cancelable track mute intent when a track header mute control is pressed; the pressed state changes only when the event is not default-prevented.",
+        "detail": [
+         {
+          "name": "trackId",
+          "type": "string"
+         },
+         {
+          "name": "muted",
+          "type": "boolean"
+         }
+        ]
        }
       ],
       "slots": [],
@@ -34499,6 +34517,20 @@
           {
            "name": "pixelsPerFrame",
            "type": "number"
+          }
+         ]
+        },
+        {
+         "name": "track-mute-change",
+         "description": "Emits one bubbling, composed, and cancelable track mute intent when a track header mute control is pressed; the pressed state changes only when the event is not default-prevented.",
+         "detail": [
+          {
+           "name": "trackId",
+           "type": "string"
+          },
+          {
+           "name": "muted",
+           "type": "boolean"
           }
          ]
         }

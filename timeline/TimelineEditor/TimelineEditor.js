@@ -15,6 +15,7 @@
  *   deltaFrames, fps, source: 'pointer', phase: 'commit' }
  * - transport-change: { action: 'play' | 'pause' | 'stop' }
  * - zoom-change: { pixelsPerFrame: number }
+ * - track-mute-change: { trackId: string, muted: boolean } (cancelable)
  */
 
 import Symbiote from '@symbiotejs/symbiote';
@@ -285,6 +286,9 @@ export class TimelineEditor extends Symbiote {
         break;
       case 'fit':
         this.#fitToView();
+        break;
+      case 'mute':
+        this.#toggleTrackMute(btn);
         break;
     }
   };
@@ -579,10 +583,21 @@ export class TimelineEditor extends Symbiote {
       return `<div class="te-header-track">
         <span class="te-header-icon" data-track-type="${type}" aria-hidden="true"></span>
         <span class="te-header-label">${escapeHtml(track.label || track.id)}</span>
-        <button class="te-header-mute" title="Mute" aria-label="Mute ${escapeHtml(track.label || track.id)}"><span class="material-symbols-outlined" aria-hidden="true">volume_off</span></button>
+        <button class="te-header-mute" data-action="mute" data-track-id="${escapeHtml(track.id)}" aria-pressed="${Boolean(track.muted)}" title="Mute" aria-label="Mute ${escapeHtml(track.label || track.id)}"><span class="material-symbols-outlined" aria-hidden="true">${track.muted ? 'volume_off' : 'volume_up'}</span></button>
       </div>`;
     }).join('');
     this.ref.headersList.innerHTML = markup;
+  }
+
+  // The mute state lives in the normalized copy; the host applies the intent to its own data.
+  #toggleTrackMute(button) {
+    let track = this.#data?.tracks.find((item) => item.id === button.dataset.trackId);
+    if (!track) return;
+    let muted = !track.muted;
+    if (!emit(this, 'track-mute-change', { trackId: track.id, muted }, { cancelable: true })) return;
+    track.muted = muted;
+    button.setAttribute('aria-pressed', String(muted));
+    button.firstElementChild.textContent = muted ? 'volume_off' : 'volume_up';
   }
 
   #handleTimelineScroll() {

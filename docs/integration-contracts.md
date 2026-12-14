@@ -255,6 +255,11 @@ pointer cancellation, lost capture, disconnection, or timeline rehydration
 restores the original visual range and emits no `clip-move`. The compatibility
 click following a committed drag is suppressed so it cannot also select or seek.
 
+Each track header has a mute button that reports `aria-pressed` (initially from
+the track's `muted` field) and emits a bubbling, composed, and cancelable
+`track-mute-change` event with `{ trackId, muted }`. The pressed state changes only
+when the event is not default-prevented; the supplied track is not modified.
+
 `hydrateMediaStudioTimelinePanel(root, options)` accepts an optional
 `onClipMove(detail, event)` callback alongside playhead and transport callbacks.
 Its additive result retains the normalized timeline data fields and exposes

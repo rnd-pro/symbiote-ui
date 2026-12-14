@@ -234,7 +234,8 @@ let css = /*css*/`
     line-height: 1;
   }
 
-  .te-header-mute:hover {
+  .te-header-mute:hover,
+  .te-header-mute[aria-pressed="true"] {
     opacity: 1;
   }
 

@@ -303,3 +303,61 @@ test('timeline drag is cancelled by lost capture, rehydrate, prevented commit, a
   hit.dispatchEvent(pointerEvent('pointerup', { pointerId: 4, clientX: 60 }));
   assert.equal(moves.length, 1);
 });
+
+test('timeline track mute toggles its pressed state and emits a cancelable intent', async () => {
+  let sourceData = {
+    fps: 30,
+    duration: 100,
+    tracks: [
+      {
+        id: 'voice',
+        type: 'audio',
+        label: 'Voice',
+        clips: [],
+      },
+      {
+        id: 'music',
+        type: 'audio',
+        label: 'Music',
+        muted: true,
+        clips: [],
+      },
+    ],
+  };
+  let editor = await createEditor(sourceData);
+  let buttons = editor.querySelectorAll('.te-header-mute');
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'false');
+  assert.equal(buttons[1].getAttribute('aria-pressed'), 'true', 'a muted track starts pressed');
+
+  let changes = [];
+  editor.addEventListener('track-mute-change', (event) => changes.push(event));
+  buttons[0].dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  await renderTick();
+  assert.equal(changes.length, 1, 'the mute control emits one change');
+  assert.deepEqual(changes[0].detail, {
+    trackId: 'voice',
+    muted: true,
+  });
+  assert.equal(changes[0].cancelable, true);
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+  assert.equal(editor.timelineData.tracks[0].muted, true);
+  assert.equal(sourceData.tracks[0].muted, undefined, 'host data is not mutated');
+
+  editor.addEventListener('track-mute-change', (event) => event.preventDefault(), { once: true });
+  buttons[1].dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  await renderTick();
+  assert.equal(changes.length, 2);
+  assert.deepEqual(changes[1].detail, {
+    trackId: 'music',
+    muted: false,
+  });
+  assert.equal(buttons[1].getAttribute('aria-pressed'), 'true', 'a prevented change keeps the state');
+
+  let transport = [];
+  editor.addEventListener('transport-change', (event) => transport.push(event.detail.action));
+  buttons[0].dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  await renderTick();
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'false', 'a second click unmutes');
+  assert.deepEqual(transport, [], 'mute does not touch playback');
+});
