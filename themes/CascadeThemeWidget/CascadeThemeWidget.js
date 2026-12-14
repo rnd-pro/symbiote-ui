@@ -34,6 +34,11 @@ import { CASCADE_THEME_LABEL_STATE } from '../cascade-theme-labels.js';
 
 const DEFAULT_STORAGE_KEY = 'symbiote-ui:cascade-theme-editor';
 const COMPACT_CONTROLS = ['brightness', 'contrast', 'chroma', 'hue', 'pattern'];
+// Slider names come from host attributes (brightness-label, contrast-label, ...); without one a slider shows its control name.
+const SLIDER_LABEL_STATE = Object.fromEntries(COMPACT_CONTROLS.map((name) => [
+  `@${name}-label`,
+  '',
+]));
 const CONTROL_ICONS = getCascadeThemeControls()
   .map((control) => control.icon)
   .filter(Boolean);
@@ -86,6 +91,7 @@ export class CascadeThemeWidget extends Symbiote {
 
   init$ = {
     ...CASCADE_THEME_LABEL_STATE,
+    ...SLIDER_LABEL_STATE,
     hasDefaultVariant: false,
     variantDefaultActive: 'false',
     isOpen: false,
@@ -237,7 +243,10 @@ export class CascadeThemeWidget extends Symbiote {
     if (this.#ready) return;
     this.#ready = true;
     this.$.shareLabel = this.shareLabel;
-    this.#renderControls();
+    this.$.controlsList = this.#controlRows();
+    for (let name of COMPACT_CONTROLS) {
+      this.sub(`@${name}-label`, () => this.#syncControls(), false);
+    }
     this.#bindControlEvents();
     this.#loadStoredState();
     this.#apply('init');
@@ -554,9 +563,10 @@ export class CascadeThemeWidget extends Symbiote {
     return path.includes(this) || (popover && (path.includes(popover) || popover.contains(event.target)));
   }
 
-  #renderControls() {
-    this.$.controlsList = this.#controls.map((control) => ({
+  #controlRows() {
+    return this.#controls.map((control) => ({
       name: control.name,
+      label: this.$[`@${control.name}-label`] || control.name,
       icon: control.icon || 'tune',
       inputId: `ctw-${control.name}`,
       min: control.min,
@@ -643,14 +653,7 @@ export class CascadeThemeWidget extends Symbiote {
     this.$.tabShapeFrameActive = String(this.#state.tabShape === 'frame');
     this.$.tabShapeEarActive = String(this.#state.tabShape === 'ear');
     this.$.tabShapeClassicEarActive = String(this.#state.tabShape === 'classic-ear');
-    this.$.controlsList = this.#controls.map((control) => ({
-      name: control.name,
-      icon: control.icon || 'tune',
-      inputId: `ctw-${control.name}`,
-      min: control.min,
-      max: control.max,
-      value: this.#state[control.name],
-    }));
+    this.$.controlsList = this.#controlRows();
     this.#queueControlDomSync();
   }
 
