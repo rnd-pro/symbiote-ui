@@ -634,6 +634,36 @@ test('sn-card renders with ARIA role and interactive focus support', async () =>
   el.remove();
 });
 
+// Uses the document of the test above, where sn-card is registered.
+test('an interactive sn-card activates from Enter and Space like a button', async () => {
+  let card = document.createElement('sn-card');
+  card.innerHTML = '<input>';
+  document.body.append(card);
+  await nextRenderTick();
+  let clicks = 0;
+  card.addEventListener('click', () => clicks++);
+  let press = (target, key) => {
+    let event = new window.Event('keydown', {
+      bubbles: true,
+      cancelable: true,
+    });
+    event.key = key;
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  press(card, 'Enter');
+  card.setAttribute('interactive', '');
+  let enter = press(card, 'Enter');
+  press(card, ' ');
+  press(card, 'a');
+  press(card.querySelector('input'), 'Enter');
+
+  assert.equal(clicks, 2);
+  assert.equal(enter.defaultPrevented, true);
+  card.remove();
+});
+
 test('sn-banner renders with variant-based ARIA role', async () => {
   installSsrDom();
   await import('../display/Banner/Banner.js');

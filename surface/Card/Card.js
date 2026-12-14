@@ -9,7 +9,15 @@ export class SurfaceCard extends Symbiote {
   constructor() {
     super();
     this.templateProcessors.add(slotProcessor);
+    this.addEventListener('keydown', this._activateFromKey);
   }
+
+  _activateFromKey = (event) => {
+    if (!this.hasAttribute('interactive') || event.target !== this) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.click();
+  };
 
   connectedCallback() {
     super.connectedCallback?.();

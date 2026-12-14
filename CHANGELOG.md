@@ -140,6 +140,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `sn-card[interactive]`: the card had `role="button"` and a tab stop but ignored Enter and Space. Both now
+  click it when the card itself has focus.
 - `sn-tree-view`: every branch toggle was a tab stop announced by its icon name (`chevron_right`). The toggle
   is now a pointer target only; the row keeps `aria-expanded` and the arrow keys expand and collapse it.
 - `sn-list-item`: a label or description cut to the row width could not be read; both keep their full text as a
