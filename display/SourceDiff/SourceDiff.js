@@ -227,6 +227,21 @@ export class SourceDiff extends Symbiote {
     return this.#engine.handle?.getChunks() || [];
   }
 
+  /**
+   * Scrolls to one change; the engine also moves its cursor there.
+   * @param {number} index hunk index
+   * @returns {boolean} whether the change exists
+   */
+  revealChunk(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= (this.#diffData?.hunks.length || 0)) return false;
+    if (this.#engine.handle) return this.#engine.handle.revealChunk(index);
+    let hunk = this.querySelector(`.sn-source-diff-hunk[data-hunk-index="${index}"]`);
+    hunk?.scrollIntoView({
+      block: 'start',
+    });
+    return Boolean(hunk);
+  }
+
   #reviewDetail(mode = 'all') {
     return {
       path: this.$.path,

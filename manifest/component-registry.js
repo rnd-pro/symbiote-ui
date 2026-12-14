@@ -7081,6 +7081,7 @@ export let COMPONENTS = [
         { name: 'getDiffData', type: 'function', description: 'Gets current diff dataset.' },
         { name: 'setLayout', type: 'function', description: 'Switches between unified and side-by-side.' },
         { name: 'getChunks', type: 'function', description: 'Lists the engine chunks (index, header, start lines); empty on the basic table.' },
+        { name: 'revealChunk', type: 'function', description: 'Scrolls to the change of a hunk index (the engine also moves its cursor there); returns whether it exists.' },
         { name: 'setSourceEngine', type: 'function', description: 'Sets a shared engine loader; the engine loads on the first diff and the table stays the basic view while it loads and when it fails.' },
         { name: 'getSourceEngineState', type: 'function', description: 'Returns { state, engine, active } of the source engine.' }
       ],

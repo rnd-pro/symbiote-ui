@@ -369,6 +369,8 @@ test('sn-source-diff: the engine takes the diff once loaded and follows the layo
   await tick();
   assert.equal(diff.hasAttribute('engine-active'), true);
   assert.equal(diff.getChunks().length, 2);
+  assert.equal(diff.revealChunk(1), true);
+  assert.equal(diff.revealChunk(2), false);
   diff.setLayout('side-by-side');
   assert.equal(engine.calls.filter((call) => call.name === 'mountDiff').length, 1);
   assert.equal(diff.getSourceEngineState().engine, 'test-double');
@@ -388,4 +390,15 @@ test('sn-source-diff: the engine takes the diff once loaded and follows the layo
   assert.equal(failing.getAttribute('engine-state'), 'failed');
   assert.ok(failing.querySelector('.sn-source-diff-table'));
   assert.ok(failing.$.engineNote);
+
+  let revealed = [];
+  let hunk = failing.querySelector('.sn-source-diff-hunk[data-hunk-index="1"]');
+  hunk.scrollIntoView = (options) => revealed.push(options);
+  assert.equal(failing.revealChunk(1), true, 'the basic table scrolls to the hunk');
+  assert.deepEqual(revealed, [
+    {
+      block: 'start',
+    },
+  ]);
+  assert.equal(failing.revealChunk(-1), false);
 });
