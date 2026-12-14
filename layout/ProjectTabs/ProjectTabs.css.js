@@ -275,6 +275,12 @@ project-tab-item {
     }
   }
 
+  /* The host marks the strip stale while its badge data may be out of date. */
+  project-tabs[stale] & .tab-badges {
+    opacity: var(--sn-sys-state-disabled-opacity, 0.5);
+    filter: grayscale(1);
+  }
+
   sn-badge.tab-badge {
     --sn-badge-padding: 0 5px;
     --sn-badge-font-size: var(--sn-tabs-badge-font-size, 10px);

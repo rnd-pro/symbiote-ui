@@ -199,6 +199,7 @@ All notable changes to `symbiote-ui` will be documented in this file.
   the transcript and the `collapseNavLabel` / `expandNavLabel` properties of the sidebar take host text; a voice
   control title given to `setVoiceControls` names its button. The chat list header uses the pane header level (36 px,
   no uppercase).
+- `project-tabs[stale]` dims the tab badges while the host marks their data as possibly out of date.
 
 ## [0.3.0-alpha.71] - 2026-08-02
 

@@ -41159,6 +41159,13 @@
         "text": "boolean"
        },
        "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
+      },
+      {
+       "name": "stale",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Set by the host while the tab badge data may be out of date; the badges are dimmed."
       }
      ],
      "members": [
@@ -41452,6 +41459,11 @@
         "name": "show-list",
         "type": "boolean",
         "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
+       },
+       {
+        "name": "stale",
+        "type": "boolean",
+        "description": "Set by the host while the tab badge data may be out of date; the badges are dimmed."
        }
       ],
       "properties": [
@@ -41704,6 +41716,11 @@
          "name": "show-list",
          "type": "boolean",
          "description": "Shows a list button after the add button for a host list of all tabs, hidden ones included."
+        },
+        {
+         "name": "stale",
+         "type": "boolean",
+         "description": "Set by the host while the tab badge data may be out of date; the badges are dimmed."
         }
        ],
        "properties": [

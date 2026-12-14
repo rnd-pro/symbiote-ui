@@ -4453,6 +4453,7 @@ export let COMPONENTS = [
       attributes: [
         { name: 'hide-add', type: 'boolean', description: 'Hides the add button for hosts whose tab set is fixed.' },
         { name: 'show-list', type: 'boolean', description: 'Shows a list button after the add button for a host list of all tabs, hidden ones included.' },
+        { name: 'stale', type: 'boolean', description: 'Set by the host while the tab badge data may be out of date; the badges are dimmed.' },
       ],
       methods: [
         { name: 'setTabs', type: 'function', description: 'Replaces tab data and active tab id; scrolls the active tab into view.' },
