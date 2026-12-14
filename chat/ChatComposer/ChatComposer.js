@@ -564,17 +564,14 @@ export class ChatComposer extends Symbiote {
     });
   }
 
-  disconnectedCallback() {
+  // A layout move disconnects and reconnects the composer without a new renderCallback, so voice teardown waits for destroy.
+  destroyCallback() {
     this._unbindFooterDetailsDismiss();
     this._stopLocalWakeRecognition();
     if (this._voiceRuntime) {
       this._voiceRuntime.destroy();
       this._voiceRuntime = null;
     }
-    super.disconnectedCallback?.();
-  }
-
-  destroyCallback() {
     this._inputResizeObserver?.disconnect();
     super.destroyCallback?.();
   }

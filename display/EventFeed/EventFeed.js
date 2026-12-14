@@ -1,4 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { itemizeProcessor as keyedItemize } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
+import { itemizeProcessor as positionalItemize } from '@symbiotejs/symbiote/core/itemizeProcessor.js';
 import '../EmptyState/EmptyState.js';
 import './EventFeedItem.js';
 import template from './EventFeed.tpl.js';
@@ -10,6 +12,16 @@ function normalizeEvents(events) {
 }
 
 export class EventFeed extends Symbiote {
+  // Items are keyed by their event, so a new event at the top renders only itself instead of shifting every item.
+  constructor() {
+    super();
+    this.templateProcessors.delete(positionalItemize);
+    this.templateProcessors = new Set([
+      keyedItemize,
+      ...this.templateProcessors,
+    ]);
+  }
+
   init$ = {
     eventsList: [],
     eventCount: '0',
@@ -46,12 +58,19 @@ export class EventFeed extends Symbiote {
 
   #render() {
     let count = this.#events.length;
+    let occurrences = new Map();
     this.set$({
       eventCount: String(count),
       hasEvents: count > 0,
-      eventsList: this.#events.map((event) => ({
-        eventData: JSON.stringify(event),
-      })),
+      eventsList: this.#events.map((event) => {
+        let eventData = JSON.stringify(event);
+        let occurrence = occurrences.get(eventData) || 0;
+        occurrences.set(eventData, occurrence + 1);
+        return {
+          _KEY_: occurrence ? `${eventData}\u0000${occurrence}` : eventData,
+          eventData,
+        };
+      }),
     });
     this.toggleAttribute('empty', count === 0);
   }

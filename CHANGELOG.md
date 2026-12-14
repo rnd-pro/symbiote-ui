@@ -130,6 +130,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `code-block`: after a layout move (disconnect and reconnect without a new render) a registered content-slot
+  composer no longer ran on later markdown replacements; the block observes its markdown body again on reconnect.
+- `graph-node`: the content link and item links took any URL scheme from node data (`javascript:` included). Only
+  http, https, mailto and relative links become hrefs now (the chat link allow-list); a rejected content link is hidden.
+- `sn-timeline-editor`: the track mute buttons did nothing. They report `aria-pressed`, start pressed for tracks with
+  `muted: true`, and emit a cancelable `track-mute-change` ({ trackId, muted }); the icon shows the current state.
 - `project-tabs`: tabs, the add and list buttons and the close button show the token focus ring on keyboard focus; a
   focused close button is visible (it was transparent until hover).
 - `sn-list-detail-shell`: the list and detail headers share one block size (the header min-height token); actions and

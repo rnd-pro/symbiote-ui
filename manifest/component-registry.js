@@ -3381,7 +3381,8 @@ export let COMPONENTS = [
           ],
         },
         { name: 'transport-change', description: 'Emits when timeline playback transport changes.', detail: [{ name: 'action', type: 'string' }] },
-        { name: 'zoom-change', description: 'Emits when timeline zoom changes.', detail: [{ name: 'pixelsPerFrame', type: 'number' }] }
+        { name: 'zoom-change', description: 'Emits when timeline zoom changes.', detail: [{ name: 'pixelsPerFrame', type: 'number' }] },
+        { name: 'track-mute-change', description: 'Emits one bubbling, composed, and cancelable track mute intent when a track header mute control is pressed; the pressed state changes only when the event is not default-prevented.', detail: [{ name: 'trackId', type: 'string' }, { name: 'muted', type: 'boolean' }] }
       ],
       themeAliases: [
         '--sn-sys-surface-panel',
