@@ -58,8 +58,6 @@ function normalizePixelValue(value = 0) {
 }
 
 export class ChatWorkspace extends Symbiote {
-  static isoMode = true;
-
   static get observedAttributes() {
     return ['sidebar', 'empty'];
   }
@@ -72,6 +70,10 @@ export class ChatWorkspace extends Symbiote {
     this._chats = [];
     this._activeChatId = '';
     this._bindWorkspaceEvents();
+    this._rendered = true;
+    let pendingState = this._pendingState;
+    this._pendingState = null;
+    if (pendingState) this.setWorkspaceState(pendingState);
     queueMicrotask(() => this._syncSidebarAttribute());
   }
 
@@ -102,6 +104,14 @@ export class ChatWorkspace extends Symbiote {
 
   setWorkspaceState(state = {}) {
     if (!state || typeof state !== 'object') return;
+    // The sidebar, transcript and composer exist only after the first render: earlier state is applied then.
+    if (!this._rendered) {
+      this._pendingState = {
+        ...this._pendingState,
+        ...state,
+      };
+      return;
+    }
     if ('sidebar' in state) this.setAttribute('sidebar', state.sidebar || 'visible');
     if ('chats' in state) this.setChats(state.chats, { activeId: state.activeChatId });
     if ('activeChatId' in state) this.setActiveChatId(state.activeChatId);
