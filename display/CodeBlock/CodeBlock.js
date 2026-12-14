@@ -308,6 +308,12 @@ export class CodeBlock extends Symbiote {
     return slots;
   }
 
+  // A layout move reconnects the block without a new render: observe the markdown body again.
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._slotComposer) this._ensureSlotObserver();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback?.();
     this._slotObserver?.disconnect();
