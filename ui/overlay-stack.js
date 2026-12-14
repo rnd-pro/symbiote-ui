@@ -166,6 +166,25 @@ export function clearOverlayStack(overlays = [], {
   return { visible: 0, reserveBlockSize: 0, rects: [] };
 }
 
+/**
+ * @typedef {Element | { left?: number, top?: number, right?: number, bottom?: number, width?: number, height?: number }} OverlayStackTarget
+ */
+
+/**
+ * Stacks overlays beside an anchor inside a container, away from the `avoid` targets.
+ * @param {{
+ *   anchor?: OverlayStackTarget | null,
+ *   overlays?: Array<HTMLElement | { element: HTMLElement, [option: string]: any }>,
+ *   container?: OverlayStackTarget | null,
+ *   avoid?: Array<OverlayStackTarget>,
+ *   placement?: string,
+ *   align?: string,
+ *   gap?: number | null,
+ *   viewportGutter?: number | null,
+ *   reserveTarget?: HTMLElement | null,
+ *   reserveProperty?: string,
+ * }} [options]
+ */
 export function layoutOverlayStack({
   anchor,
   overlays = [],
