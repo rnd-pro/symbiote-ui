@@ -1,4 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import { setupRovingFocus } from '../../ui/roving-focus.js';
 import { navListTemplate, navItemTemplate } from './NavList.tpl.js';
@@ -30,6 +31,12 @@ NavList.reg('sn-nav-list');
 
 export class NavItem extends Symbiote {
   static observedAttributes = ['active', 'disabled', 'icon', 'badge'];
+
+  // The label is the item's light-DOM content: it goes into the label slot, between the icon and the badge.
+  constructor() {
+    super();
+    this.templateProcessors.add(slotProcessor);
+  }
 
   init$ = {
     active: false,

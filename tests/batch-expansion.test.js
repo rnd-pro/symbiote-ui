@@ -573,6 +573,13 @@ test('sn-nav-list and sn-nav-item map navigation selections', async () => {
 
   assert.equal(navItem.getAttribute('icon'), 'settings');
   assert.equal(navItem.getAttribute('badge'), '9+');
+  assert.deepEqual([...navItem.children].map((child) => child.className), [
+    'sn-nav-item-icon material-symbols-outlined',
+    'sn-nav-item-label',
+    'sn-nav-item-badge',
+  ], 'the label text goes into the label slot, between the icon and the badge');
+  assert.equal(navItem.querySelector('.sn-nav-item-label').textContent.trim(), 'Settings');
+  assert.equal([...navItem.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).length, 0, 'no label text is left outside the label slot');
 
   let selected = false;
   navItem.addEventListener('sn-nav-select', () => {

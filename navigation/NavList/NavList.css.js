@@ -73,5 +73,9 @@ sn-nav-item[disabled] {
   color: var(--sn-nav-item-badge-color, var(--sn-sys-on-surface));
   font-size: var(--sn-text-2xs, 9px);
   font-weight: 600;
+
+  &[hidden] {
+    display: none;
+  }
 }
 `;
