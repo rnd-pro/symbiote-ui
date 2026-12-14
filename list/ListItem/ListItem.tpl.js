@@ -16,8 +16,8 @@ export default html`
   </span>
   <span class="sn-list-item-body">
     <slot>
-      <span class="sn-list-item-label" ${{ textContent: 'label' }}></span>
-      <span class="sn-list-item-description" ${{ textContent: 'description', '@hidden': '!description' }}></span>
+      <span class="sn-list-item-label" ${{ textContent: 'label', title: 'label' }}></span>
+      <span class="sn-list-item-description" ${{ textContent: 'description', title: 'description', '@hidden': '!description' }}></span>
     </slot>
   </span>
   <span class="sn-list-item-suffix">

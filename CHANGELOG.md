@@ -132,6 +132,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `sn-list-item`: a label or description cut to the row width could not be read; both keep their full text as a
+  tooltip.
 - `sn-tree-panel`: the filter input had a placeholder but no accessible name. It is named by the new `filter-label`
   host attribute, or by its placeholder text; the region name without a `title` is localized (`tree.label`) instead
   of the English "Navigation Tree".
