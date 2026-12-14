@@ -273,12 +273,9 @@ export class KanbanBoard extends Symbiote {
     this.#syncAttributes();
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback?.();
-    if (this.#resizeHandler) {
-      globalThis.removeEventListener?.('resize', this.#resizeHandler);
-      this.#resizeHandler = null;
-    }
+  destroyCallback() {
+    globalThis.removeEventListener?.('resize', this.#resizeHandler);
+    this.#resizeHandler = null;
   }
 
   attributeChangedCallback(name, oldValue, newValue) {

@@ -161,6 +161,11 @@ All notable changes to `symbiote-ui` will be documented in this file.
   `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
   chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand
   control.
+- `panel-menu`, `sn-kanban-board`, `quick-open` and `project-tabs` keep their document, window and wheel listeners
+  across a layout move; document and window listeners are released in `destroyCallback`. `panel-menu` destruction
+  runs again, and hiding the menu right after opening it no longer leaves a document listener. `graph-tabs` closes a tab from its close button.
+  `Drag` adds its window listeners only during a drag and ends the drag on `pointercancel` (`onDrop` receives that
+  event). `node-callout` drops its document-wide mutation observer and stops its frame loop while hidden or removed.
 
 ## [0.3.0-alpha.71] - 2026-08-02
 

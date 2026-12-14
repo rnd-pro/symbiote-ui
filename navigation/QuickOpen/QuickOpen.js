@@ -111,9 +111,8 @@ export class QuickOpen extends Symbiote {
     });
   }
 
-  disconnectedCallback() {
+  destroyCallback() {
     this._removeDocumentKeydown?.();
-    super.disconnectedCallback?.();
   }
 
   setItems(items = []) {

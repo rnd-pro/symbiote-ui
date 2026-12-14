@@ -14,7 +14,6 @@ export class NodeCallout extends Symbiote {
   #text = null;
   #anchorElement = null;
   #resizeObserver = null;
-  #mutationObserver = null;
   #observedAnchor = null;
   #hoverActive = false;
   #raf = 0;
@@ -43,22 +42,11 @@ export class NodeCallout extends Symbiote {
     if (typeof ResizeObserver !== 'undefined') {
       this.#resizeObserver = new ResizeObserver(() => this.requestUpdate());
     }
-    if (typeof MutationObserver !== 'undefined') {
-      this.#mutationObserver = new MutationObserver(() => this.requestUpdate());
-      this.#mutationObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['style', 'class', 'hidden'],
-        childList: true,
-        subtree: true,
-      });
-    }
 
     window.addEventListener('resize', this.#onWindowChange, { passive: true });
     window.addEventListener('scroll', this.#onWindowChange, { passive: true, capture: true });
     this.requestUpdate();
-    if (typeof requestAnimationFrame !== 'undefined') {
-      this.#track();
-    }
+    this.#track();
   }
 
   disconnectedCallback() {
@@ -66,8 +54,6 @@ export class NodeCallout extends Symbiote {
     this.#clearAnchorObservation();
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
-    this.#mutationObserver?.disconnect();
-    this.#mutationObserver = null;
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('resize', this.#onWindowChange);
@@ -86,6 +72,9 @@ export class NodeCallout extends Symbiote {
     if (name === 'text') this.#syncText();
     if (name === 'trigger' && newValue !== 'hover') {
       this.#hoverActive = false;
+    }
+    if (name === 'hidden' && newValue === null && !this.#raf) {
+      this.#track();
     }
     this.requestUpdate();
   }
@@ -129,8 +118,10 @@ export class NodeCallout extends Symbiote {
     this.requestUpdate();
   };
 
+  // Follows anchors that move without a resize (panned canvases, transformed ancestors) once per frame while shown.
   #track() {
-    if (typeof requestAnimationFrame === 'undefined') return;
+    this.#raf = 0;
+    if (typeof requestAnimationFrame === 'undefined' || !this.#isMounted || this.hidden) return;
     this.#render();
     this.#raf = requestAnimationFrame(() => this.#track());
   }
