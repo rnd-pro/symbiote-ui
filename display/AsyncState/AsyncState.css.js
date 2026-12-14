@@ -41,7 +41,8 @@ sn-async-state {
     }
   }
 
-  > .sn-async-message {
+  /* The element name outranks the sn-empty-state slot rules whatever order the two style sheets load in. */
+  > sn-empty-state.sn-async-message {
     flex-direction: column;
 
     > * {
