@@ -50565,6 +50565,41 @@
         "text": "string"
        },
        "description": "Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js."
+      },
+      {
+       "name": "brightness-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the brightness slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+      },
+      {
+       "name": "contrast-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the contrast slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+      },
+      {
+       "name": "chroma-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the saturation (chroma) slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+      },
+      {
+       "name": "hue-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the hue slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+      },
+      {
+       "name": "pattern-label",
+       "type": {
+        "text": "string"
+       },
+       "description": "Host text naming the pattern slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
       }
      ],
      "members": [
@@ -50813,6 +50848,31 @@
         "name": "*-label",
         "type": "string",
         "description": "Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js."
+       },
+       {
+        "name": "brightness-label",
+        "type": "string",
+        "description": "Host text naming the brightness slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+       },
+       {
+        "name": "contrast-label",
+        "type": "string",
+        "description": "Host text naming the contrast slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+       },
+       {
+        "name": "chroma-label",
+        "type": "string",
+        "description": "Host text naming the saturation (chroma) slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+       },
+       {
+        "name": "hue-label",
+        "type": "string",
+        "description": "Host text naming the hue slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+       },
+       {
+        "name": "pattern-label",
+        "type": "string",
+        "description": "Host text naming the pattern slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
        }
       ],
       "properties": [
@@ -51131,6 +51191,31 @@
          "name": "*-label",
          "type": "string",
          "description": "Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js."
+        },
+        {
+         "name": "brightness-label",
+         "type": "string",
+         "description": "Host text naming the brightness slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+        },
+        {
+         "name": "contrast-label",
+         "type": "string",
+         "description": "Host text naming the contrast slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+        },
+        {
+         "name": "chroma-label",
+         "type": "string",
+         "description": "Host text naming the saturation (chroma) slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+        },
+        {
+         "name": "hue-label",
+         "type": "string",
+         "description": "Host text naming the hue slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
+        },
+        {
+         "name": "pattern-label",
+         "type": "string",
+         "description": "Host text naming the pattern slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip."
         }
        ],
        "properties": [

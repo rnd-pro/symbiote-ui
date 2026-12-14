@@ -293,7 +293,10 @@ translations.
 The rest of their text is host-supplied as well: the `*-label` attributes listed
 in `themes/cascade-theme-labels.js` (`theme-label`, `controls-label`, the action
 labels and the option group and option labels) bind directly into the templates,
-which hold no copy of their own.
+which hold no copy of their own. The widget's compact sliders take their names
+from `brightness-label`, `contrast-label`, `chroma-label`, `hue-label` and
+`pattern-label`; a slider without a host label shows its control name, and a
+name cut by the slider width keeps its full text as a tooltip.
 
 ```js
 themeWidget.shareLabel = 'Поделиться темой';

@@ -3429,6 +3429,11 @@ export let COMPONENTS = [
         { name: 'theme-name', type: 'string', description: 'Optional display name included in cascade-theme-share-request.' },
         { name: 'share-label', type: 'string', description: 'Localized accessible label for the share action. Defaults to Share theme.' },
         { name: '*-label', type: 'string', description: 'Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js.' },
+        { name: 'brightness-label', type: 'string', description: 'Host text naming the brightness slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip.' },
+        { name: 'contrast-label', type: 'string', description: 'Host text naming the contrast slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip.' },
+        { name: 'chroma-label', type: 'string', description: 'Host text naming the saturation (chroma) slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip.' },
+        { name: 'hue-label', type: 'string', description: 'Host text naming the hue slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip.' },
+        { name: 'pattern-label', type: 'string', description: 'Host text naming the pattern slider; without it the slider shows its control name. A cut name keeps its full text as a tooltip.' },
       ],
       properties: [
         { name: 'state', type: 'object', description: 'Normalized cascade theme state.' },

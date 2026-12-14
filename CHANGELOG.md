@@ -24,7 +24,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 - Host text for `cascade-theme-widget` and `cascade-theme-editor` (`themes/cascade-theme-labels.js`): trigger,
   heading, action and option names come from `*-label` attributes instead of English literals in the templates;
   the option groups are named groups. The notification widget popover takes its accessible name from its
-  translated trigger label.
+  translated trigger label. The widget's compact sliders take their names from `brightness-label`,
+  `contrast-label`, `chroma-label`, `hue-label` and `pattern-label`; a slider without one shows its control name,
+  and a cut name keeps its full text as a tooltip.
 - `default-dark` uses the shared header levels instead of its own list-detail (42 px, uppercase), tree panel
   and card title values; a header token contract test checks every exported theme and component stylesheet.
 - `sn-section-header` (`symbiote-ui/ui/layout`): pane or section header with the geometry and type of a header level,

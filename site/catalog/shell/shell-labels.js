@@ -33,6 +33,11 @@ export const THEME_LABELS = Object.freeze({
   'product-label': 'Product',
   'tool-label': 'Tool',
   'spacious-label': 'Spacious',
+  'brightness-label': 'Brightness',
+  'contrast-label': 'Contrast',
+  'chroma-label': 'Saturation',
+  'hue-label': 'Hue',
+  'pattern-label': 'Pattern',
 });
 
 /**
