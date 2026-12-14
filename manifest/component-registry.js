@@ -5874,6 +5874,7 @@ export let COMPONENTS = [
         { name: 'setFooterHtml', type: 'function', description: 'Sets trusted footer controls HTML.' },
         { name: 'setDisabled', type: 'function', description: 'Sets disabled state.' },
         { name: 'setSending', type: 'function', description: 'Sets sending state.' },
+        { name: 'setSendLabels', type: 'function', description: 'Sets the accessible names of the send button in its send and stop modes.' },
         { name: 'setVoiceControls', type: 'function', description: 'Sets visible voice buttons and their state for host override or browser VoiceRuntime fallback.' },
         { name: 'setVoiceInputState', type: 'function', description: 'Sets mic button state: idle, listening, transcribing, or disabled; recording/processing aliases are accepted.' },
         { name: 'setWakeListenState', type: 'function', description: 'Sets wake listening visibility, active state, and command text.' },

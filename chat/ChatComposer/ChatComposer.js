@@ -297,6 +297,8 @@ export class ChatComposer extends Symbiote {
     footerDetailsHasUsageAction: false,
     footerDetailsHasUsageToggle: false,
     isSending: false,
+    sendLabel: '',
+    stopLabel: '',
 
     onInput: (event) => {
       let input = event.target;
@@ -545,6 +547,8 @@ export class ChatComposer extends Symbiote {
       }
     });
     this.sub('isSending', () => this._syncSendingState());
+    this.sub('sendLabel', () => this._syncSendingState(), false);
+    this.sub('stopLabel', () => this._syncSendingState(), false);
     this.sub('disabled', () => this._syncDisabledState());
     // A wrapped placeholder or text needs a new height whenever the hint or the input width changes.
     this.sub('placeholder', () => this.resizeInput(), false);
@@ -1448,6 +1452,15 @@ export class ChatComposer extends Symbiote {
     this.$.isSending = Boolean(active);
   }
 
+  /**
+   * Accessible names of the send button in its two modes, from the host. Without them the button has no name.
+   * @param {{ send?: string, stop?: string }} [labels]
+   */
+  setSendLabels({ send = '', stop = '' } = {}) {
+    this.$.sendLabel = String(send || '');
+    this.$.stopLabel = String(stop || '');
+  }
+
   setVoiceControls(config = {}) {
     let current = this._voiceControls || {};
     this._voiceControls = {
@@ -1553,16 +1566,22 @@ export class ChatComposer extends Symbiote {
     if (input) input.style.height = 'auto';
   }
 
+  // While a message is on its way the button is the stop control: busy, named by the host's stop label.
   _syncSendingState() {
     let btn = this.ref.btnSend;
     let icon = this.ref.sendIcon;
     if (!btn || !icon) return;
-    if (this.$.isSending) {
-      btn.classList.add('btn-stop');
-      icon.textContent = 'stop';
+    let sending = Boolean(this.$.isSending);
+    btn.classList.toggle('btn-stop', sending);
+    icon.textContent = sending ? 'stop' : 'arrow_upward';
+    btn.setAttribute('aria-busy', sending ? 'true' : 'false');
+    let label = sending ? this.$.stopLabel : this.$.sendLabel;
+    if (label) {
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
     } else {
-      btn.classList.remove('btn-stop');
-      icon.textContent = 'arrow_upward';
+      btn.removeAttribute('aria-label');
+      btn.removeAttribute('title');
     }
   }
 
@@ -1846,7 +1865,7 @@ ChatComposer.template = html`
       <span class="material-symbols-outlined" ref="voiceInputIcon">mic</span>
     </button>
     <sn-button class="btn-send" process-inner-html="false" ref="btnSend" variant="icon" ${{ onclick: 'onSend' }}>
-      <span class="material-symbols-outlined" ref="sendIcon">arrow_upward</span>
+      <span class="material-symbols-outlined" aria-hidden="true" ref="sendIcon">arrow_upward</span>
     </sn-button>
   </div>
   <div class="autocomplete-popup" ref="autocompletePopup"></div>

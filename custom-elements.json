@@ -4951,6 +4951,11 @@
       },
       {
        "kind": "method",
+       "name": "setSendLabels",
+       "description": "Sets the accessible names of the send button in its send and stop modes."
+      },
+      {
+       "kind": "method",
        "name": "setVoiceControls",
        "description": "Sets visible voice buttons and their state for host override or browser VoiceRuntime fallback."
       },
@@ -5697,6 +5702,11 @@
         "name": "setSending",
         "type": "function",
         "description": "Sets sending state."
+       },
+       {
+        "name": "setSendLabels",
+        "type": "function",
+        "description": "Sets the accessible names of the send button in its send and stop modes."
        },
        {
         "name": "setVoiceControls",
@@ -6509,6 +6519,11 @@
          "name": "setSending",
          "type": "function",
          "description": "Sets sending state."
+        },
+        {
+         "name": "setSendLabels",
+         "type": "function",
+         "description": "Sets the accessible names of the send button in its send and stop modes."
         },
         {
          "name": "setVoiceControls",

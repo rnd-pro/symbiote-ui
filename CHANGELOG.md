@@ -140,6 +140,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `chat-composer`: the send button had no accessible name and stayed `aria-busy="false"` while a message was on
+  its way. `setSendLabels({ send, stop })` gives it host text for both modes, and it is `aria-busy="true"` in the
+  stop mode; the icon is hidden from assistive technology.
 - `sn-card[interactive]`: the card had `role="button"` and a tab stop but ignored Enter and Space. Both now
   click it when the card itself has focus.
 - `sn-tree-view`: every branch toggle was a tab stop announced by its icon name (`chevron_right`). The toggle
