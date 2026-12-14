@@ -8,6 +8,7 @@
  */
 
 import { themedScrollbarRootStyles } from './scrollbar-styles.js';
+import { HEADER_TOKENS } from './header-levels.js';
 
 const DEFAULT_DARK_TOKENS = {
   '--sn-theme-variant': 'classic',
@@ -75,7 +76,6 @@ const DEFAULT_DARK_TOKENS = {
   '--sn-layout-resizer-bg': 'transparent',
   '--sn-layout-resizer-hover-bg': 'hsl(var(--sn-hue-base) var(--sn-sat-muted) var(--sn-lit-text) / 0.08)',
   '--sn-layout-resizer-size': '6px',
-  '--sn-layout-header-min-height': 'calc(28px * var(--sn-theme-density))',
   '--sn-layout-header-button-size': 'calc(12px * var(--sn-theme-type-scale))',
   '--sn-layout-header-icon-size': 'calc(16px * var(--sn-theme-type-scale))',
   '--sn-layout-header-button-gap': 'calc(4px * var(--sn-theme-density))',
@@ -408,8 +408,6 @@ const DEFAULT_DARK_TOKENS = {
   '--sn-tree-panel-font-size': '12px',
   '--sn-tree-panel-title-gap': '5px',
   '--sn-tree-panel-title-padding': '6px 8px',
-  '--sn-tree-panel-title-size': '11px',
-  '--sn-tree-panel-title-weight': '700',
   '--sn-tree-panel-icon-size': '14px',
   '--sn-tree-panel-toolbar-gap': '6px',
   '--sn-tree-panel-toolbar-padding': '6px 8px',
@@ -430,8 +428,6 @@ const DEFAULT_DARK_TOKENS = {
   '--sn-card-hover-bg': 'color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), var(--sn-card-bg))',
   '--sn-card-hover-border': 'var(--sn-sys-accent)',
   '--sn-card-title-color': 'var(--sn-sys-on-surface-dim)',
-  '--sn-card-title-size': '11px',
-  '--sn-card-title-weight': '600',
   '--sn-card-title-margin-block-end': '12px',
   '--sn-card-footer-gap': '8px',
   '--sn-card-footer-margin-block-start': '16px',
@@ -635,19 +631,12 @@ const DEFAULT_DARK_TOKENS = {
   '--sn-list-detail-color': 'var(--sn-sys-on-surface)',
   '--sn-list-detail-sidebar-bg': 'var(--sn-sys-surface-raised)',
   '--sn-list-detail-main-bg': 'transparent',
-  '--sn-list-detail-header-bg': 'transparent',
-  '--sn-list-detail-header-gap': '8px',
-  '--sn-list-detail-header-min-height': '42px',
-  '--sn-list-detail-header-padding': '10px 12px',
   '--sn-list-detail-icon-color': 'var(--sn-sys-on-surface-dim)',
   '--sn-list-detail-icon-size': '18px',
   '--sn-list-detail-main-padding': '12px',
   '--sn-list-detail-list-padding': '8px',
   '--sn-list-detail-empty-padding': '12px',
-  '--sn-list-detail-title-size': '12px',
   '--sn-list-detail-title-color': 'var(--sn-sys-on-surface)',
-  '--sn-list-detail-title-weight': '600',
-  '--sn-list-detail-title-transform': 'uppercase',
   '--sn-list-detail-description-color': 'var(--sn-sys-on-surface-dim)',
   '--sn-list-detail-description-size': '11px',
 
@@ -822,7 +811,10 @@ const DEFAULT_DARK_PALETTE_COLORS = {
 /** @type {import('./Theme.js').ThemeDefinition} */
 export let DEFAULT_DARK = {
   name: 'default-dark',
-  tokens: { ...DEFAULT_DARK_TOKENS },
+  tokens: {
+    ...DEFAULT_DARK_TOKENS,
+    ...HEADER_TOKENS,
+  },
   extraCSS: themedScrollbarRootStyles,
 };
 

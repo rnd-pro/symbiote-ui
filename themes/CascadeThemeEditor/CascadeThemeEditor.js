@@ -25,6 +25,7 @@ import {
 } from '../cascade-theme.js';
 import template from './CascadeThemeEditor.tpl.js';
 import css from './CascadeThemeEditor.css.js';
+import { CASCADE_THEME_LABEL_STATE } from '../cascade-theme-labels.js';
 
 const DEFAULT_STORAGE_KEY = 'symbiote-ui:cascade-theme-editor';
 const CONTROL_ICONS = getCascadeThemeControls()
@@ -89,6 +90,7 @@ export class CascadeThemeEditor extends Symbiote {
   #controlInputHandler = (event) => this.#handleControlInput(event);
 
   init$ = {
+    ...CASCADE_THEME_LABEL_STATE,
     hasDefaultVariant: false,
     variantDefault: 'false',
     // reactive scope picker: the host feeds `targets`; selecting one re-points the

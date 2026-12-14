@@ -20,8 +20,7 @@ export default html`
     ref="popover"
     class="nw-popover"
     role="dialog"
-    aria-label="Notifications"
-    ${{ '@hidden': '!isOpen' }}
+    ${{ '@hidden': '!isOpen', '@aria-label': 'triggerTitle' }}
   >
     <header class="nw-header">
       <strong ref="title"></strong>

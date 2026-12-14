@@ -3427,6 +3427,7 @@ export let COMPONENTS = [
         { name: 'overlay-theme-selector', type: 'string', description: 'Optional selector for the overlay theme target when the popover is mounted to document.' },
         { name: 'theme-name', type: 'string', description: 'Optional display name included in cascade-theme-share-request.' },
         { name: 'share-label', type: 'string', description: 'Localized accessible label for the share action. Defaults to Share theme.' },
+        { name: '*-label', type: 'string', description: 'Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js.' },
       ],
       properties: [
         { name: 'state', type: 'object', description: 'Normalized cascade theme state.' },
@@ -3492,6 +3493,7 @@ export let COMPONENTS = [
         { name: 'locale', type: 'string', description: 'Optional active UI locale; when present the editor renders EN/RU/ES locale controls and emits cascade-theme-locale-change.' },
         { name: 'theme-name', type: 'string', description: 'Optional display name included in cascade-theme-share-request.' },
         { name: 'share-label', type: 'string', description: 'Localized accessible label for the share action. Defaults to Share theme.' },
+        { name: '*-label', type: 'string', description: 'Host text of the trigger, heading, actions and option groups; the names are CASCADE_THEME_LABEL_ATTRIBUTES in themes/cascade-theme-labels.js.' },
       ],
       properties: [
         { name: 'state', type: 'object', description: 'Normalized cascade theme state.' },
@@ -4147,6 +4149,11 @@ export let COMPONENTS = [
         { name: 'sidebar-disabled', type: 'boolean', description: 'Host alias for disabling sidebar interactions without colliding with nested controls.' },
         { name: 'heading', type: 'string', description: 'Host text shown above the main section list while the sidebar is expanded.' },
         { name: 'pinned-label', type: 'string', description: 'Host text of the pinned group header and its accessible name.' },
+        { name: 'edit-label', type: 'string', description: 'Host accessible name and tooltip of the edit-mode button.' },
+        { name: 'reset-label', type: 'string', description: 'Host accessible name and tooltip of the reset button.' },
+        { name: 'toggle-label', type: 'string', description: 'Host accessible name and tooltip of the collapse button; aria-expanded carries its state.' },
+        { name: 'visibility-label', type: 'string', description: 'Host name of each section visibility button; {label} is replaced by the section label.' },
+        { name: 'close-panel-label', type: 'string', description: 'Host name of each sub-panel close button; {label} is replaced by the panel title.' },
         { name: 'pinned-collapsed', type: 'boolean', description: 'Reflected state: the pinned group is collapsed to its header.' },
       ],
       properties: [

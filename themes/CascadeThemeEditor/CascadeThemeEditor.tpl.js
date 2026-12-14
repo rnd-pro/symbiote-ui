@@ -18,7 +18,7 @@ export default html`
         <span class="cte-status" ref="status">{{status}}</span>
       </div>
       <div class="cte-actions">
-        ${cascadeThemeActionButton({ action: 'copy', className: 'cte-icon-button', icon: 'content_copy', label: 'Copy parameters', onClick: 'onCopy' })}
+        ${cascadeThemeActionButton({ action: 'copy', className: 'cte-icon-button', icon: 'content_copy', label: 'copy-label', onClick: 'onCopy' })}
         <button
           ref="shareAction"
           type="button"
@@ -28,7 +28,7 @@ export default html`
         >
           <span class="material-symbols-outlined" aria-hidden="true">share</span>
         </button>
-        ${cascadeThemeActionButton({ action: 'reset', className: 'cte-icon-button', icon: 'restart_alt', label: 'Reset to defaults', onClick: 'onReset' })}
+        ${cascadeThemeActionButton({ action: 'reset', className: 'cte-icon-button', icon: 'restart_alt', label: 'reset-label', onClick: 'onReset' })}
       </div>
     </header>
 

@@ -32,6 +32,8 @@ export class SidebarSection extends Symbiote {
     isVisible: true,
     isDisabled: false,
     eyeIcon: 'visibility',
+    visibilityLabel: '',
+    visiblePressed: 'true',
     hasSubPanels: false,
     isExpanded: false,
     subPanels: [],
@@ -98,6 +100,7 @@ export class SidebarSection extends Symbiote {
     this.sub('isVisible', (val) => {
       this.toggleAttribute('data-hidden', !val);
       this.$.eyeIcon = val ? 'visibility' : 'visibility_off';
+      this.$.visiblePressed = String(val);
       ensureMaterialSymbols([this.$.eyeIcon]);
     });
 
@@ -200,6 +203,7 @@ export class SidebarSubItem extends Symbiote {
     icon: 'web_asset',
     panelId: '',
     isMaster: false,
+    closeLabel: '',
 
     onClose: (e) => {
       e.stopPropagation();
@@ -241,10 +245,10 @@ export class SidebarSubItem extends Symbiote {
 
 SidebarSubItem.template = html`
   <div class="sub-panel-item">
-    <span class="material-symbols-outlined" ${{ textContent: 'icon' }}></span>
+    <span class="material-symbols-outlined" aria-hidden="true" ${{ textContent: 'icon' }}></span>
     <span ${{ textContent: 'title' }}></span>
-    <button class="sub-panel-close">
-      <span class="material-symbols-outlined">close</span>
+    <button type="button" class="sub-panel-close" ${{ '@aria-label': 'closeLabel', title: 'closeLabel' }}>
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>
   </div>
 `;

@@ -1,4 +1,5 @@
 import { defineModule } from '../../../ui/index.js';
+import { applyLabels, SIDEBAR_LABELS, THEME_LABELS } from './shell-labels.js';
 
 const SHELL_TAGS = [
   'layout-shell-menu',
@@ -20,6 +21,8 @@ export function mountShell({ categories }) {
 
   const shell = document.querySelector('#catalog-shell');
   const sidebarEl = shell.querySelector('layout-sidebar');
+  applyLabels(sidebarEl, SIDEBAR_LABELS);
+  applyLabels(shell.querySelector('cascade-theme-widget'), THEME_LABELS);
   const tabsEl = shell.querySelector('project-tabs');
   const scrollEl = shell.querySelector('#workspace-content');
   const componentsEl = shell.querySelector('#components-view');

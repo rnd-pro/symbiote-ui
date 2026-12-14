@@ -10,8 +10,8 @@ import Symbiote from '@symbiotejs/symbiote';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import { sidebarTemplate } from './LayoutSidebar.tpl.js';
 import { sidebarStyles } from './LayoutSidebar.css.js';
+import { sidebarControlStyles } from './sidebar-controls.css.js';
 import './SidebarSection.js';
-import { translate } from '../../locale/index.js';
 
 const STORAGE_KEY_COLLAPSED = 'sn-sidebar-collapsed';
 const STORAGE_KEY_CONFIG = 'sn-sidebar-config';
@@ -24,6 +24,11 @@ const FOCUS_STEPS = {
   Home: () => 0,
   End: (index, count) => count - 1,
 };
+
+// Host label templates name the item through {label}, for example "Show {label}".
+function itemLabel(template, label) {
+  return String(template || '').replaceAll('{label}', label || '');
+}
 
 export class LayoutSidebar extends Symbiote {
   static isoMode = true;
@@ -42,14 +47,20 @@ export class LayoutSidebar extends Symbiote {
     '@storage-key': '',
     '@heading': '',
     '@pinned-label': '',
+    '@edit-label': '',
+    '@reset-label': '',
+    '@toggle-label': '',
+    '@visibility-label': '',
+    '@close-panel-label': '',
     activeSection: '',
     collapsed: false,
     editMode: false,
+    editPressed: 'false',
+    expandedState: 'true',
     sections: [],
     pinnedSections: [],
     hasPinned: false,
     pinnedCollapsed: false,
-    resetAllTitle: translate('layout.resetAll'),
 
     onToggle: () => {
       if (this.#isDisabled()) return;
@@ -108,10 +119,14 @@ export class LayoutSidebar extends Symbiote {
 
     this.sub('collapsed', (val) => {
       this.toggleAttribute('collapsed', val);
+      this.$.expandedState = String(!val);
     });
     this.sub('editMode', (val) => {
       this.toggleAttribute('edit-mode', val);
+      this.$.editPressed = String(val);
     });
+    this.sub('@visibility-label', () => this.#mapSections((s) => this.#withItemLabels(s)));
+    this.sub('@close-panel-label', () => this.#mapSections((s) => this.#withItemLabels(s)));
     this.sub('pinnedCollapsed', (val) => {
       this.toggleAttribute('pinned-collapsed', val);
       this.ref.pinnedToggle?.setAttribute('aria-expanded', String(!val));
@@ -317,7 +332,7 @@ export class LayoutSidebar extends Symbiote {
   #buildSections(items, config) {
     let visibilityMap = config ? new Map(config.map((c) => [c.id, c.visible])) : null;
 
-    return items.map((item) => ({
+    return items.map((item) => this.#withItemLabels({
       sectionId: item.id,
       icon: item.icon,
       label: item.label,
@@ -329,6 +344,20 @@ export class LayoutSidebar extends Symbiote {
       isExpanded: false,
       subPanels: item.subPanels || [],
     }));
+  }
+
+  /**
+   * @param {Record<string, any>} section
+   */
+  #withItemLabels(section) {
+    return {
+      ...section,
+      visibilityLabel: itemLabel(this.$['@visibility-label'], section.label),
+      subPanels: (section.subPanels || []).map((panel) => ({
+        ...panel,
+        closeLabel: itemLabel(this.$['@close-panel-label'], panel.title),
+      })),
+    };
   }
 
   // Arrow keys, Home and End move the focus over the shown section items of both groups.
@@ -423,7 +452,7 @@ export class LayoutSidebar extends Symbiote {
   updateSubPanels(sectionId, panels) {
     this.#mapSections((s) => {
       if (s.sectionId !== sectionId) return s;
-      return { ...s, subPanels: panels };
+      return this.#withItemLabels({ ...s, subPanels: panels });
     });
   }
 
@@ -463,4 +492,5 @@ export class LayoutSidebar extends Symbiote {
 
 LayoutSidebar.template = sidebarTemplate;
 LayoutSidebar.rootStyles = sidebarStyles;
+LayoutSidebar.addRootStyles(sidebarControlStyles);
 LayoutSidebar.reg('layout-sidebar');

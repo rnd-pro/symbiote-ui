@@ -17,6 +17,16 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- Host text for `layout-sidebar` controls: `edit-label`, `reset-label`, `toggle-label` (with `aria-expanded`),
+  `visibility-label` and `close-panel-label` (`{label}` names the item). The edit and visibility buttons report
+  `aria-pressed`, section items keep their label as a tooltip when the sidebar is collapsed, and the sidebar
+  buttons show the token focus ring. The built-in "Reset all layouts" text and its locale keys are gone.
+- Host text for `cascade-theme-widget` and `cascade-theme-editor` (`themes/cascade-theme-labels.js`): trigger,
+  heading, action and option names come from `*-label` attributes instead of English literals in the templates;
+  the option groups are named groups. The notification widget popover takes its accessible name from its
+  translated trigger label.
+- `default-dark` uses the shared header levels instead of its own list-detail (42 px, uppercase), tree panel
+  and card title values; a header token contract test checks every exported theme and component stylesheet.
 - `sn-section-header` (`symbiote-ui/ui/layout`): pane or section header with the geometry and type of a header level,
   host-supplied `heading`, `description` and `icon`, a default slot for inline meta and an `actions` slot. The title
   is a heading (aria-level 2 for pane, 3 for section) and keeps its full text as a tooltip when truncated. New level

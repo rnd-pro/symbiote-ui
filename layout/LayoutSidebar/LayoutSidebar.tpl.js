@@ -6,18 +6,27 @@ import { html } from '@symbiotejs/symbiote';
 
 export let sidebarTemplate = html`
   <div class="sb-header">
-    <button class="sb-header-btn" ${{ onclick: 'onToggleEditMode' }}>
-      <span class="material-symbols-outlined">tune</span>
+    <button
+      type="button"
+      class="sb-header-btn"
+      ${{ onclick: 'onToggleEditMode', '@aria-pressed': 'editPressed', '@aria-label': '@edit-label', title: '@edit-label' }}
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
     </button>
     <button
+      type="button"
       class="sb-header-btn sb-reset-btn"
-      ${{ onclick: 'onResetAllLayouts', title: 'resetAllTitle' }}
+      ${{ onclick: 'onResetAllLayouts', '@aria-label': '@reset-label', title: '@reset-label' }}
     >
-      <span class="material-symbols-outlined">restart_alt</span>
+      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
     </button>
     <div class="sb-header-spacer"></div>
-    <button class="sb-header-btn" ${{ onclick: 'onToggle' }}>
-      <span class="material-symbols-outlined sb-collapse-icon">chevron_left</span>
+    <button
+      type="button"
+      class="sb-header-btn"
+      ${{ onclick: 'onToggle', '@aria-expanded': 'expandedState', '@aria-label': '@toggle-label', title: '@toggle-label' }}
+    >
+      <span class="material-symbols-outlined sb-collapse-icon" aria-hidden="true">chevron_left</span>
     </button>
   </div>
 
@@ -31,7 +40,7 @@ export let sidebarTemplate = html`
         ref="pinnedToggle"
         ${{ onclick: 'onTogglePinned', '@aria-label': '@pinned-label', title: '@pinned-label' }}
       >
-        <span class="material-symbols-outlined sb-pinned-icon">expand_more</span>
+        <span class="material-symbols-outlined sb-pinned-icon" aria-hidden="true">expand_more</span>
         <span class="sb-pinned-label" ${{ textContent: '@pinned-label' }}></span>
       </button>
       <div class="sb-pinned-sections" itemize="pinnedSections" item-tag="sidebar-section"></div>

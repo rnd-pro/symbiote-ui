@@ -1,8 +1,9 @@
 import { html } from '@symbiotejs/symbiote';
 
-export function cascadeThemeActionButton({ action, className = '', icon, label, onClick, title = label }) {
+// Text comes from the host label attributes listed in cascade-theme-labels.js; `label` names one of them.
+export function cascadeThemeActionButton({ action, className = '', icon, label, onClick }) {
   return html`
-    <button type="button" class="${className}" data-action="${action}" title="${title}" aria-label="${label}" ${{ onclick: onClick }}>
+    <button type="button" class="${className}" data-action="${action}" ${{ onclick: onClick, title: `@${label}`, '@aria-label': `@${label}` }}>
       <span class="material-symbols-outlined" aria-hidden="true">${icon}</span>
     </button>
   `;
@@ -10,29 +11,29 @@ export function cascadeThemeActionButton({ action, className = '', icon, label, 
 
 export function cascadeThemeModeControls({ className, darkPressed, lightPressed }) {
   return html`
-    <div class="${className}" aria-label="Theme mode">
-      <button type="button" data-theme-mode="dark" ${{ onclick: 'onModePick', '@aria-pressed': darkPressed }}>Dark</button>
-      <button type="button" data-theme-mode="light" ${{ onclick: 'onModePick', '@aria-pressed': lightPressed }}>Light</button>
+    <div class="${className}" role="group" ${{ '@aria-label': '@mode-label' }}>
+      <button type="button" data-theme-mode="dark" ${{ onclick: 'onModePick', '@aria-pressed': darkPressed, textContent: '@dark-label' }}></button>
+      <button type="button" data-theme-mode="light" ${{ onclick: 'onModePick', '@aria-pressed': lightPressed, textContent: '@light-label' }}></button>
     </div>
   `;
 }
 
 export function cascadeThemeVariantControls({ className, modernPressed, classicPressed, defaultPressed }) {
   return html`
-    <div class="${className}" aria-label="Theme variant">
-      <button type="button" data-theme-variant="default" ${{ onclick: 'onVariantPick', '@aria-pressed': defaultPressed, '@hidden': '!hasDefaultVariant' }}>Default</button>
-      <button type="button" data-theme-variant="modern" ${{ onclick: 'onVariantPick', '@aria-pressed': modernPressed }}>Modern</button>
-      <button type="button" data-theme-variant="classic" ${{ onclick: 'onVariantPick', '@aria-pressed': classicPressed }}>Classic</button>
+    <div class="${className}" role="group" ${{ '@aria-label': '@variant-label' }}>
+      <button type="button" data-theme-variant="default" ${{ onclick: 'onVariantPick', '@aria-pressed': defaultPressed, '@hidden': '!hasDefaultVariant', textContent: '@default-label' }}></button>
+      <button type="button" data-theme-variant="modern" ${{ onclick: 'onVariantPick', '@aria-pressed': modernPressed, textContent: '@modern-label' }}></button>
+      <button type="button" data-theme-variant="classic" ${{ onclick: 'onVariantPick', '@aria-pressed': classicPressed, textContent: '@classic-label' }}></button>
     </div>
   `;
 }
 
 export function cascadeThemeTabShapeControls({ className, framePressed, earPressed, classicEarPressed }) {
   return html`
-    <div class="${className}" aria-label="Tab shape">
-      <button type="button" data-tab-shape="frame" ${{ onclick: 'onTabShapePick', '@aria-pressed': framePressed }}>Frame</button>
-      <button type="button" data-tab-shape="ear" ${{ onclick: 'onTabShapePick', '@aria-pressed': earPressed }}>Ear</button>
-      <button type="button" data-tab-shape="classic-ear" ${{ onclick: 'onTabShapePick', '@aria-pressed': classicEarPressed }}>Classic ear</button>
+    <div class="${className}" role="group" ${{ '@aria-label': '@tab-shape-label' }}>
+      <button type="button" data-tab-shape="frame" ${{ onclick: 'onTabShapePick', '@aria-pressed': framePressed, textContent: '@frame-label' }}></button>
+      <button type="button" data-tab-shape="ear" ${{ onclick: 'onTabShapePick', '@aria-pressed': earPressed, textContent: '@ear-label' }}></button>
+      <button type="button" data-tab-shape="classic-ear" ${{ onclick: 'onTabShapePick', '@aria-pressed': classicEarPressed, textContent: '@classic-ear-label' }}></button>
     </div>
   `;
 }
@@ -45,7 +46,7 @@ export function cascadeThemeLocaleControls({
   esPressed,
 }) {
   return html`
-    <div class="${className}" aria-label="Language" ${{ '@hidden': hidden }}>
+    <div class="${className}" role="group" ${{ '@aria-label': '@language-label', '@hidden': hidden }}>
       <button type="button" data-locale="en" ${{ onclick: 'onLocalePick', '@aria-pressed': enPressed }}>EN</button>
       <button type="button" data-locale="ru" ${{ onclick: 'onLocalePick', '@aria-pressed': ruPressed }}>RU</button>
       <button type="button" data-locale="es" ${{ onclick: 'onLocalePick', '@aria-pressed': esPressed }}>ES</button>
@@ -61,11 +62,11 @@ export function cascadeThemeRegisterControls({
   spaciousPressed,
 }) {
   return html`
-    <div class="${className}" aria-label="Geometry register">
-      <button type="button" data-geometry-register="" ${{ onclick: 'onRegisterPick', '@aria-pressed': defaultPressed }}>Default</button>
-      <button type="button" data-geometry-register="product" ${{ onclick: 'onRegisterPick', '@aria-pressed': productPressed }}>Product</button>
-      <button type="button" data-geometry-register="tool" ${{ onclick: 'onRegisterPick', '@aria-pressed': toolPressed }}>Tool</button>
-      <button type="button" data-geometry-register="spacious" ${{ onclick: 'onRegisterPick', '@aria-pressed': spaciousPressed }}>Spacious</button>
+    <div class="${className}" role="group" ${{ '@aria-label': '@register-label' }}>
+      <button type="button" data-geometry-register="" ${{ onclick: 'onRegisterPick', '@aria-pressed': defaultPressed, textContent: '@default-label' }}></button>
+      <button type="button" data-geometry-register="product" ${{ onclick: 'onRegisterPick', '@aria-pressed': productPressed, textContent: '@product-label' }}></button>
+      <button type="button" data-geometry-register="tool" ${{ onclick: 'onRegisterPick', '@aria-pressed': toolPressed, textContent: '@tool-label' }}></button>
+      <button type="button" data-geometry-register="spacious" ${{ onclick: 'onRegisterPick', '@aria-pressed': spaciousPressed, textContent: '@spacious-label' }}></button>
     </div>
   `;
 }
@@ -93,7 +94,7 @@ export function cascadeThemeTargetControls({
   onApplyAll = 'onApplyAll',
 }) {
   return html`
-    <div class="${className}" aria-label="Theme target" ${{ '@hidden': hidden }}>
+    <div class="${className}" role="group" ${{ '@aria-label': '@target-label', '@hidden': hidden }}>
       <div class="${listClassName}" itemize="targets">
         <template>
           ${includeRemove ? html`
@@ -115,12 +116,12 @@ export function cascadeThemeTargetControls({
         </template>
       </div>
       ${includePick ? html`
-        <button type="button" class="${pickClassName}" ${{ onclick: onPickStart, '@aria-pressed': pickPressed, '@hidden': pickHidden }} title="Pick theme target" aria-label="Pick theme target">
+        <button type="button" class="${pickClassName}" ${{ onclick: onPickStart, '@aria-pressed': pickPressed, '@hidden': pickHidden, title: '@pick-target-label', '@aria-label': '@pick-target-label' }}>
           <span class="material-symbols-outlined" aria-hidden="true">colorize</span>
         </button>
       ` : ''}
       ${includeApplyAll ? html`
-        <button type="button" class="${applyAllClassName}" ${{ onclick: onApplyAll, '@hidden': applyAllHidden }} title="Apply active theme to all targets" aria-label="Apply active theme to all targets">
+        <button type="button" class="${applyAllClassName}" ${{ onclick: onApplyAll, '@hidden': applyAllHidden, title: '@apply-all-label', '@aria-label': '@apply-all-label' }}>
           <span class="material-symbols-outlined" aria-hidden="true">select_all</span>
         </button>
       ` : ''}

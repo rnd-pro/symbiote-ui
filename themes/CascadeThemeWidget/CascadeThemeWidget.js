@@ -30,6 +30,7 @@ import { positionOverlay } from '../../ui/overlay-positioner.js';
 import { broadcastPopoverOpen, registerPopoverDismissal } from '../../ui/popover-coordinator.js';
 import css from './CascadeThemeWidget.css.js';
 import tpl from './CascadeThemeWidget.tpl.js';
+import { CASCADE_THEME_LABEL_STATE } from '../cascade-theme-labels.js';
 
 const DEFAULT_STORAGE_KEY = 'symbiote-ui:cascade-theme-editor';
 const COMPACT_CONTROLS = ['brightness', 'contrast', 'chroma', 'hue', 'pattern'];
@@ -84,11 +85,11 @@ export class CascadeThemeWidget extends Symbiote {
   #controlInputHandler = (event) => this.#handleControlInput(event);
 
   init$ = {
+    ...CASCADE_THEME_LABEL_STATE,
     hasDefaultVariant: false,
     variantDefaultActive: 'false',
     isOpen: false,
     ariaExpanded: 'false',
-    triggerTitle: 'Theme quick controls',
     shareLabel: 'Share theme',
     // Compact slider list rendered by itemize on .ctw-controls. Reassigning
     // controlsList (see #syncControls) re-renders the values reactively.

@@ -157,6 +157,10 @@ the height runs out. Its header text comes from `pinned-label`, and collapsing i
 emits `sidebar-pinned-toggle` for the host to persist and restore through
 `setPinnedCollapsed()`. Section items are keyboard links: Enter or Space selects
 one, and the arrow keys, Home and End move the focus across both groups.
+The host supplies the text of the sidebar controls: `edit-label`, `reset-label`
+and `toggle-label` name the header buttons, and `visibility-label` and
+`close-panel-label` name the per-item buttons, with `{label}` replaced by the
+section label or panel title.
 `suspendLayoutSubtree()` and `resumeLayoutSubtree()` call public
 `suspendLayout()`/`resumeLayout()` methods on reusable components and host
 adapters in a hidden layout subtree. `chat-workspace`, `chat-composer`, and

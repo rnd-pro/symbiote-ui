@@ -68,7 +68,7 @@ export class NotificationWidget extends Symbiote {
   init$ = {
     isOpen: false,
     '+ariaExpanded': () => String(this.$.isOpen),
-    triggerTitle: 'Notifications',
+    triggerTitle: '',
     onToggle: () => {
       this.#setOpen(!this.$.isOpen);
     },

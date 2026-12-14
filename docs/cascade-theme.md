@@ -290,6 +290,11 @@ coerced. The event is an intent boundary: the library does
 not create URLs, write history, copy to the clipboard, or choose product
 translations.
 
+The rest of their text is host-supplied as well: the `*-label` attributes listed
+in `themes/cascade-theme-labels.js` (`theme-label`, `controls-label`, the action
+labels and the option group and option labels) bind directly into the templates,
+which hold no copy of their own.
+
 ```js
 themeWidget.shareLabel = 'Поделиться темой';
 themeWidget.addEventListener('cascade-theme-share-request', ({ detail }) => {

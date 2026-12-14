@@ -17,23 +17,22 @@ export default html`
       onclick: 'onToggle',
       '@aria-expanded': 'ariaExpanded',
       '@active': 'isOpen',
-      title: 'triggerTitle',
+      title: '@controls-label',
     }}
   >
     <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-    <span class="ctw-trigger-label">Theme</span>
+    <span class="ctw-trigger-label" ${{ textContent: '@theme-label' }}></span>
   </button>
   <section
     ref="popover"
     class="ctw-popover"
     role="dialog"
-    aria-label="Theme quick controls"
-    ${{ '@hidden': '!isOpen' }}
+    ${{ '@hidden': '!isOpen', '@aria-label': '@controls-label' }}
   >
     <header class="ctw-header">
-      <strong>Theme</strong>
+      <strong ${{ textContent: '@theme-label' }}></strong>
       <div class="ctw-header-actions">
-        ${cascadeThemeActionButton({ action: 'copy', icon: 'content_copy', label: 'Copy parameters', onClick: 'onCopy' })}
+        ${cascadeThemeActionButton({ action: 'copy', icon: 'content_copy', label: 'copy-label', onClick: 'onCopy' })}
         <button
           ref="shareAction"
           type="button"
@@ -42,9 +41,9 @@ export default html`
         >
           <span class="material-symbols-outlined" aria-hidden="true">share</span>
         </button>
-        ${cascadeThemeActionButton({ action: 'reset', icon: 'restart_alt', label: 'Reset to defaults', onClick: 'onReset' })}
-        ${cascadeThemeActionButton({ action: 'open-full', icon: 'open_in_full', label: 'Open theme layout', onClick: 'onOpenFull' })}
-        ${cascadeThemeActionButton({ action: 'close', icon: 'close', label: 'Close', onClick: 'onClose' })}
+        ${cascadeThemeActionButton({ action: 'reset', icon: 'restart_alt', label: 'reset-label', onClick: 'onReset' })}
+        ${cascadeThemeActionButton({ action: 'open-full', icon: 'open_in_full', label: 'open-full-label', onClick: 'onOpenFull' })}
+        ${cascadeThemeActionButton({ action: 'close', icon: 'close', label: 'close-label', onClick: 'onClose' })}
       </div>
     </header>
     ${cascadeThemeTargetControls({

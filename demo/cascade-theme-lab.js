@@ -57,6 +57,7 @@ import '../themes/CascadeThemeEditor/CascadeThemeEditor.js';
 import '../themes/CascadeThemeWidget/CascadeThemeWidget.js';
 import '../timeline/TimelineEditor/TimelineEditor.js';
 import '../viewport/CanvasViewport/CanvasViewport.js';
+import { applyLabels, SIDEBAR_LABELS, THEME_LABELS } from '../site/catalog/shell/shell-labels.js';
 
 configureMaterialSymbols();
 
@@ -191,6 +192,7 @@ function readInitialCascadeTheme() {
 
 function configureCascadeThemeElement(element, projectId = readHashProjectId()) {
   if (!element) return;
+  applyLabels(element, THEME_LABELS);
   let scope = cascadeThemeScopeForProject(projectId);
   let defaultState = normalizeCascadeThemeOptions(scope.defaultState);
   let defaultStateJson = JSON.stringify(defaultState);
@@ -4733,6 +4735,7 @@ CascadeSpatialPanel.reg('cascade-spatial-panel');
 
 const shellMenu = document.querySelector('layout-shell-menu');
 const sidebar = document.querySelector('#lab-sidebar');
+applyLabels(sidebar, SIDEBAR_LABELS);
 const layout = document.querySelector('.lab-layout');
 layout.setLayoutBehavior({
   minInlineSize: 240,
