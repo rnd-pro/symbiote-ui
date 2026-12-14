@@ -96,6 +96,7 @@ test('cascade-theme-widget names its sliders from host attributes and falls back
   assert.equal(sliderNames(widget).contrast, 'Contraste', 'a later host label renames the slider');
   for (let row of widget.querySelectorAll('.ctw-control')) {
     assert.equal(row.querySelector('label').getAttribute('for'), row.querySelector('input').id);
+    assert.equal(row.querySelector('label').title, row.querySelector('label').textContent, 'a cut label keeps its full name in the title');
   }
   widget.remove();
 });

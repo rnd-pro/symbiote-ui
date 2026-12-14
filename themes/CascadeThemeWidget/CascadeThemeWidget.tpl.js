@@ -65,7 +65,7 @@ export default html`
         <div class="ctw-control">
           <div class="ctw-control-head">
             <span class="ctw-control-icon material-symbols-outlined" aria-hidden="true">{{icon}}</span>
-            <label ${{ '@for': 'inputId', textContent: 'label' }}></label>
+            <label ${{ '@for': 'inputId', '@title': 'label', textContent: 'label' }}></label>
           </div>
           <input
             type="range"
