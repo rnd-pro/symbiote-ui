@@ -15,7 +15,7 @@
  *
  * @param {object} [config]
  * @param {number} [config.reconnectMs=2000] - Reconnect delay in ms. Set 0 to disable.
- * @returns {{ on, get, commit, connect, disconnect, __test }}
+ * @returns {{ on, get, commit, connect, disconnect, status, __test }}
  */
 export function createStateSync(config = {}) {
   /** @type {WebSocket|null} */
@@ -33,6 +33,9 @@ export function createStateSync(config = {}) {
 
   let _wsUrl = null
   let _onMessage = null
+  let _onStatus = null
+  /** @type {'idle'|'connecting'|'open'|'closed'} */
+  let _status = 'idle'
   let _reconnectMs = config.reconnectMs !== undefined ? config.reconnectMs : 2000
 
   /**
@@ -208,30 +211,43 @@ export function createStateSync(config = {}) {
     return 'applied'
   }
 
+  /** @param {'idle'|'connecting'|'open'|'closed'} next */
+  function _setStatus(next) {
+    if (_status === next) return
+    _status = next
+    try { _onStatus?.(next) } catch (e) { console.error('[stateSync] status listener error:', e) }
+  }
+
   /**
    * Connect to a WebSocket endpoint.
    *
    * @param {string} [wsUrl] - WebSocket URL. Required on first call, stored for reconnects.
    * @param {object} [options]
    * @param {(msg: object) => void} [options.onMessage] - Hook called with every parsed message before internal processing.
+   * @param {(status: 'idle'|'connecting'|'open'|'closed') => void} [options.onStatus] - Called on every connection
+   *   state change: `connecting` while a socket opens (also each reconnect attempt), `open`, `closed` after a drop or a
+   *   failed attempt, `idle` after `disconnect`.
    * @param {number} [options.reconnectMs] - Override reconnect delay.
    */
   function connect(wsUrl, options = {}) {
     if (_ws) return
     if (wsUrl) _wsUrl = wsUrl
     if (options.onMessage) _onMessage = options.onMessage
+    if (options.onStatus) _onStatus = options.onStatus
     if (options.reconnectMs !== undefined) _reconnectMs = options.reconnectMs
 
     let url = _wsUrl
     if (_version > 0) url += `${url.includes('?') ? '&' : '?'}since=${_version}`
 
     _ws = new WebSocket(url)
+    _setStatus('connecting')
 
     _ws.onopen = () => {
       if (_reconnectTimer) {
         clearTimeout(_reconnectTimer)
         _reconnectTimer = null
       }
+      _setStatus('open')
     }
 
     _ws.onmessage = ({ data }) => {
@@ -246,6 +262,7 @@ export function createStateSync(config = {}) {
 
     _ws.onclose = () => {
       _ws = null
+      _setStatus('closed')
       if (_reconnectMs > 0) {
         _reconnectTimer = setTimeout(() => connect(), _reconnectMs)
       }
@@ -260,9 +277,11 @@ export function createStateSync(config = {}) {
       _reconnectTimer = null
     }
     if (_ws) {
+      _ws.onclose = null
       _ws.close()
       _ws = null
     }
+    _setStatus('idle')
   }
 
   return {
@@ -276,6 +295,8 @@ export function createStateSync(config = {}) {
     get version() { return _version },
     /** Which publisher run the held version came from. */
     get epoch() { return _epoch },
+    /** The connection state: idle, connecting, open or closed. */
+    get status() { return _status },
     __test: {
       applySnapshot: _applySnapshot,
       applyPatch: _applyPatch,
