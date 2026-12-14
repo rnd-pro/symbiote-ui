@@ -36,6 +36,9 @@ const LAYOUT_NODE_ICONS = [
 ];
 
 export class LayoutNode extends Symbiote {
+  /** @type {{ panelType: string, actions: Array<object> } | null} the actions the panel itself set, for its type */
+  _panelMenuActions = null;
+
   init$ = {
 
     nodeData: null,
@@ -420,7 +423,8 @@ export class LayoutNode extends Symbiote {
         this._syncCollapsePresentation();
       }
     }
-    this._setPanelMenuActions(config.menuActions || []);
+    let kept = this._panelMenuActions?.panelType === this.$.panelType ? this._panelMenuActions.actions : null;
+    this._setPanelMenuActions(kept ?? config.menuActions ?? []);
   }
 
   /**
@@ -494,10 +498,15 @@ export class LayoutNode extends Symbiote {
   }
 
   /**
-   * Replaces the fold-down panel menu actions for this panel.
+   * Replaces the fold-down panel menu actions for this panel. They stay while the panel type stays: a refresh of the
+   * panel info (layout data, collapse state) keeps them instead of falling back to the type's configured actions.
    * @param {Array<{id: string, label?: string, icon?: string, title?: string, active?: boolean, disabled?: boolean, group?: string, groupLabel?: string, groupOrder?: number, rowSpan?: number}>} actions
    */
   setPanelMenuActions(actions = []) {
+    this._panelMenuActions = {
+      panelType: this.$.panelType,
+      actions,
+    };
     this._setPanelMenuActions(actions);
   }
 

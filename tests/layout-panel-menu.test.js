@@ -166,6 +166,25 @@ test('descriptor shortcuts show as a hint, in the title and as aria-keyshortcuts
   assert.equal(split.hasAttribute('aria-keyshortcuts'), false);
 });
 
+// A Code panel sent its Navigate actions once at start-up; the layout's next panel info refresh dropped them.
+test('panel actions survive a panel info refresh and are dropped when the panel type changes', async () => {
+  let layout = await makeLayout();
+  let node = panelNodes(layout)[1];
+  node.setPanelMenuActions([
+    {
+      id: 'navigate:changed',
+      label: 'Changed',
+      icon: 'difference',
+    },
+  ]);
+  node._updatePanelInfo();
+  await tick();
+  assert.ok(drawerOf(node).querySelector('[data-menu-action-id="navigate:changed"]'));
+  node.$.panelType = 'files';
+  await tick();
+  assert.equal(drawerOf(node).querySelector('[data-menu-action-id="navigate:changed"]'), null);
+});
+
 test('Split and Duplicate move focus into the new panel', async () => {
   let layout = await makeLayout();
   let node = panelNodes(layout)[1];
