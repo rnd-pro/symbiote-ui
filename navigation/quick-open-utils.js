@@ -55,6 +55,34 @@ export function fuzzyScore(query, candidate) {
   return queryIdx === query.length ? score : 0;
 }
 
+const RANK_TIER = 1000;
+const WORD_START = /[/\\._\-\s]/;
+
+/**
+ * Ranks an item for a query, best first: the name equals the query, the name starts with it, the name contains it
+ * (at a word start first), the full path contains it, then scattered matches in the name and in the path.
+ * @param {string} query lower-case query
+ * @param {{ label: string, path: string, value: any }} item normalized item
+ * @returns {number} 0 for no match
+ */
+export function rankQuickOpenItem(query, item) {
+  if (!query) return 0;
+  let label = String(item.label || '').toLowerCase();
+  let full = [item.path, item.label].filter(Boolean).join('/').toLowerCase();
+  let shortness = (text) => Math.max(0, 999 - text.length);
+  if (label === query) return 6 * RANK_TIER;
+  if (label.startsWith(query)) return 5 * RANK_TIER + shortness(label);
+  let index = label.indexOf(query);
+  if (index > 0) {
+    let atWordStart = WORD_START.test(label[index - 1]);
+    return (atWordStart ? 4 : 3) * RANK_TIER + shortness(label);
+  }
+  if (full.includes(query)) return 2 * RANK_TIER + shortness(full);
+  let labelScore = fuzzyScore(query, label);
+  if (labelScore > 0) return RANK_TIER + Math.min(labelScore, RANK_TIER - 1);
+  return Math.min(fuzzyScore(query, full), RANK_TIER - 1);
+}
+
 export function searchQuickOpenItems(items = [], query = '', limit = 15) {
   let normalizedQuery = query.toLowerCase().trim();
   let normalizedItems = normalizeQuickOpenItems(items);
@@ -65,8 +93,7 @@ export function searchQuickOpenItems(items = [], query = '', limit = 15) {
 
   let results = [];
   for (let item of normalizedItems) {
-    let haystack = [item.label, item.path, item.value].filter(Boolean).join('/').toLowerCase();
-    let score = fuzzyScore(normalizedQuery, haystack);
+    let score = rankQuickOpenItem(normalizedQuery, item);
     if (score > 0) results.push({ item, score });
   }
 
