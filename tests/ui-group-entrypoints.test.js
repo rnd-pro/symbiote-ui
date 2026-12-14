@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installDom, teardownDom } from './helpers/node-canvas-dom.js';
 
@@ -111,5 +112,20 @@ test('package and discover advertise the narrow entries', async () => {
   for (let group of COMPONENT_GROUPS) {
     assert.ok(pkg.exports[`./ui/${group}`], `export ./ui/${group}`);
     assert.equal(kinds.get(`symbiote-ui/ui/${group}`), 'browser-component', `discover kind of ui/${group}`);
+  }
+});
+
+test('bundlers keep the registration side effects of every module a group re-exports', async () => {
+  let pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  for (let group of COMPONENT_GROUPS) {
+    let groupFile = path.join(repoRoot, 'ui', 'groups', `${group}.js`);
+    let source = await readFile(groupFile, 'utf8');
+    for (let [, specifier] of source.matchAll(/from '(\.[^']+)'/g)) {
+      let modulePath = path.relative(repoRoot, path.resolve(path.dirname(groupFile), specifier));
+      assert.ok(
+        pkg.sideEffects.some((pattern) => path.matchesGlob(modulePath, pattern)),
+        `package.json sideEffects covers ${modulePath} (re-exported by ui/${group})`,
+      );
+    }
   }
 });

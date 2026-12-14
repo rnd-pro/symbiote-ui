@@ -103,6 +103,8 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 - Package metadata: published 0.3.0-alpha.71 to 0.3.0-alpha.77 declare the peer `@symbiotejs/symbiote@3.8.0-webmcp.2`,
   so npm installs that copy beside a 3.11 host. 0.3.0-alpha.78 declares `^3.11.5`.
+- `package.json` `sideEffects` lists `notifications/**/*.js`, so a bundler keeps the `notification-widget` and
+  `notification-editor` registrations when they are imported only for their side effects.
 - A finished answer stored with `parts` shows its run summary ("Worked for", with the meta chips) like a plain
   text answer.
 - `chat-composer` footer selects follow the host value when the controls are set again after the user picked an

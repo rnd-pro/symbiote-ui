@@ -313,7 +313,8 @@
     "inspector/**/*.js",
     "palette/**/*.js",
     "menu/**/*.js",
-    "marketplace/**/*.js"
+    "marketplace/**/*.js",
+    "notifications/**/*.js"
   ],
   "bin": {
     "symbiote-ui": "cli.js"
