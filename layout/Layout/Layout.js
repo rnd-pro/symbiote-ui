@@ -2612,11 +2612,11 @@ export class Layout extends Symbiote {
     e.stopPropagation();
 
     if (actionId === 'layout:split-horizontal') {
-      this.splitPanel(panelId, 'horizontal', 0.5);
+      this.#focusNewPanel(() => this.splitPanel(panelId, 'horizontal', 0.5));
     } else if (actionId === 'layout:split-vertical') {
-      this.splitPanel(panelId, 'vertical', 0.5);
+      this.#focusNewPanel(() => this.splitPanel(panelId, 'vertical', 0.5));
     } else if (actionId === 'layout:duplicate') {
-      this.duplicatePanel(panelId, 'horizontal', 0.5);
+      this.#focusNewPanel(() => this.duplicatePanel(panelId, 'horizontal', 0.5));
     } else if (actionId === 'layout:close-ui-panel') {
       let panelNode = this._findPanelNode(panelId);
       let panelType = panelNode?.$?.nodeData?.panelType;
@@ -2631,6 +2631,26 @@ export class Layout extends Symbiote {
         this.joinPanels(panelId);
       }
     }
+  }
+
+  /**
+   * Runs a layout change that adds a panel and moves focus into the new panel's menu toggle once it renders, so a
+   * keyboard user continues where the panel appeared.
+   * @param {() => void} change
+   */
+  #focusNewPanel(change) {
+    let before = new Set(LayoutTree.getAllPanels(this.$.layoutTree).map((panel) => panel.id));
+    change();
+    let added = LayoutTree.getAllPanels(this.$.layoutTree).find((panel) => !before.has(panel.id));
+    if (!added || typeof requestAnimationFrame === 'undefined') return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      let header = this._findPanelNode(added.id)?.querySelector(':scope > .panel-view > .panel-header');
+      let target = [
+        header?.querySelector(':scope > .panel-menu-toggle'),
+        header?.querySelector(':scope > .type-btn'),
+      ].find((element) => element && !element.hidden && element.offsetParent !== null);
+      target?.focus();
+    }));
   }
 
   _onPanelClose(e) {

@@ -18,7 +18,15 @@ export let template = html`
       <div class="header-spacer"></div>
       <button
         class="header-btn panel-menu-toggle"
-        ${{ onclick: 'onPanelMenuToggle', '@hidden': '!hasPanelMenuActions', '@active': 'isPanelMenuOpen', title: 'panelMenuTitle', '@aria-label': 'panelMenuTitle' }}
+        ${{
+          onclick: 'onPanelMenuToggle',
+          '@hidden': '!hasPanelMenuActions',
+          '@active': 'isPanelMenuOpen',
+          title: 'panelMenuTitle',
+          '@aria-label': 'panelMenuTitle',
+          '@aria-expanded': 'panelMenuExpanded',
+          '@aria-controls': 'panelMenuId',
+        }}
       >
         <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
         <span class="material-symbols-outlined" aria-hidden="true" ${{ textContent: 'panelMenuIcon' }}></span>
@@ -48,7 +56,16 @@ export let template = html`
         </button>
       </div>
     </div>
-    <div class="panel-menu-drawer" ${{ '@hidden': '!isPanelMenuOpen' }}>
+    <div
+      class="panel-menu-drawer"
+      role="group"
+      ${{
+        '@hidden': '!isPanelMenuOpen',
+        '@id': 'panelMenuId',
+        '@aria-label': 'panelMenuTitle',
+        '@grouped': 'panelMenuGrouped',
+      }}
+    >
       <div class="panel-menu-rows" itemize="panelMenuRows">
         <template>
           <div
@@ -66,11 +83,13 @@ export let template = html`
                   type="button"
                   ${{
                     '@data-menu-action-id': 'id',
+                    '@aria-keyshortcuts': 'keyShortcuts',
                     title: 'title',
                   }}
                 >
-                  <span class="material-symbols-outlined">{{icon}}</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">{{icon}}</span>
                   <span class="panel-menu-action-label">{{label}}</span>
+                  <kbd class="panel-menu-action-shortcut" ${{ textContent: 'shortcut', '@hidden': '!shortcut' }}></kbd>
                 </button>
               </template>
             </div>

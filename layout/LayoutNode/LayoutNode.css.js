@@ -421,6 +421,44 @@ export let styles = css`
       text-overflow: ellipsis;
     }
 
+    .panel-menu-action-shortcut {
+      font: inherit;
+      font-size: 0.9em;
+      color: var(--sn-sys-on-surface-dim);
+      opacity: 0.8;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    .panel-menu-action:focus-visible {
+      outline: 2px solid var(--sn-sys-accent);
+      outline-offset: -2px;
+    }
+
+    /* Two or more groups: each group label sits at the start of its row, groups share rows when the width allows,
+       and the drawer keeps at most about a third of the panel height, scrolling beyond. */
+    .panel-menu-drawer[grouped] {
+      max-block-size: 34%;
+      overflow-y: auto;
+
+      .panel-menu-rows {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .panel-menu-row {
+        flex: 1 1 auto;
+        grid-template-columns: max-content minmax(0, 1fr);
+      }
+
+      .panel-menu-row-label {
+        border-block-end: 0;
+        border-inline-end: 1px solid color-mix(in oklab, var(--sn-layout-border) 58%, transparent);
+      }
+    }
+
     @container layout-panel (max-width: 360px) {
       .panel-menu-action {
         inline-size: var(--sn-layout-menu-action-icon-size, var(--sn-layout-header-button-min-inline-size, 24px));

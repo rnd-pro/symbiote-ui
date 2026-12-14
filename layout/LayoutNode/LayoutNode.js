@@ -12,6 +12,7 @@ import { styles } from './LayoutNode.css.js';
 import { translate } from '../../locale/index.js';
 import { resumeLayoutSubtree, suspendLayoutSubtree } from './../lifecycle.js';
 import * as LayoutTree from './../LayoutTree.js';
+import { getLayoutPanelMenuActions, groupPanelMenuActions, normalizePanelMenuAction } from './panel-menu-actions.js';
 
 const LAYOUT_NODE_ICONS = [
   'arrow_drop_down',
@@ -33,94 +34,6 @@ const LAYOUT_NODE_ICONS = [
   'control_point_duplicate',
   'unfold_less',
 ];
-
-const LAYOUT_PANEL_TREE_ACTIONS = Object.freeze([
-  { id: 'layout:split-horizontal', label: 'Split H', icon: 'horizontal_split', title: 'Split panel horizontally', group: 'layout' },
-  { id: 'layout:split-vertical', label: 'Split V', icon: 'vertical_split', title: 'Split panel vertically', group: 'layout' },
-  { id: 'layout:duplicate', label: 'Duplicate', icon: 'control_point_duplicate', title: 'Duplicate panel', group: 'layout' },
-]);
-
-function getLayoutPanelViewActions({ canCollapse = false } = {}) {
-  return canCollapse
-    ? [{ id: 'layout:collapse-toggle', label: 'Collapse', icon: 'unfold_less', title: 'Collapse panel', group: 'layout' }]
-    : [];
-}
-
-const LAYOUT_PANEL_MENU_ACTIONS = Object.freeze([...LAYOUT_PANEL_TREE_ACTIONS]);
-
-const LAYOUT_REMOVABLE_PANEL_MENU_ACTIONS = Object.freeze([
-  { id: 'layout:remove', label: 'Remove', icon: 'close', title: 'Remove panel', group: 'layout' },
-]);
-
-const LAYOUT_UI_PANEL_MENU_ACTIONS = Object.freeze([
-  { id: 'layout:close-ui-panel', label: 'Close', icon: 'close', title: 'Close temporary UI panel', group: 'layout' },
-  { id: 'layout:remove-ui-panel', label: 'Remove', icon: 'delete', title: 'Remove temporary UI panel from the layout', group: 'layout' },
-]);
-
-const PANEL_MENU_GROUPS = Object.freeze({
-  layout: { id: 'layout', label: 'Layout', order: 10 },
-  motion: { id: 'motion', label: 'Motion', order: 15 },
-  path: { id: 'path', label: 'Connections', order: 20 },
-  graph: { id: 'graph', label: 'Graph', order: 30 },
-  panel: { id: 'panel', label: 'Panel', order: 40 },
-});
-
-function inferPanelMenuGroup(action) {
-  let id = String(action?.id || '');
-  if (id.startsWith('layout:')) return 'layout';
-  if (id.startsWith('path:')) return 'path';
-  if (id.startsWith('graph:')) return 'graph';
-  return action?.group || 'panel';
-}
-
-function normalizePanelMenuAction(action) {
-  let group = String(action.group || inferPanelMenuGroup(action));
-  let groupInfo = PANEL_MENU_GROUPS[group] || { id: group, label: action.groupLabel || group, order: 50 };
-  return {
-    id: String(action.id),
-    label: action.label || action.title || action.id,
-    icon: action.icon || 'radio_button_unchecked',
-    title: action.title || action.label || action.id,
-    active: Boolean(action.active),
-    disabled: Boolean(action.disabled),
-    group,
-    groupLabel: action.groupLabel || groupInfo.label,
-    groupOrder: Number.isFinite(Number(action.groupOrder)) ? Number(action.groupOrder) : groupInfo.order,
-    rowSpan: Math.max(1, Number(action.rowSpan) || 1),
-  };
-}
-
-function groupPanelMenuActions(actions) {
-  let rows = new Map();
-  for (let action of actions) {
-    let row = rows.get(action.group);
-    if (!row) {
-      row = {
-        id: action.group,
-        label: action.groupLabel,
-        order: action.groupOrder,
-        rowSpan: action.rowSpan,
-        rowStyle: `--sn-layout-menu-row-span: ${action.rowSpan};`,
-        actions: [],
-      };
-      rows.set(action.group, row);
-    }
-    row.rowSpan = Math.max(row.rowSpan, action.rowSpan);
-    row.rowStyle = `--sn-layout-menu-row-span: ${row.rowSpan};`;
-    row.actions.push(action);
-  }
-  return [...rows.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
-}
-
-function getLayoutPanelMenuActions(nodeData, state = {}) {
-  let actions = [
-    ...getLayoutPanelViewActions(state),
-    ...LAYOUT_PANEL_MENU_ACTIONS,
-  ];
-  if (nodeData?.panelState?.uiInvoked) return [...actions, ...LAYOUT_UI_PANEL_MENU_ACTIONS];
-  if (nodeData?.panelState?.removable === true) return [...actions, ...LAYOUT_REMOVABLE_PANEL_MENU_ACTIONS];
-  return actions;
-}
 
 export class LayoutNode extends Symbiote {
   init$ = {
@@ -144,8 +57,11 @@ export class LayoutNode extends Symbiote {
     panelMenuRows: [],
     hasPanelMenuActions: false,
     isPanelMenuOpen: false,
+    panelMenuExpanded: 'false',
+    panelMenuGrouped: false,
+    panelMenuId: '',
     panelMenuIcon: 'keyboard_arrow_down',
-    panelMenuTitle: 'Panel actions',
+    panelMenuTitle: translate('layout.panelActions'),
     layoutImportance: 50,
     layoutMinInlineSize: 220,
     layoutMinBlockSize: 160,
@@ -201,6 +117,7 @@ export class LayoutNode extends Symbiote {
       this.$.ratio = data.ratio || 0.5;
       this.$.panelType = data.panelType || 'default';
       this.$.nodeId = data.id || '';
+      this.$.panelMenuId = data.id ? `sn-panel-menu-${data.id}` : '';
       this._syncBehaviorInfo(data);
 
 
@@ -225,12 +142,17 @@ export class LayoutNode extends Symbiote {
     this.sub('panelType', () => {
       this._updatePanelInfo();
     });
+
+    this.sub('isPanelMenuOpen', (open) => {
+      this.$.panelMenuExpanded = open ? 'true' : 'false';
+    });
   }
 
   initCallback() {
     this.addEventListener('panel-menu-actions', this._onPanelMenuActions);
     this.addEventListener('click', this._onPanelMenuClick);
     this.addEventListener('pointerdown', this._onSplitResizerPointerDown);
+    this.addEventListener('keydown', this._onPanelMenuKeydown);
   }
 
   connectedCallback() {
@@ -244,12 +166,14 @@ export class LayoutNode extends Symbiote {
     this.addEventListener('panel-menu-actions', this._onPanelMenuActions);
     this.addEventListener('click', this._onPanelMenuClick);
     this.addEventListener('pointerdown', this._onSplitResizerPointerDown);
+    this.addEventListener('keydown', this._onPanelMenuKeydown);
   }
 
   disconnectedCallback() {
     this.removeEventListener('panel-menu-actions', this._onPanelMenuActions);
     this.removeEventListener('click', this._onPanelMenuClick);
     this.removeEventListener('pointerdown', this._onSplitResizerPointerDown);
+    this.removeEventListener('keydown', this._onPanelMenuKeydown);
     super.disconnectedCallback?.();
   }
 
@@ -591,6 +515,7 @@ export class LayoutNode extends Symbiote {
     ensureMaterialSymbols(normalized.map((action) => action.icon));
     this.$.panelMenuActions = normalized;
     this.$.panelMenuRows = groupPanelMenuActions(normalized);
+    this.$.panelMenuGrouped = this.$.panelMenuRows.length > 1;
     this.$.hasPanelMenuActions = normalized.length > 0;
     this._schedulePanelMenuActionStateSync();
     if (!normalized.length) {
@@ -639,6 +564,18 @@ export class LayoutNode extends Symbiote {
     event.preventDefault();
     event.stopPropagation();
     this._runPanelMenuAction(event);
+  };
+
+  // Escape inside this panel's own menu closes it and returns focus to its toggle.
+  _onPanelMenuKeydown = (event) => {
+    if (event.key !== 'Escape' || !this.$.isPanelMenuOpen) return;
+    let menuPart = event.target?.closest?.('.panel-menu-drawer, .panel-menu-toggle');
+    if (!menuPart || menuPart.closest('layout-node') !== this) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.$.isPanelMenuOpen = false;
+    this.$.panelMenuIcon = 'keyboard_arrow_down';
+    this.querySelector(':scope > .panel-view > .panel-header > .panel-menu-toggle')?.focus();
   };
 
   _onSplitResizerPointerDown = (event) => {

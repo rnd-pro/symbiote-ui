@@ -1715,7 +1715,10 @@ test('cascade theme controls reach canvas objects and layout chrome', async () =
     readFile(nodeCanvasStyles, 'utf8'),
     readFile(layoutStyles, 'utf8'),
     readFile(layoutSource, 'utf8'),
-    readFile(layoutNodeSource, 'utf8'),
+    Promise.all([
+      readFile(layoutNodeSource, 'utf8'),
+      readFile(new URL('../layout/LayoutNode/panel-menu-actions.js', import.meta.url), 'utf8'),
+    ]).then((parts) => parts.join('\n')),
     readFile(layoutNodeStyles, 'utf8'),
     readFile(layoutNodeTemplate, 'utf8'),
     readFile(layoutSidebarSource, 'utf8'),
@@ -2249,7 +2252,14 @@ test('layout chrome exposes canvas motion controls and selectable tab shapes', a
     readFile(projectTabsStyles, 'utf8'),
   ]);
 
-  assert.match(layoutNodeSourceText, /motion: \{ id: 'motion', label: 'Motion', order: 15 \}/);
+  let { normalizePanelMenuAction } = await import('../layout/LayoutNode/panel-menu-actions.js');
+  let motionAction = normalizePanelMenuAction({
+    id: 'flow:run',
+    group: 'motion',
+  });
+  assert.equal(motionAction.groupLabel, 'Motion');
+  assert.equal(motionAction.groupOrder, 15);
+  assert.match(layoutNodeSourceText, /normalizePanelMenuAction/);
   assert.match(nodeCanvasSourceText, /group: 'motion'/);
   assert.match(nodeCanvasSourceText, /id: 'flow:run'/);
   assert.match(nodeCanvasSourceText, /id: 'flow:stop'/);
