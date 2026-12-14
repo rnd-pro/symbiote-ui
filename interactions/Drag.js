@@ -44,7 +44,7 @@ export class Drag {
    * @param {object} callbacks
    * @param {function} callbacks.onStart - Called on drag start
    * @param {function} callbacks.onTranslate - Called with (x, y) during drag
-   * @param {function} callbacks.onDrop - Called on drag end
+   * @param {function} callbacks.onDrop - Called on drag end, with the pointerup or pointercancel event
    */
   initialize(element, config, callbacks) {
     this.#element = element;
@@ -57,8 +57,17 @@ export class Drag {
 
     element.style.touchAction = 'none';
     element.addEventListener('pointerdown', this.#down);
-    window.addEventListener('pointermove', this.#move);
-    window.addEventListener('pointerup', this.#up);
+  }
+
+  /**
+   * Window listeners exist only while a drag runs, so idle instances cost nothing per pointer event.
+   * @param {boolean} active
+   */
+  #listenWindow(active) {
+    let method = active ? 'addEventListener' : 'removeEventListener';
+    window[method]('pointermove', this.#move);
+    window[method]('pointerup', this.#up);
+    window[method]('pointercancel', this.#up);
   }
 
   #down = (e) => {
@@ -70,6 +79,7 @@ export class Drag {
     e.stopPropagation();
     this.#pointerStart = { x: e.pageX, y: e.pageY };
     this.#startPosition = { ...this.#getPosition() };
+    this.#listenWindow(true);
     if (this.#onStart) this.#onStart(e);
   };
 
@@ -88,6 +98,7 @@ export class Drag {
     if (!this.#pointerStart) return;
     this.#pointerStart = null;
     this.#startPosition = null;
+    this.#listenWindow(false);
     if (this.#onDrop) this.#onDrop(e);
   };
 
@@ -96,8 +107,9 @@ export class Drag {
     if (this.#element) {
       this.#element.removeEventListener('pointerdown', this.#down);
     }
-    window.removeEventListener('pointermove', this.#move);
-    window.removeEventListener('pointerup', this.#up);
+    this.#pointerStart = null;
+    this.#startPosition = null;
+    this.#listenWindow(false);
   }
 }
 
