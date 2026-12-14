@@ -97,9 +97,13 @@ All notable changes to `symbiote-ui` will be documented in this file.
   persistent `aria-live` region, takes `dismiss-label` (`dismissLabel` in `ToastRegion.show`) and emits `dismiss`;
   `sn-banner` `running` without an icon shows a built-in spinner cue. `prefers-reduced-motion: reduce` maps the
   motion tokens to the disabled preset in themes/default-provider.css.
+- `createStateSync` (`core/state-sync.js`) exposes its connection state: a `status` getter (`idle`, `connecting`,
+  `open`, `closed`) and an `onStatus` option of `connect`, called on every change including each reconnect attempt.
 
 ### Changed
 
+- `createStateSync`: `disconnect()` is final. It no longer lets the closing socket schedule a reconnect, cancels a
+  pending one and reports `idle`; call `connect()` again to resume.
 - `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
   engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
   moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
