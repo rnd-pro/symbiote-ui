@@ -1,14 +1,6 @@
 // Table markup of the basic diff view. All text comes from the caller's labels.
 
-export function escapeHtml(text) {
-  if (text == null) return '';
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
+import { escapeHtml } from '../escape-html.js';
 
 function escapeAttr(value) {
   return escapeHtml(value).replaceAll('`', '&#96;');

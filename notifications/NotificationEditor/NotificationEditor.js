@@ -29,6 +29,7 @@ import {
 } from '../../locale/index.js';
 import css from './NotificationEditor.css.js';
 import tpl from './NotificationEditor.tpl.js';
+import { escapeHtml } from '../../display/escape-html.js';
 
 const DEFAULT_STORAGE_KEY = 'symbiote-ui:notification-widget';
 const ICONS = ['notifications', 'restart_alt', 'play_arrow'];
@@ -37,14 +38,6 @@ function getStorage() {
   if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
   if (typeof globalThis !== 'undefined' && globalThis.localStorage) return globalThis.localStorage;
   return null;
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 }
 
 /**

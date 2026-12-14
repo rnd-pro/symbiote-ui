@@ -2,14 +2,7 @@ import { renderMarkdown } from './highlight.js';
 
 export { sanitizeLinkUrl } from './highlight.js';
 
-/**
- * @param {*} str
- * @returns {string}
- */
-export function escapeHtml(str) {
-  if (str == null) return '';
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
+export { escapeHtml } from './escape-html.js';
 
 /**
  * @param {number} sec

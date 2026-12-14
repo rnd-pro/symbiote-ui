@@ -1,5 +1,6 @@
 import { createTranslator, getLocalization } from '../locale/index.js';
 import { createCellBgStandaloneScript } from '../effects/CellBg/cell-bg-theme.js';
+import { escapeHtml } from './escape-html.js';
 
 const TEXT_KEYS = {
   title: 'networkApproval.title',
@@ -11,16 +12,6 @@ const TEXT_KEYS = {
   approvedStatus: 'networkApproval.approvedStatus',
   rejectedStatus: 'networkApproval.rejectedStatus',
 };
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[char]);
-}
 
 function serializeText(text = {}, options = {}) {
   let locale = options.locale ?? getLocalization().locale;

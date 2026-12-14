@@ -119,6 +119,9 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Changed
 
+- One `escapeHtml` (`display/escape-html.js`, still exported from `display/markdown-formatter`) replaces the
+  copies in QuickOpen, SourceDiff, TimelineEditor, NotificationEditor, the network approval page and the media
+  studio surface. It also escapes `'`, so its output is safe in single-quoted attributes.
 - `createStateSync`: `disconnect()` is final. It no longer lets the closing socket schedule a reconnect, cancels a
   pending one and reports `idle`; call `connect()` again to resume.
 - `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke

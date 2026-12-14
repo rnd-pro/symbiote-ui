@@ -14,6 +14,7 @@ import {
 } from './virtual-sequence.js';
 import { getPrecisionVideoDecodeSupport } from './precision-video-decoder.js';
 import { createVideoFrameClock } from './video-frame-clock.js';
+import { escapeHtml } from '../display/escape-html.js';
 import { assertCaptionPlacementTrack } from 'symbiote-engine/render-captions';
 
 export const MEDIA_STUDIO_PANEL_TYPES = Object.freeze({
@@ -1037,16 +1038,6 @@ function finiteNumber(value, fallback, min = -Infinity, max = Infinity) {
 function cleanText(value, fallback = '') {
   let text = String(value ?? '').trim();
   return text ? text : fallback;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[char]);
 }
 
 function globalDocument() {

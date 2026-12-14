@@ -3,18 +3,10 @@ import template from './QuickOpen.tpl.js';
 import css from './QuickOpen.css.js';
 import { fuzzyScore, normalizeQuickOpenItems, searchQuickOpenItems } from '../quick-open-utils.js';
 import { translate } from '../../locale/index.js';
+import { escapeHtml } from '../../display/escape-html.js';
 
 function emit(el, type, detail = {}) {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 }
 
 export class QuickOpen extends Symbiote {

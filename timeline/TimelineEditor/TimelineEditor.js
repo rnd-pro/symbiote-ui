@@ -21,6 +21,7 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { timelineEditorTemplate } from './TimelineEditor.tpl.js';
 import css from './TimelineEditor.css.js';
+import { escapeHtml } from '../../display/escape-html.js';
 
 const TRACK_COLOR_VARS = {
   video: '--sn-dom-timeline-clip-video',
@@ -47,15 +48,6 @@ function emit(el, type, detail = {}, options = {}) {
 function finiteNumber(value, fallback = 0) {
   let number = Number(value);
   return Number.isFinite(number) ? number : fallback;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function formatTimecode(frame, fps) {

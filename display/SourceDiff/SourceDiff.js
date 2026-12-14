@@ -11,7 +11,8 @@ import {
   hunkLineRange,
   normalizeEngineDiff,
 } from '../source-engine/contract.js';
-import { escapeHtml, renderDiffTable } from './source-diff-render.js';
+import { escapeHtml } from '../escape-html.js';
+import { renderDiffTable } from './source-diff-render.js';
 
 const LAYOUT_TOGGLE = Object.freeze({
   unified: {
