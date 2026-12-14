@@ -3,6 +3,7 @@ import {
   resolveCascadeThemeRecipe,
 } from './theme-recipes.js';
 import { ensureSystemCascade } from './system-cascade.js';
+import { HEADER_TOKENS } from './header-levels.js';
 import { geometryRegisterScaleTokens, GEOMETRY_PROFILE_NAMES } from '../tokens/scale.js';
 import {
   CASCADE_THEME_CONTROL_LIST,
@@ -1743,7 +1744,6 @@ export function createCascadeTheme(options = {}) {
     '--sn-list-detail-color': 'var(--sn-sys-on-surface)',
     '--sn-list-detail-sidebar-bg': 'var(--sn-sys-surface-raised)',
     '--sn-list-detail-main-bg': 'var(--sn-sys-surface-panel)',
-    '--sn-list-detail-header-bg': 'var(--sn-sys-surface-raised)',
     '--sn-list-detail-title-color': 'var(--sn-sys-on-surface)',
     '--sn-list-detail-description-color': 'var(--sn-sys-on-surface-dim)',
     '--sn-list-detail-icon-color': 'var(--sn-sys-accent)',
@@ -1821,9 +1821,7 @@ export function createCascadeTheme(options = {}) {
     '--sn-status-light-font-size': typeToken(12),
     '--sn-metric-label-size': typeToken(12),
     '--sn-metric-value-size': typeToken(12),
-    '--sn-layout-header-title-size': headingToken(13),
     '--sn-layout-header-title-line-height': '1.2',
-    '--sn-card-title-size': headingToken(11),
     '--sn-banner-font-size': typeToken(12),
     '--sn-banner-icon-size': typeToken(18),
     '--sn-badge-font-size': typeToken(12),
@@ -1917,7 +1915,6 @@ export function createCascadeTheme(options = {}) {
     '--sn-chart-tooltip-size': typeToken(11),
     '--sn-empty-state-font-size': typeToken(12),
     '--sn-empty-state-icon-size': typeToken(32),
-    '--sn-list-detail-title-size': headingToken(12),
     '--sn-list-detail-description-size': typeToken(11),
     '--sn-list-detail-icon-size': typeToken(16),
     '--sn-event-feed-font-size': typeToken(12),
@@ -2187,16 +2184,10 @@ export function createCascadeTheme(options = {}) {
     '--sn-list-detail-sidebar-width': densityToken(180),
     '--sn-list-detail-min-height': densityToken(220),
     '--sn-list-detail-height': '100%',
-    '--sn-list-detail-header-gap': densityToken(8),
-    '--sn-list-detail-header-min-height': densityToken(36),
-    '--sn-list-detail-header-padding': `${densityToken(8)} ${densityToken(10)}`,
     '--sn-list-detail-main-padding': densityToken(12),
     '--sn-list-detail-compact-main-padding': densityToken(8),
     '--sn-list-detail-list-padding': densityToken(8),
     '--sn-list-detail-empty-padding': densityToken(18),
-    '--sn-list-detail-compact-header-min-height': densityToken(36),
-    '--sn-list-detail-title-weight': '650',
-    '--sn-list-detail-title-transform': 'none',
     '--sn-event-feed-header-gap': densityToken(12),
     '--sn-event-feed-header-padding': `${densityToken(6)} ${densityToken(12)}`,
     '--sn-event-feed-body-padding': densityToken(8),
@@ -2299,9 +2290,6 @@ export function createCascadeTheme(options = {}) {
     '--sn-control-margin': `${densityToken(4)} 0`,
     '--sn-control-padding': `${densityToken(4)} ${densityToken(12)}`,
     '--sn-control-input-padding': `${densityToken(4)} ${densityToken(8)}`,
-    '--sn-layout-header-gap': densityToken(2),
-    '--sn-layout-header-padding': `${densityToken(2)} ${densityToken(4)}`,
-    '--sn-layout-header-min-height': densityToken(28),
     '--sn-layout-header-block-size': 'calc(var(--sn-layout-header-min-height, 28px) + 3px)',
     '--sn-layout-sidebar-item-block-size': 'var(--sn-layout-header-block-size, calc(var(--sn-layout-header-min-height, 28px) + 3px))',
     '--sn-layout-sidebar-item-padding': `${densityToken(4)} ${densityToken(14)}`,
@@ -2365,6 +2353,7 @@ export function createCascadeTheme(options = {}) {
     '--sn-scrollbar-thumb-min-size': '36px',
     '--sn-scroll-shadow-size': `${state.scrollShadow.toFixed(1)}px`,
     '--sn-scroll-area-padding': `${densityToken(6)} ${densityToken(8)}`,
+    ...HEADER_TOKENS,
     ...resolvedRecipe.overrides,
   };
 

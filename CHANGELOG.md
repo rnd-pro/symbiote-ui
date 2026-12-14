@@ -17,6 +17,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Added
 
+- Header levels (`themes/header-levels.js`, re-exported from `themes/Theme.js`): `--sn-header-panel-*`,
+  `--sn-header-pane-*` and `--sn-header-section-*` define header geometry and title type once for the default
+  provider theme and the cascade theme. `--sn-layout-header-*`, the list-detail header and title tokens and
+  `--sn-card-title-size`/`-weight` alias them, so the provider and the cascade theme no longer disagree on list-detail
+  headers (provider 42 px, uppercase, weight 600, transparent; now 36 px, no casing, weight 650, raised, as the
+  cascade theme had). Section labels are sentence case.
 - Narrow entry points beside the unchanged `symbiote-ui/ui` umbrella: component groups `symbiote-ui/ui/control`,
   `ui/display`, `ui/surface`, `ui/list`, `ui/layout`, `ui/chat`, `ui/canvas`, `ui/menu`, `ui/navigation` and
   `ui/notifications`, each registering one category and exporting the umbrella's bindings for it; the Node-safe
@@ -101,6 +107,12 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Fixed
 
+- `sn-list-detail-shell`: the list and detail headers share one block size (the header min-height token); actions and
+  the detail description fit inside it, and the description sits on the title line. The list title sits in the same
+  heading element as the detail title, so hiding it keeps the list actions at the end. Before, a 28 px action or a
+  description made one header 7 to 9 px taller than the other.
+- `sn-select`: a sync after the first collected the copies in its own native select, so every later option change
+  doubled the list (3 authored options became 5 after adding one). It now reads only the authored options.
 - Package metadata: published 0.3.0-alpha.71 to 0.3.0-alpha.77 declare the peer `@symbiotejs/symbiote@3.8.0-webmcp.2`,
   so npm installs that copy beside a 3.11 host. 0.3.0-alpha.78 declares `^3.11.5`.
 - `package.json` `sideEffects` lists `notifications/**/*.js`, so a bundler keeps the `notification-widget` and

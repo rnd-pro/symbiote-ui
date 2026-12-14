@@ -16,6 +16,7 @@
 
 export { DEFAULT_PROVIDER_THEME } from './default-provider.js';
 export { DEFAULT_PROVIDER_THEME as DEFAULT_THEME } from './default-provider.js';
+export { HEADER_FAMILY_TOKENS, HEADER_LEVEL_TOKENS, HEADER_TOKENS } from './header-levels.js';
 export {
   applyCascadeTheme,
   applyCascadeThemeBundle,

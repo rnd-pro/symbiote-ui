@@ -9,6 +9,7 @@
 
 import { themedScrollbarRootStyles } from './scrollbar-styles.js';
 import { rootSpacePrimitives, typeScaleTokens, radiusScaleTokens, STEP_BASE_PX } from '../tokens/scale.js';
+import { HEADER_TOKENS } from './header-levels.js';
 
 const DEFAULT_PROVIDER_THEME_TOKENS = {
   // Canonical scale primitives seeded into the root so component CSS can consume
@@ -21,6 +22,8 @@ const DEFAULT_PROVIDER_THEME_TOKENS = {
   ...rootSpacePrimitives(),
   ...typeScaleTokens(),
   ...radiusScaleTokens(),
+  // Header levels and the families that alias them, shared with the cascade theme.
+  ...HEADER_TOKENS,
   '--sn-theme-variant': 'classic',
   '--sn-theme-hue': '218',
   '--sn-theme-chroma': '89%',
@@ -114,9 +117,6 @@ const DEFAULT_PROVIDER_THEME_TOKENS = {
   '--sn-layout-resizer-bg': 'transparent',
   '--sn-layout-resizer-hover-bg': 'hsl(var(--sn-hue-base) var(--sn-sat-muted) var(--sn-lit-text) / 0.08)',
   '--sn-layout-resizer-size': '6px',
-  '--sn-layout-header-gap': 'calc(2px * var(--sn-theme-density))',
-  '--sn-layout-header-padding': 'calc(2px * var(--sn-theme-density)) calc(4px * var(--sn-theme-density))',
-  '--sn-layout-header-min-height': 'calc(28px * var(--sn-theme-density))',
   '--sn-layout-header-block-size': 'calc(var(--sn-layout-header-min-height, 28px) + 3px)',
   '--sn-layout-header-button-size': 'calc(12px * var(--sn-theme-type-scale))',
   '--sn-layout-header-icon-size': 'calc(16px * var(--sn-theme-type-scale))',
@@ -546,13 +546,10 @@ const DEFAULT_PROVIDER_THEME_TOKENS = {
   '--sn-card-hover-bg': 'color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), var(--sn-card-bg))',
   '--sn-card-hover-border': 'var(--sn-sys-accent)',
   '--sn-card-title-color': 'var(--sn-sys-on-surface-dim)',
-  '--sn-card-title-size': '11px',
-  '--sn-card-title-weight': '600',
   '--sn-card-title-margin-block-end': 'var(--sn-space-md)',
   '--sn-card-footer-gap': 'var(--sn-space-sm)',
   '--sn-card-footer-margin-block-start': 'var(--sn-space-lg)',
   '--sn-card-footer-padding-block-start': 'var(--sn-space-lg)',
-  '--sn-layout-header-title-size': 'calc(13px * var(--sn-theme-type-scale) * var(--sn-theme-heading-scale))',
   '--sn-layout-header-title-line-height': '1.2',
   '--sn-layout-panel-card-bg': 'transparent',
   '--sn-layout-panel-card-border': 'transparent',
@@ -852,19 +849,12 @@ const DEFAULT_PROVIDER_THEME_TOKENS = {
   '--sn-list-detail-color': 'var(--sn-sys-on-surface)',
   '--sn-list-detail-sidebar-bg': 'var(--sn-sys-surface-raised)',
   '--sn-list-detail-main-bg': 'transparent',
-  '--sn-list-detail-header-bg': 'transparent',
-  '--sn-list-detail-header-gap': 'var(--sn-space-sm)',
-  '--sn-list-detail-header-min-height': 'calc(42px * var(--sn-theme-density))',
-  '--sn-list-detail-header-padding': 'var(--sn-step-5) var(--sn-step-6)',
   '--sn-list-detail-icon-color': 'var(--sn-sys-on-surface-dim)',
   '--sn-list-detail-icon-size': '18px',
   '--sn-list-detail-main-padding': 'var(--sn-space-md)',
   '--sn-list-detail-list-padding': 'var(--sn-space-sm)',
   '--sn-list-detail-empty-padding': 'var(--sn-space-md)',
-  '--sn-list-detail-title-size': '12px',
   '--sn-list-detail-title-color': 'var(--sn-sys-on-surface)',
-  '--sn-list-detail-title-weight': '600',
-  '--sn-list-detail-title-transform': 'uppercase',
   '--sn-list-detail-description-color': 'var(--sn-sys-on-surface-dim)',
   '--sn-list-detail-description-size': '11px',
 

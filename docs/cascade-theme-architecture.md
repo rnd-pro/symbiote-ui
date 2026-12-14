@@ -171,6 +171,22 @@ T2 with T2 fallbacks: `--sn-kanban-card-bg: var(--sn-sys-surface-raised)`. Rules
 - existing `--sn-button-*`, `--sn-tab-accent-*`, `--sn-kanban-*`, `--sn-scrollbar-*` migrate to
   aliases; their VALUES move into T2 or die.
 
+### Header levels
+
+`themes/header-levels.js` is the one definition of header geometry and title type. The default
+provider theme, its CSS mirror and the cascade theme all carry the same values, so a page reads
+the same before and after a theme widget applies its state:
+
+- `--sn-header-panel-*`: level 1, panel chrome (min height, padding, gap, title size).
+- `--sn-header-pane-*`: level 2, the first header inside a panel (min height, padding, gap,
+  background, title size, weight and casing).
+- `--sn-header-section-*`: level 3, small group and section labels inside content, in sentence
+  case (title size, weight, casing, color).
+
+Component families alias a level (`--sn-list-detail-header-min-height:
+var(--sn-header-pane-min-height)`, `--sn-layout-header-*`, `--sn-card-title-*`), so a host retunes
+one level instead of each family.
+
 ### DOM — domain palettes
 
 Graph-editor vocabulary (`--sn-type-*` ×25, `--sn-graph-type-*` ×25, `--sn-cat-*` ×5,

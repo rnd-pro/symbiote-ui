@@ -569,6 +569,8 @@ test('content surfaces expose themed inset and collapsed sidebar geometry', asyn
   assert.match(cascadeTheme, /'--sn-sidebar-collapsed-width': 'var\(--sn-layout-header-block-size, calc\(var\(--sn-layout-header-min-height, 28px\) \+ 3px\)\)'/);
   assert.match(cascadeTheme, /'--sn-sidebar-collapsed-item-size': 'var\(--sn-layout-sidebar-item-block-size\)'/);
 
+  let { DEFAULT_PROVIDER_THEME } = await import('../themes/default-provider.js');
+  let cascadeTokens = (await import('../themes/cascade-theme.js')).createCascadeTheme().tokens;
   for (let token of [
     '--sn-description-list-padding',
     '--sn-scroll-area-padding',
@@ -602,9 +604,9 @@ test('content surfaces expose themed inset and collapsed sidebar geometry', asyn
     '--sn-sidebar-collapsed-item-radius',
     '--sn-sidebar-collapsed-sections-padding',
   ]) {
-    assert.match(defaultProvider, new RegExp(`'${token}'`));
+    assert.ok(token in DEFAULT_PROVIDER_THEME.tokens, `default provider ${token}`);
     assert.match(defaultProviderCss, new RegExp(`${token}:`));
-    assert.match(cascadeTheme, new RegExp(`'${token}'`));
+    assert.ok(token in cascadeTokens, `cascade theme ${token}`);
     assert.match(registry, new RegExp(token));
     assert.match(customElements, new RegExp(token));
   }
