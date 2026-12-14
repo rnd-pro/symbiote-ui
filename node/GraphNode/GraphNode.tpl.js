@@ -16,7 +16,7 @@ export let template = html`
     <div class="inputs" ${{ itemize: 'inputPorts', 'item-tag': 'port-item' }}></div>
     <div class="sn-node-content" ${{ '@hidden': '!summary' }}>
       <p class="sn-node-summary">{{summary}}</p>
-      <a ref="contentLink" class="sn-node-link" ${{ '@hidden': '!href', '@href': 'linkHref', '@target': 'linkTarget', '@rel': 'linkRel' }}>
+      <a ref="contentLink" class="sn-node-link" ${{ '@hidden': '!linkHref', '@href': 'linkHref', '@target': 'linkTarget', '@rel': 'linkRel' }}>
         <span>{{linkLabel}}</span>
         <span class="material-symbols-outlined">{{linkIcon}}</span>
       </a>

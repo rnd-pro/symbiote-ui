@@ -10,6 +10,7 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import { isMediaDescriptor } from '../../graph/media-descriptor.js';
+import { sanitizeLinkUrl } from '../../display/highlight.js';
 import { template } from './GraphNode.tpl.js';
 import { styles } from './GraphNode.css.js';
 import '../PortItem/PortItem.js';
@@ -70,7 +71,7 @@ export class GraphNode extends Symbiote {
     mediaActivateLabel: '',
     summary: '',
     href: '',
-    linkHref: '',
+    linkHref: false,
     linkTarget: '',
     linkRel: '',
     linkLabel: 'Open',
@@ -97,10 +98,12 @@ export class GraphNode extends Symbiote {
       this.toggleAttribute('data-has-media', Boolean(src));
     });
 
-    this.sub('href', (href) => {
-      let external = Boolean(href) && (href.startsWith('http://') || href.startsWith('https://'));
+    // Node data may come from documents or agents: only http(s), mailto and relative links become hrefs.
+    this.sub('href', (value) => {
+      let href = sanitizeLinkUrl(value);
+      let external = href.startsWith('http://') || href.startsWith('https://');
       this.set$({
-        linkHref: href || '',
+        linkHref: href || false,
         linkTarget: external ? '_blank' : '',
         linkRel: external ? 'noopener noreferrer' : '',
         linkIcon: external ? 'open_in_new' : 'arrow_forward',
@@ -145,7 +148,7 @@ export class GraphNode extends Symbiote {
       hasItems: !contentHidden && Array.isArray(params.items) && params.items.length > 0,
       itemsList: !contentHidden && Array.isArray(params.items)
         ? params.items.map((item) => ({
-            href: item.href || '#',
+            href: item.href ? sanitizeLinkUrl(item.href) || false : '#',
             target: item.external ? '_blank' : '',
             rel: item.external ? 'noopener noreferrer' : '',
             kicker: item.kicker || '',
