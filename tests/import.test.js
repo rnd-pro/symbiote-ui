@@ -2344,3 +2344,18 @@ test('disk JSON schemas exactly match inline manifest schemas', async () => {
   assert.deepEqual(graphV1Disk, graphV1Inline);
   assert.deepEqual(graphModelV1Disk, graphModelV1Inline);
 });
+
+test('configured translators are reused and follow a later localization change', async () => {
+  let { configureLocalization, resetLocalization, translate } = await import('../locale/index.js');
+
+  resetLocalization();
+  configureLocalization({ locale: 'en' });
+  assert.equal(translate('dialog.cancel'), 'Cancel');
+  assert.equal(translate('dialog.cancel'), 'Cancel');
+  configureLocalization({ locale: 'ru' });
+  assert.equal(translate('dialog.cancel'), 'Отмена');
+  configureLocalization({ locale: 'es' });
+  assert.equal(translate('dialog.cancel'), 'Cancelar');
+  assert.equal(translate('dialog.cancel', {}, { locale: 'en' }), 'Cancel');
+  resetLocalization();
+});

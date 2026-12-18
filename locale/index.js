@@ -686,6 +686,7 @@ let configuredLocaleMode = DEFAULT_LOCALE_MODE;
 let configuredMessages = {};
 let explicitlyConfiguredLocale = false;
 let configuredPreferences = [];
+let defaultTranslator = null;
 
 function isPlainObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value);
@@ -792,6 +793,8 @@ function resolveConfiguredLocale(options = {}) {
 }
 
 export function createTranslator(options = {}) {
+  let useConfigured = Object.keys(options).length === 0;
+  if (useConfigured && defaultTranslator) return defaultTranslator;
   let locale = options.locale != null
     ? normalizeLocale(options.locale)
     : resolveConfiguredLocale(options);
@@ -806,10 +809,12 @@ export function createTranslator(options = {}) {
     ...flatMessages,
   };
 
-  return (key, params = {}) => {
+  let translator = (key, params = {}) => {
     let message = dictionary[key] ?? LOCALE_CATALOGS[fallbackLocale]?.[key] ?? key;
     return interpolateLocaleMessage(message, params);
   };
+  if (useConfigured) defaultTranslator = translator;
+  return translator;
 }
 
 export function translate(key, params = {}, options = {}) {
@@ -817,6 +822,7 @@ export function translate(key, params = {}, options = {}) {
 }
 
 export function configureLocalization(options = {}) {
+  defaultTranslator = null;
   let nextMessages = normalizeLocaleMessages(options.messages);
   for (let [locale, messages] of Object.entries(nextMessages)) {
     configuredMessages[locale] = {
@@ -872,6 +878,7 @@ export function getLocalization() {
 }
 
 export function resetLocalization() {
+  defaultTranslator = null;
   configuredLocale = DEFAULT_LOCALE;
   configuredLocaleMode = DEFAULT_LOCALE_MODE;
   configuredMessages = {};
