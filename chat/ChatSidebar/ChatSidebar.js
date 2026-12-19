@@ -201,7 +201,9 @@ export class ChatSidebarShell extends Symbiote {
     let startWidth = this.$.navCollapsed
       ? (navWidth > 0 ? navWidth : readCssPixelValue(this, '--sn-chat-sidebar-collapsed-width', COLLAPSED_NAV_WIDTH))
       : navWidth;
-    let wasCollapsed = this.$.navCollapsed;
+    let initialWidth = this.$.navWidth;
+    let initialCollapsed = this.$.navCollapsed;
+    let wasCollapsed = initialCollapsed;
     this._isResizing = true;
     this.setAttribute('resizing', '');
     handle?.classList.add('dragging');
@@ -228,18 +230,33 @@ export class ChatSidebarShell extends Symbiote {
       }
     };
 
-    let onUp = () => {
+    let onUp = (endEvent) => {
+      let cancelled = endEvent.type === 'pointercancel';
+      if (cancelled) {
+        this.setWidth(initialWidth);
+        this.setCollapsed(initialCollapsed);
+      }
       handle?.classList.remove('dragging');
       nav.removeAttribute('resizing');
       this.removeAttribute('resizing');
       this._isResizing = false;
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+      if (!cancelled && (initialWidth !== this.$.navWidth || initialCollapsed !== this.$.navCollapsed)) {
+        emit(this, 'chat-sidebar-resize-end', {
+          collapsed: this.$.navCollapsed,
+          width: this.$.navWidth,
+          widthChanged: initialWidth !== this.$.navWidth,
+          collapseChanged: initialCollapsed !== this.$.navCollapsed,
+        });
+      }
       this._autoCollapsed = false;
     };
 
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   }
 
 }

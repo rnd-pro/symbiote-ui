@@ -55,6 +55,23 @@ describe('applying a message from an external transport', () => {
     assert.equal(sync.version, 1, 'the version advanced for a batch that was never applied')
   })
 
+  it('discards conflicting paths without mutating a previous snapshot or an operation value', () => {
+    let sync = createStateSync()
+    let state = { tabs: { a: { title: 'A' } }, count: 1 }
+    let next = { title: 'B' }
+    sync.ingest({ method: 'snapshot', params: { v: 1, state } })
+    let ops = [
+      { op: 'set', path: 'tabs/a', value: next },
+      { op: 'set', path: 'tabs/a/title', value: 'C' },
+      { op: 'set', path: 'count/value', value: 2 },
+    ]
+    assert.equal(sync.ingest({ method: 'patch', params: { base: 1, v: 2, ops } }), 'gap')
+    assert.equal(sync.version, 1)
+    assert.equal(sync.get('tabs/a/title'), 'A')
+    assert.equal(state.tabs.a.title, 'A')
+    assert.equal(next.title, 'B')
+  })
+
   it('ignores a batch that is already held rather than overwriting it', () => {
     const sync = createStateSync()
     sync.ingest({ method: 'snapshot', params: { v: 5, state: { title: 'newer' } } })

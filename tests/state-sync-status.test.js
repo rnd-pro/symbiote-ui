@@ -41,6 +41,34 @@ describe('connection state', () => {
     sync.disconnect()
   })
 
+  it('resumes within an epoch and requests a fresh snapshot on a gap', async () => {
+    globalThis.WebSocket = FakeSocket
+    let sync = createStateSync({ reconnectMs: 5 })
+    let url = 'ws://host/ws/state'
+    let deliver = (socket, method, params) => socket.onmessage({ data: JSON.stringify({ method, params }) })
+    sync.connect(url)
+    let first = FakeSocket.all[0]
+    first.open()
+    deliver(first, 'snapshot', { epoch: 'host', v: 3, state: { tasks: [] } })
+    first.drop()
+    await new Promise(resolve => setTimeout(resolve, 20))
+    let next = FakeSocket.all[1]
+    assert.equal(next.url, url + '?since=3&epoch=host')
+    next.open()
+    let ops = [{ op: 'push', path: 'tasks', value: 1 }]
+    deliver(next, 'patch', { epoch: 'host', base: 3, v: 4, ops })
+    deliver(next, 'patch', { epoch: 'host', base: 5, v: 6, ops })
+    assert.deepEqual(sync.get('tasks'), [1])
+    await new Promise(resolve => setTimeout(resolve, 20))
+    let fresh = FakeSocket.all[2]
+    assert.equal(fresh.url, url)
+    fresh.open()
+    deliver(fresh, 'snapshot', { epoch: 'next', v: 1, state: { tasks: [2] } })
+    deliver(next, 'patch', { epoch: 'host', base: 4, v: 5, ops })
+    assert.deepEqual(sync.get('tasks'), [2])
+    sync.disconnect()
+  })
+
   it('stays idle after disconnect and does not reconnect', async () => {
     globalThis.WebSocket = FakeSocket
     const sync = createStateSync({ reconnectMs: 5 })

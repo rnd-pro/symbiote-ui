@@ -2607,9 +2607,50 @@ export class CanvasGraph extends Symbiote {
     }
   }
 
-  setGraphModel(model) {
+  /**
+   * Replace presentation fields on existing nodes as one batch, without changing the graph layout.
+   * Returns false without applying any change when a node or field is unknown.
+   * @param {Array<{ id: string, [key: string]: unknown }>} changes
+   * @returns {boolean} Whether all changes were applied.
+   */
+  patchGraphNodes(changes) {
+    let fields = new Set(['id', 'label', 'state', 'params', 'metadata', 'description', 'color', 'design', 'exports', 'icon']);
+    let updates = [];
+    for (let change of changes) {
+      let node = this.graphDB?.nodes.get(change?.id);
+      if (!node || Object.keys(change).some(key => !fields.has(key))) return false;
+      let { id, ...values } = change;
+      if (Object.hasOwn(values, 'label')) values.label = String(values.label ?? id);
+      updates.push({ node, values });
+    }
+    for (let { node, values } of updates) Object.assign(node, values);
+    if (updates.length) {
+      this.needsDraw = true;
+      this._wakeLoop();
+    }
+    return true;
+  }
+
+  /**
+   * @param {Parameters<typeof createCanvasGraphStore>[0]} model
+   * @param {{reuseNodes?: boolean}} [options] Keep matching nodes and the current group.
+   * @returns {void}
+   */
+  setGraphModel(model, { reuseNodes = false } = {}) {
     let previousIds = new Set(this.graphDB?.nodes?.keys?.() || []);
-    this.graphDB = createCanvasGraphStore(model);
+    let next = createCanvasGraphStore(model);
+    if (reuseNodes) {
+      for (let [id, node] of next.nodes) {
+        let retained = this.graphDB?.nodes.get(id);
+        if (!retained) continue;
+        for (let key of Object.keys(retained)) {
+          if (!Object.hasOwn(node, key)) delete retained[key];
+        }
+        Object.defineProperties(retained, Object.getOwnPropertyDescriptors(node));
+        next.nodes.set(id, retained);
+      }
+    }
+    this.graphDB = next;
     let nextIds = [...this.graphDB.nodes.keys()];
     let nextIdSet = new Set(nextIds);
     this._pruneGraphState(nextIdSet);
@@ -2635,7 +2676,13 @@ export class CanvasGraph extends Symbiote {
       this.panY = rect.height / 2;
     }
 
-    this.loadLevel(null, { incrementalLayout, initialLayoutSeeded });
+    let active = reuseNodes ? this.activeNode : null;
+    let group = reuseNodes && nextIdSet.has(this.currentGroupId) ? this.currentGroupId : null;
+    this.loadLevel(group, { incrementalLayout, initialLayoutSeeded });
+    if (active && this.nodeMap.get(active.id) === active) {
+      this.activeNode = active;
+      this.updateInteractionDepths();
+    }
   }
 
   _getPositionForNode(id) {
