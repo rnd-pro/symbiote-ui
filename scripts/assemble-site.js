@@ -23,7 +23,7 @@ const ALLOWED_FILES = [
   'custom-elements.json', 'webmcp.js', 'discover.js', 'index.js'
 ];
 
-const RUNTIME_DEPS = ['@symbiotejs/symbiote', 'symbiote-engine'];
+const RUNTIME_DEPS = ['@symbiotejs/symbiote', 'symbiote-engine', 'robla/src/player/visual', 'robla/LICENSE'];
 
 async function safeCopy(src, dest) {
   await cp(src, dest, { recursive: true });

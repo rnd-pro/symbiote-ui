@@ -113,6 +113,21 @@ export const SITE_ROUTES = freezeRoutes([
     path: '/demo/cascade-theme-lab.html',
   },
   {
+    id: 'demo-drawer-focus-lab',
+    file: 'demo/drawer-focus-lab.html',
+    path: '/demo/drawer-focus-lab.html',
+  },
+  {
+    id: 'demo-drawer-size-lab',
+    file: 'demo/drawer-size-lab.html',
+    path: '/demo/drawer-size-lab.html',
+  },
+  {
+    id: 'demo-kanban-card-lab',
+    file: 'demo/kanban-card-lab.html',
+    path: '/demo/kanban-card-lab.html',
+  },
+  {
     id: 'demo-native-panels-webgl-lab',
     file: 'demo/native-panels-webgl-lab.html',
     path: '/demo/native-panels-webgl-lab.html',
@@ -121,6 +136,16 @@ export const SITE_ROUTES = freezeRoutes([
     id: 'demo-pcb-router-stress',
     file: 'demo/pcb-router-stress.html',
     path: '/demo/pcb-router-stress.html',
+  },
+  {
+    id: 'demo-presenter-gesture-lab',
+    file: 'demo/presenter-gesture-lab.html',
+    path: '/demo/presenter-gesture-lab.html',
+  },
+  {
+    id: 'demo-presenter-marker-reference',
+    file: 'demo/presenter-marker-reference.html',
+    path: '/demo/presenter-marker-reference.html',
   },
   {
     id: 'demo-standalone-theme-fixture',
