@@ -4,16 +4,7 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ## [Unreleased]
 
-### Removed
-
-- The presenter visuals and show helpers moved to `robla/player/visual` and are
-  deleted here: `chat/presenter-cursor.js`, `presenter-hose`, `presenter-rig`,
-  `presenter-rig-masks`, `presenter-rig-route`, `presenter-kinematics`,
-  `presenter-gesture-policy`, `presenter-marker-geometry`, `presenter-text-selection`,
-  and the `show-*` modules (attention, action-lifecycle, alignment, audio, contracts,
-  interaction, media, readiness, scroll, soundscape, soundscape-cues, soundscape-score,
-  state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
-  Import them from `robla/player/visual` instead.
+## [0.3.0-alpha.78] - 2026-12-19
 
 ### Added
 
@@ -36,14 +27,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ### Changed
 
-- `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
-  engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
-  moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
-  `chat/show-speech-engine.js`, `chat/show-voice-*.js` and the duplicate `chat/show-md-v1.js`
-  (use `robla/parser`) are removed; import from `symbiote-ui/chat/show-runtime` or
-  `robla/lesson` / `robla/voice`.
-- `symbiote-ui` depends on `robla`.
-- The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
 - Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
   templates that bind host state inside `sn-card`, `sn-badge`, `sn-tag`, `sn-banner`, `sn-button` or
   `sn-empty-state` content mark that element `process-inner-html="false"` (pack card and detail, Kanban board,
@@ -58,6 +41,30 @@ All notable changes to `symbiote-ui` will be documented in this file.
   `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
   chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand
   control.
+
+## [0.3.0-alpha.77]
+
+### Removed
+
+- The presenter visuals and show helpers moved to `robla/player/visual` and are
+  deleted here: `chat/presenter-cursor.js`, `presenter-hose`, `presenter-rig`,
+  `presenter-rig-masks`, `presenter-rig-route`, `presenter-kinematics`,
+  `presenter-gesture-policy`, `presenter-marker-geometry`, `presenter-text-selection`,
+  and the `show-*` modules (attention, action-lifecycle, alignment, audio, contracts,
+  interaction, media, readiness, scroll, soundscape, soundscape-cues, soundscape-score,
+  state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
+  Import them from `robla/player/visual` instead.
+
+### Changed
+
+- `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
+  engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
+  moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
+  `chat/show-speech-engine.js`, `chat/show-voice-*.js` and the duplicate `chat/show-md-v1.js`
+  (use `robla/parser`) are removed; import from `symbiote-ui/chat/show-runtime` or
+  `robla/lesson` / `robla/voice`.
+- `symbiote-ui` depends on `robla`.
+- The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
 
 ## [0.3.0-alpha.71] - 2026-08-02
 
