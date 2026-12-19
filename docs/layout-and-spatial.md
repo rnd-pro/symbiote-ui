@@ -59,6 +59,12 @@ Drawer projection exposes `drawer-mode-active`, `drawer-start-open`,
 selectors; opening drawers changes only presentation state and does not save
 or mutate the host layout tree.
 
+Use Tab to focus a visible divider between two expanded panes. Left and
+Right move a vertical divider. Up and Down move a horizontal one. Each
+step changes the first pane's share by five percentage points. Home sets
+that share to 10% and End sets it to 90%. Keyboard and pointer adjustments
+both update the layout tree and emit `layout-change`.
+
 ### Fullscreen composition
 
 Fullscreen is local to a `panel-layout` by default. A layout with

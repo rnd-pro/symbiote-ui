@@ -89,6 +89,12 @@ export class LayoutNode extends Symbiote {
 
     firstStyle: '',
     secondStyle: '',
+    firstPaneId: 'sn-pane-' + LayoutTree.generateId(),
+    resizeLabel: translate('layout.groupLayout'),
+    resizeOrientation: 'vertical',
+    resizePosition: 50,
+    resizeTabIndex: '-1',
+    onResizeKey: event => this.#resizeByKey(event),
 
 
     hasLayoutPeers: false,
@@ -197,7 +203,13 @@ export class LayoutNode extends Symbiote {
     // but also when its whole sub-tree is collapsed and renders as a single rail.
     let firstRail = this.#isRailSubtree(data?.first);
     let secondRail = this.#isRailSubtree(data?.second);
-
+    let enabled = this.$.isSplit && this.$.panelChrome && this.$['^panelChrome'] !== false
+      && !firstRail && !secondRail;
+    this.set$({
+      resizeTabIndex: enabled ? '0' : '-1',
+      resizeOrientation: dir === 'horizontal' ? 'vertical' : 'horizontal',
+      resizePosition: Math.round(ratio * 100),
+    });
 
     const RAIL_SIZE = dir === 'horizontal'
       ? 'var(--sn-layout-collapsed-horizontal-size, 32px)'
@@ -312,6 +324,11 @@ export class LayoutNode extends Symbiote {
 
   _updatePanelInfo() {
     let panelTypes = this.$['^panelTypes'] || {};
+    if (this.$.isSplit) {
+      let panels = LayoutTree.getAllPanels(this.$.nodeData.first);
+      let names = panels.map(panel => panelTypes[panel.panelType]?.title || panel.panelType);
+      this.$.resizeLabel = translate('layout.resizePanel', { panel: names.join(', ') });
+    }
     let config = panelTypes[this.$.panelType] || {};
     this.$.panelTitle = config.title || this.$.panelType;
     this.$.panelIcon = config.icon || 'dashboard';
@@ -442,12 +459,11 @@ export class LayoutNode extends Symbiote {
     if (!componentTag) return;
 
 
-    for (const child of contentEl.children) {
+    for (let child of contentEl.children) {
       child.style.display = 'none';
     }
 
-
-    let existing = contentEl.querySelector(componentTag);
+    let existing = contentEl.querySelector(':scope > ' + componentTag);
     if (existing) {
       this._applyPanelComponentConfig(existing, config);
       existing.style.display = '';
@@ -752,6 +768,32 @@ export class LayoutNode extends Symbiote {
     event.stopPropagation();
   };
 
+  #resizeByKey(event) {
+    if (this.$.resizeTabIndex !== '0') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    let horizontal = this.$.direction === 'horizontal';
+    let position = (this.$.nodeData[LayoutTree.RUNTIME_SPLIT_RATIO] ?? this.$.ratio) * 100;
+    if (event.key === (horizontal ? 'ArrowLeft' : 'ArrowUp')) position -= 5;
+    else if (event.key === (horizontal ? 'ArrowRight' : 'ArrowDown')) position += 5;
+    else if (event.key === 'Home') position = 10;
+    else if (event.key === 'End') position = 90;
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.#resizeSplit(position / 100);
+  }
+
+  #resizeSplit(ratio) {
+    if (!this.$.isSplit || !Number.isFinite(ratio)) return;
+    let split = this.$.nodeData;
+    let previous = split.ratio;
+    this._clearRuntimeSplitRatio();
+    LayoutTree.resizeSplit(split, split.id, ratio);
+    this.$.ratio = split.ratio;
+    this._updateStyles();
+    if (split.ratio !== previous) this._notifyChange();
+  }
+
   _startResize(e) {
     if (this.$.panelChrome === false || this.$['^panelChrome'] === false) return;
     e.preventDefault();
@@ -802,20 +844,7 @@ export class LayoutNode extends Symbiote {
       }
 
 
-      let newRatio = Math.max(0.1, Math.min(0.9, rawRatio));
-
-
-      this._clearRuntimeSplitRatio();
-      this.$.ratio = newRatio;
-      this._updateStyles();
-
-
-      if (this.$.nodeData) {
-        this.$.nodeData.ratio = newRatio;
-      }
-
-
-      this._notifyChange();
+      this.#resizeSplit(rawRatio);
     };
 
     let onUp = () => {
