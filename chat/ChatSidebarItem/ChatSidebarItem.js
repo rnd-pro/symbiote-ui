@@ -49,13 +49,27 @@ export function getCompactChatLabelWidthPx(value = '', element = null) {
   }
 }
 
+// A single tree update mounts many rows. Interleaving each row's style
+// writes with the next row's computed-style reads forces WebKit to resolve
+// the entire growing tree repeatedly. Measure the final labels as one batch.
+const pendingLabels = new Map();
+
 function syncCompactLabelWidth(element, value) {
-  element.style.setProperty('--sn-chat-compact-label-ch', String(getCompactChatLabelCh(value)));
-  let width = getCompactChatLabelWidthPx(value, element);
-  if (width) {
-    element.style.setProperty('--sn-chat-compact-label-width', `${width}px`);
-  } else {
-    element.style.removeProperty('--sn-chat-compact-label-width');
+  if (!pendingLabels.size) queueMicrotask(measureCompactLabels);
+  pendingLabels.set(element, value);
+}
+
+function measureCompactLabels() {
+  let rows = Array.from(pendingLabels, ([element, value]) => ({
+    element,
+    characters: getCompactChatLabelCh(value),
+    width: getCompactChatLabelWidthPx(value, element),
+  }));
+  pendingLabels.clear();
+  for (let { element, characters, width } of rows) {
+    element.style.setProperty('--sn-chat-compact-label-ch', String(characters));
+    if (width) element.style.setProperty('--sn-chat-compact-label-width', width + 'px');
+    else element.style.removeProperty('--sn-chat-compact-label-width');
   }
 }
 
