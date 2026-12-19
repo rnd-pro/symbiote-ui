@@ -2543,8 +2543,15 @@ export class NodeCanvas extends Symbiote {
     let nodeIds = [...this._pendingConnectionNodeIds];
     this._pendingConnectionNodeIds.clear();
     this._lastConnectionUpdateTime = globalThis.performance?.now?.() ?? Date.now();
-    for (let nodeId of nodeIds) {
-      this._updateConnectionsForNode(nodeId);
+    let renderer = this._connRenderer;
+    let startBatch = nodeIds.length > 1 && renderer?.batchMode === false;
+    if (startBatch) renderer.setBatchMode(true);
+    try {
+      for (let nodeId of nodeIds) {
+        this._updateConnectionsForNode(nodeId);
+      }
+    } finally {
+      if (startBatch) renderer.setBatchMode(false);
     }
   }
 

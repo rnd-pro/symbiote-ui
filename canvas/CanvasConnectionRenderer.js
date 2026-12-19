@@ -1030,9 +1030,13 @@ export class CanvasConnectionRenderer {
     this.#markerCollisionsDirty = false;
   }
 
-  /** Suppress redraws during batch operations (e.g. setEditor initialization) */
+  get batchMode() {
+    return this.#batchMode;
+  }
+
+  /** @param {boolean} on */
   setBatchMode(on) {
-    this.#batchMode = on;
+    this.#batchMode = Boolean(on);
     if (!on && this.#batchDirty) {
       this.#batchDirty = false;
       this.redraw();
