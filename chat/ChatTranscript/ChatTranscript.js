@@ -308,13 +308,14 @@ export class ChatTranscript extends Symbiote {
       spinClass = '';
     }
 
+    let wasAtBottom = this.isAtBottom(32);
     this.set$({
       liveStatusIcon: icon,
       liveStatusText: text,
       liveStatusIconClass: `material-symbols-outlined ${spinClass}`.trim(),
       liveStatusActive: true,
     });
-    requestAnimationFrame(() => this.scrollToBottom());
+    if (wasAtBottom) requestAnimationFrame(() => this.scrollToBottom());
   }
 
   _setMessageWindowFromOptions(items = [], window = {}) {
