@@ -589,9 +589,7 @@ test('panel layout drawer mode has gesture, theme, and metadata contracts', asyn
   assert.match(layoutNode, /addEventListener\('pointerdown', this\._onSplitResizerPointerDown\)/);
   assert.match(layoutNode, /removeEventListener\('pointerdown', this\._onSplitResizerPointerDown\)/);
   assert.match(layoutNode, /_onSplitResizerPointerDown = \(event\) => {[\s\S]*?resizer\.closest\('layout-node'\) !== this[\s\S]*?this\._startResize\(event\);/);
-  assert.match(layoutNode, /_clearRuntimeSplitRatio\(\) {[\s\S]*?delete this\.\$\.nodeData\[LayoutTree\.RUNTIME_SPLIT_RATIO\];/);
   assert.match(layoutNode, /_startResize\(e\)[\s\S]*?e\.stopPropagation\(\);/);
-  assert.match(layoutNode, /_startResize\(e\)[\s\S]*?this\._clearRuntimeSplitRatio\(\);[\s\S]*?this\.\$\.ratio = newRatio;/);
   assert.doesNotMatch(template, /onpointerdown:\s*'onResizerDown'/);
   assert.match(layout, /drawer-rail-collapsed/);
   assert.match(layout, /_scheduleDrawerRailPeek/);
@@ -2100,20 +2098,32 @@ test('layout-node keeps split resizer listeners across DOM re-parenting', async 
   const resizer = split.querySelector(':scope > .split-view > .split-resizer');
   assert.ok(resizer, 'split renders a resizer');
 
-  const startResize = () => {
+  let changes = [];
+  split.addEventListener('layout-change', event => {
+    event.stopPropagation();
+    changes.push(layout.getLayout().ratio);
+  });
+  split.getBoundingClientRect = () => ({ left: 0, width: 400 });
+  let resize = clientX => {
+    layout.$.layoutTree[RUNTIME_SPLIT_RATIO] = 0.4;
     resizer.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
-    const active = split.hasAttribute('resizing');
+    assert.ok(split.hasAttribute('resizing'));
+    document.dispatchEvent(Object.assign(new Event('pointermove'), { clientX }));
     document.dispatchEvent(new Event('pointerup', { bubbles: true, cancelable: true }));
-    return active;
+    assert.equal(layout.$.layoutTree[RUNTIME_SPLIT_RATIO], undefined);
   };
-  assert.ok(startResize(), 'resizer starts a resize before any move');
+  resize(200);
 
   // Simulate exactly what the DOM does when _ensureChildNode re-parents an
   // existing node: disconnect, then reconnect the same element instance.
   split.disconnectedCallback();
   split.connectedCallback();
 
-  assert.ok(startResize(), 'resizer must still start a resize after re-parenting');
+  resize(240);
+  let right = Object.assign(new Event('keydown', { bubbles: true }), { key: 'ArrowRight' });
+  resizer.dispatchEvent(right);
+  assert.deepEqual(changes, [0.5, 0.6, 0.65]);
+  assert.equal(resizer.getAttribute('aria-valuenow'), '65');
 });
 
 test('outer layout fullscreen tab bar lists only its own panels', async () => {

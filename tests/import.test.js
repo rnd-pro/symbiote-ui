@@ -948,7 +948,7 @@ test('canvas graph prunes stale state when replacing the graph model', async () 
   assert.match(source, /this\._pruneGraphState\(nextIdSet\)/);
   assert.match(source, /let useCrystalLayout = this\._usesCrystalForceLayout\(\);/);
   assert.match(source, /let initialLayoutSeeded = previousIds\.size === 0 && !useCrystalLayout && this\._seedInitialNodePositions\(nextIds\);/);
-  assert.match(source, /this\.loadLevel\(null, \{ incrementalLayout, initialLayoutSeeded \}\)/);
+  assert.match(source, /this\.loadLevel\(group, \{ incrementalLayout, initialLayoutSeeded \}\)/);
   assert.match(source, /if \(!useCrystalLayout\) this\._seedEnteringNodePositions\(enteringIds\);/);
   assert.match(source, /for \(const id of this\.nodePositions\.keys\(\)\)/);
   assert.match(source, /for \(const id of this\.smoothPositions\.keys\(\)\)/);

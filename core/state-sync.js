@@ -15,7 +15,7 @@
  *
  * @param {object} [config]
  * @param {number} [config.reconnectMs=2000] - Reconnect delay in ms. Set 0 to disable.
- * @returns {{ on, get, commit, connect, disconnect, status, __test }}
+ * @returns {{ on, get, commit, ingest, connect, disconnect, status, epoch: string|null, version: number, __test }}
  */
 export function createStateSync(config = {}) {
   /** @type {WebSocket|null} */
@@ -26,6 +26,7 @@ export function createStateSync(config = {}) {
   let _version = 0
   /** @type {string|null} which publisher run these versions came from */
   let _epoch = null
+  let _needsSnapshot = false
   /** @type {object} local state mirror */
   let _state = {}
   /** @type {Map<string, Set<Function>>} */
@@ -43,7 +44,7 @@ export function createStateSync(config = {}) {
    * Callback fires with the value at that path.
    *
    * @param {string} key - top-level key (e.g. 'tasks', 'chats', 'ui')
-   * @param {(value: any, key: string) => void} cb
+   * @param {(value: any, key: string, ops?: object[] | null) => void} cb
    * @returns {() => void} unsubscribe
    */
   function on(key, cb) {
@@ -85,7 +86,7 @@ export function createStateSync(config = {}) {
   }
 
   /** Fire listeners for affected paths. */
-  function _notify(affectedPaths) {
+  function _notify(affectedPaths, ops = null) {
     let notified = new Set()
     for (let path of affectedPaths) {
       // Notify the top-level key
@@ -94,7 +95,7 @@ export function createStateSync(config = {}) {
         notified.add(topKey)
         let val = _state[topKey]
         for (let cb of _listeners.get(topKey)) {
-          try { cb(val, topKey) } catch (e) { console.error('[stateSync] listener error:', e) }
+          try { cb(val, topKey, ops) } catch (e) { console.error('[stateSync] listener error:', e) }
         }
       }
     }
@@ -110,9 +111,11 @@ export function createStateSync(config = {}) {
   function _applySnapshot(params) {
     _state = params.state || {}
     _version = params.v || 0
-    if (params.epoch != null) _epoch = params.epoch
+    _epoch = params.epoch ?? null
+    _needsSnapshot = false
     // Notify all known keys
     let keys = new Set([...Object.keys(_state), ..._listeners.keys()])
+    keys.delete('*')
     _notify([...keys])
     return 'applied'
   }
@@ -167,47 +170,49 @@ export function createStateSync(config = {}) {
     // A batch claiming to follow a version we never got is a hole in the
     // stream. The caller must resync; guessing is what this prevents.
     if (typeof base === 'number' && base !== _version) return 'gap'
+    if (params.epoch != null && _epoch == null && base != null) return 'gap'
 
     let nextVersion = typeof v === 'number' ? v : _version + 1
+    // Copy only paths touched by this batch. A later op can walk into a
+    // scalar or an invalid array index, even after valid writes.
+    let draft = { ..._state }
+    let owned = new WeakSet()
     let affected = []
-    for (let op of ops) {
-      let path = op.path
-      affected.push(path)
+    for (let { op, path, value } of ops) {
       let parts = path.split('/')
-      if (op.op === 'delete' || op.op === 'del') {
-        // Delete
-        let obj = _state
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (obj == null) break
-          obj = obj[parts[i]]
-        }
-        if (obj) delete obj[parts[parts.length - 1]]
-      } else if (op.op === 'merge') {
-        let obj = _state
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (obj[parts[i]] == null) obj[parts[i]] = {}
-          obj = obj[parts[i]]
-        }
-        let key = parts[parts.length - 1]
-        let current = obj[key]
-        if (current && typeof current === 'object' && !Array.isArray(current)) {
-          obj[key] = { ...current, ...(op.value || {}) }
+      if (parts.some(key => !key || ['__proto__', 'prototype', 'constructor'].includes(key))) return 'gap'
+      let target = draft
+      let removing = op === 'delete' || op === 'del'
+      for (let [index, key] of parts.entries()) {
+        if (Array.isArray(target) && !/^(0|[1-9]\d*)$/.test(key)) return 'gap'
+        let child = Object.hasOwn(target, key) ? target[key] : undefined
+        if (index < parts.length - 1) {
+          if (child == null && removing) break
+          if (child != null && typeof child !== 'object') return 'gap'
+          if (!owned.has(child)) {
+            child = Array.isArray(child) ? child.slice() : { ...child }
+            owned.add(child)
+            target[key] = child
+          }
+          target = child
+        } else if (removing) {
+          delete target[key]
+        } else if (op === 'push') {
+          target[key] = Array.isArray(child) ? [...child, value] : [value]
+        } else if (op === 'merge') {
+          target[key] = child && typeof child === 'object' && !Array.isArray(child) ? { ...child, ...value } : value
+        } else if (op === 'set') {
+          target[key] = value
         } else {
-          obj[key] = op.value
+          return 'gap'
         }
-      } else {
-        // Set
-        let obj = _state
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (obj[parts[i]] == null) obj[parts[i]] = {}
-          obj = obj[parts[i]]
-        }
-        obj[parts[parts.length - 1]] = op.value
       }
+      affected.push(path)
     }
+    _state = draft
     _version = nextVersion
     if (params.epoch != null) _epoch = params.epoch
-    _notify(affected)
+    _notify(affected, ops)
     return 'applied'
   }
 
@@ -237,12 +242,17 @@ export function createStateSync(config = {}) {
     if (options.reconnectMs !== undefined) _reconnectMs = options.reconnectMs
 
     let url = _wsUrl
-    if (_version > 0) url += `${url.includes('?') ? '&' : '?'}since=${_version}`
+    if (!_needsSnapshot && _version > 0) {
+      url += `${url.includes('?') ? '&' : '?'}since=${_version}`
+      if (_epoch != null) url += '&epoch=' + encodeURIComponent(_epoch)
+    }
 
-    _ws = new WebSocket(url)
+    let socket = new WebSocket(url)
+    _ws = socket
     _setStatus('connecting')
 
     _ws.onopen = () => {
+      if (_ws !== socket) return
       if (_reconnectTimer) {
         clearTimeout(_reconnectTimer)
         _reconnectTimer = null
@@ -252,9 +262,14 @@ export function createStateSync(config = {}) {
 
     _ws.onmessage = ({ data }) => {
       try {
+        if (_ws !== socket) return
         let msg = JSON.parse(data)
+        if ((_needsSnapshot && msg.method !== 'snapshot') || ingest(msg) === 'gap') {
+          _needsSnapshot = true
+          socket.close()
+          return
+        }
         if (_onMessage) _onMessage(msg)
-        ingest(msg)
       } catch (e) {
         console.error('[stateSync] parse error:', e)
       }

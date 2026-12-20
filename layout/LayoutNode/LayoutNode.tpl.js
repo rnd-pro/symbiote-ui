@@ -101,8 +101,17 @@ export let template = html`
   </div>
 
   <div class="split-view" ${{ '@hidden': '!isSplit', '@direction': 'direction' }}>
-    <div class="split-first" ref="first" ${{ '@style': 'firstStyle' }}></div>
-    <div class="split-resizer"></div>
+    <div class="split-first" ref="first" ${{ '@style': 'firstStyle', '@id': 'firstPaneId' }}></div>
+    <div class="split-resizer" role="separator" aria-valuemin="10" aria-valuemax="90"
+      ${{
+        '@tabindex': 'resizeTabIndex',
+        '@aria-controls': 'firstPaneId',
+        '@aria-label': 'resizeLabel',
+        '@aria-orientation': 'resizeOrientation',
+        '@aria-valuenow': 'resizePosition',
+        onkeydown: 'onResizeKey',
+      }}
+    ></div>
     <div class="split-second" ref="second" ${{ '@style': 'secondStyle' }}></div>
   </div>
 `;

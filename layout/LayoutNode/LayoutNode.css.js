@@ -800,8 +800,13 @@ export let styles = css`
       cursor: row-resize;
     }
 
-    .split-resizer:hover {
+    .split-resizer:hover,
+    .split-resizer:focus-visible {
       background: color-mix(in oklch, var(--sn-sys-accent) var(--sn-sys-state-hover-mix), var(--sn-layout-gap-bg));
+    }
+
+    .split-resizer:focus-visible {
+      outline: var(--sn-layout-resizer-thickness) solid var(--sn-sys-accent);
     }
 
     &[resizing] .split-resizer {
@@ -817,5 +822,10 @@ export let styles = css`
     .split-view[hidden] {
       display: none;
     }
+  }
+
+  @scope (panel-layout:is([fullscreen-active], [fullscreen-composition-active]))
+    to (layout-node[fullscreen]) {
+    layout-node > .split-view > .split-resizer { visibility: hidden; }
   }
 `;

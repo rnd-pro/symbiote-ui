@@ -1,5 +1,28 @@
 # Integration Contracts
 
+## Live state
+
+Use `createStateSync().ingest(frame)` when the host owns the transport. Submit a snapshot with
+`{ method: 'snapshot', params: { epoch, v, state } }`, then versioned patches with
+`{ method: 'patch', params: { epoch, base, v, ops } }`. A successful batch returns `applied` and
+notifies each affected top-level subscriber once. Read the current value again after notification.
+An incompatible path or version gap leaves the mirror untouched and returns `gap`. Request a new
+snapshot before continuing. The built-in socket handles this recovery automatically.
+
+The chat sidebar emits `chat-sidebar-resize-end` once per completed change. Its detail includes
+`width`, `collapsed`, `widthChanged` and `collapseChanged`. Pointer cancellation restores the starting size.
+
+## Live canvas updates
+
+Call `canvasGraph.setGraphModel(model)` for the initial model and for changes to nodes, edges, groups or geometry.
+Pass `{ reuseNodes: true }` as the second argument for a replacement in the same graph. Nodes with matching IDs
+keep their object identity and receive the new model's fields. The active selection survives if it remains visible.
+Use `canvasGraph.patchGraphNodes([{ id: 'step-1', state: { status: 'done' }, label: 'Complete' }])`
+to update existing nodes in place. The patch keeps node identity, the current group, positions, selection and camera.
+Each supplied field replaces its previous value. Supported fields are `label`, `state`, `params`, `metadata`,
+`description`, `color`, `design`, `exports` and `icon`. An unknown node ID or unsupported field rejects the whole
+batch and returns `false`. Successful updates return `true` and schedule a redraw without restarting the layout.
+
 ## WebMCP
 
 Component metadata uses `component-descriptor-v2` with bounded agent-facing contracts:

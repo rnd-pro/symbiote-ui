@@ -247,31 +247,33 @@ function mergeEndpointRects(rects, fromRect, toRect) {
 }
 
 function routeHitsBlockedArea(points, rects, fromRect, toRect, pad) {
-  const endpointsOverlap = rectsOverlap(fromRect, toRect, 0);
+  let endpointsOverlap = rectsOverlap(fromRect, toRect);
   for (let index = 0; index < points.length - 1; index += 1) {
-    const a = points[index];
-    const b = points[index + 1];
-    for (const rect of rects) {
-      if (endpointsOverlap && (rect.id === fromRect.id || rect.id === toRect.id)) continue;
-      const crossesEndpointInterior = segmentCrossesRectInterior(a, b, rect);
-      const nearSourceEndpoint = rect.id === fromRect.id && index <= 1;
-      const nearTargetEndpoint = rect.id === toRect.id && index >= points.length - 3;
-      const endpointEdgeSegment =
-        (nearSourceEndpoint || nearTargetEndpoint) &&
-        !crossesEndpointInterior &&
-        (pointOnRectBoundary(a, rect) || pointOnRectBoundary(b, rect));
-      if (endpointEdgeSegment) continue;
-      const sourceStub = rect.id === fromRect.id && index === 0 && !crossesEndpointInterior;
-      const targetStub = rect.id === toRect.id && index === points.length - 2 && !crossesEndpointInterior;
-      if (sourceStub || targetStub) continue;
+    let a = points[index];
+    let b = points[index + 1];
+    // Keep the half-pixel intersection tolerance. Short and diagonal traces need exact tests.
+    let axial = (a.x === b.x && Math.abs(a.y - b.y) >= 1)
+      || (a.y === b.y && Math.abs(a.x - b.x) >= 1);
+    let left = Math.min(a.x, b.x) - pad - 0.5;
+    let right = Math.max(a.x, b.x) + pad + 0.5;
+    let top = Math.min(a.y, b.y) - pad - 0.5;
+    let bottom = Math.max(a.y, b.y) + pad + 0.5;
+    for (let rect of rects) {
+      if (axial && rect.w >= 1 && rect.h >= 1 && (
+        rect.x > right || rect.x + rect.w < left || rect.y > bottom || rect.y + rect.h < top
+      )) continue;
+      let source = rect.id === fromRect.id;
+      let target = rect.id === toRect.id;
+      if (endpointsOverlap && (source || target)) continue;
+      let nearEndpoint = (source && index <= 1) || (target && index >= points.length - 3);
+      if (nearEndpoint && !segmentCrossesRectInterior(a, b, rect)) {
+        if ((source && index === 0) || (target && index === points.length - 2)) continue;
+        if (pointOnRectBoundary(a, rect) || pointOnRectBoundary(b, rect)) continue;
+      }
       if (segmentIntersectsRect(a, b, rect, pad)) return true;
     }
   }
   return false;
-}
-
-function segmentHitsAnyRect(a, b, rects, pad) {
-  return rects.some((rect) => segmentIntersectsRect(a, b, rect, pad));
 }
 
 function routeLength(points) {
