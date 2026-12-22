@@ -4,17 +4,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
 
 ## [Unreleased]
 
-### Removed
-
-- The presenter visuals and show helpers moved to `robla/player/visual` and are
-  deleted here: `chat/presenter-cursor.js`, `presenter-hose`, `presenter-rig`,
-  `presenter-rig-masks`, `presenter-rig-route`, `presenter-kinematics`,
-  `presenter-gesture-policy`, `presenter-marker-geometry`, `presenter-text-selection`,
-  and the `show-*` modules (attention, action-lifecycle, alignment, audio, contracts,
-  interaction, media, readiness, scroll, soundscape, soundscape-cues, soundscape-score,
-  state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
-  Import them from `robla/player/visual` instead.
-
 ### Added
 
 - `setRouteRedirect(redirect)` (`symbiote-ui/layout`, LayoutRouter): the redirect gets each route the URL reaches
@@ -76,18 +65,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
   titles the main list. Section items are focusable links with `aria-current`, Enter or Space
   selects one and the arrow keys, Home and End move between the items of both groups. `registerSection()` keeps a
   host `group` and `getSections({ group })` filters by it.
-- Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
-  `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
-  window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,
-  `symbiote-ui/desktop/node`, `symbiote-ui/mcp/http`, `symbiote-ui/webmcp/relay-server` and
-  `symbiote-ui/webmcp/relay-client`.
-- Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
-  (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
-- `sn-tree-view` row actions: an item's `actions` (`{ id, icon, label, pressed }`) render as icon buttons at the end
-  of its row (visibility, lock, pick and the like) and emit `sn-tree-action` with the item, the action id and its
-  pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
-  row reached with the arrow keys has its actions one Tab away.
-- `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
 - `project-tabs` tab badges, pinning, reordering and overflow handling. A tab descriptor takes `title` (tooltip),
   `pinned` (pinned tabs come first and cannot be closed) and `badges` (`{ kind, count, label }`: running, decision
   and error counts as `sn-badge`, unseen as a dot; zero counts are hidden; the label is the host text for the
@@ -96,10 +73,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
   `project-tabs-list`. The active tab scrolls into view and a vertical wheel scrolls an overflowing strip.
   `renderTabBadges` (exported from `symbiote-ui/ui`) renders the same badges in a host list.
 - `sn-kanban-board` default cards carry their full title as the tooltip of the clamped title.
-- `sn-source-diff` `readonly` attribute for view-only diffs: it hides the accept, reject and request-changes
-  buttons, the hunk actions and the line comment triggers.
-- `parseGitDiffPatch` and `normalizeDiffData` are exported from `symbiote-ui/ui`, so hosts can feed
-  `sn-source-diff` from a raw `git diff` patch.
 - `sn-async-state` (`display/AsyncState`): one region element for loading, refreshing, ready, empty, partial and
   failed states, composed from `sn-skeleton`, `sn-progress-bar`, `sn-empty-state`, `sn-banner` and `sn-button`.
   All text comes from host attributes; a 250 ms delay and a 400 ms minimum display (`delay`, `min-visible` or the
@@ -124,19 +97,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
   studio surface. It also escapes `'`, so its output is safe in single-quoted attributes.
 - `createStateSync`: `disconnect()` is final. It no longer lets the closing socket schedule a reconnect, cancels a
   pending one and reports `idle`; call `connect()` again to resume.
-- `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
-  engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
-  moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
-  `chat/show-speech-engine.js`, `chat/show-voice-*.js` and the duplicate `chat/show-md-v1.js`
-  (use `robla/parser`) are removed; import from `symbiote-ui/chat/show-runtime` or
-  `robla/lesson` / `robla/voice`.
-- `symbiote-ui` depends on `robla`.
-- The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
-- Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
-  templates that bind host state inside `sn-card`, `sn-badge`, `sn-tag`, `sn-banner`, `sn-button` or
-  `sn-empty-state` content mark that element `process-inner-html="false"` (pack card and detail, Kanban board,
-  chat list, the chat composer's send button, and the cascade lab's graph explorer and list-detail shells). A
-  test scans every component template for host bindings left inside a nested custom element.
 
 ### Fixed
 
@@ -183,12 +143,6 @@ All notable changes to `symbiote-ui` will be documented in this file.
   resize, sidebar toggle), so a long hint is not clipped at the top. The send hover uses
   `--sn-composer-send-hover-bg` for an enabled button only (the generic icon-button hover no longer overrides it),
   with a black or white icon chosen from the lightness of that background.
-- `parseGitDiffPatch` follows the line counts of each hunk header, so a removed `-- text` line or an added
-  `++ text` line is shown as hunk content instead of being dropped as a `---` or `+++` file header.
-- `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and
-  `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
-  chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand
-  control.
 - `panel-menu`, `sn-kanban-board`, `quick-open` and `project-tabs` keep their document, window and wheel listeners
   across a layout move; document and window listeners are released in `destroyCallback`. `panel-menu` destruction
   runs again, and hiding the menu right after opening it no longer leaves a document listener. `graph-tabs` closes a tab from its close button.
@@ -200,6 +154,68 @@ All notable changes to `symbiote-ui` will be documented in this file.
   control title given to `setVoiceControls` names its button. The chat list header uses the pane header level (36 px,
   no uppercase).
 - `project-tabs[stale]` dims the tab badges while the host marks their data as possibly out of date.
+
+## [0.3.0-alpha.78] - 2026-12-19
+
+### Added
+
+- Optional desktop shell and local agent connection (`docs/desktop.md`): the Tauri 2 plugin crate
+  `crates/symbiote-desktop` (service supervision, login-shell PATH, settings, page snapshots, drawing in a covered
+  window; not in the npm package) and the dependency-free entrypoints `symbiote-ui/desktop`,
+  `symbiote-ui/desktop/node`, `symbiote-ui/mcp/http`, `symbiote-ui/webmcp/relay-server` and
+  `symbiote-ui/webmcp/relay-client`.
+- Narrow public entrypoints `symbiote-ui/control/button` (`sn-button`) and `symbiote-ui/control/slider`
+  (`sn-slider`), so bundled consumers that honour the exports map can register only those controls.
+- `sn-tree-view` row actions: an item's `actions` (`{ id, icon, label, pressed }`) render as icon buttons at the end
+  of its row (visibility, lock, pick and the like) and emit `sn-tree-action` with the item, the action id and its
+  pressed state, without selecting the row. The focused row and its actions hold the tree's single tab stop, so a
+  row reached with the arrow keys has its actions one Tab away.
+- `project-tabs` `hide-add` attribute for hosts whose tab set is fixed.
+- `sn-source-diff` `readonly` attribute for view-only diffs: it hides the accept, reject and request-changes
+  buttons, the hunk actions and the line comment triggers.
+- `parseGitDiffPatch` and `normalizeDiffData` are exported from `symbiote-ui/ui`, so hosts can feed
+  `sn-source-diff` from a raw `git diff` patch.
+
+### Changed
+
+- Moved to Symbiote.js 3.11.5. Since 3.9 a nested custom element owns the bindings in its light-DOM children, so
+  templates that bind host state inside `sn-card`, `sn-badge`, `sn-tag`, `sn-banner`, `sn-button` or
+  `sn-empty-state` content mark that element `process-inner-html="false"` (pack card and detail, Kanban board,
+  chat list, the chat composer's send button, and the cascade lab's graph explorer and list-detail shells). A
+  test scans every component template for host bindings left inside a nested custom element.
+
+### Fixed
+
+- `parseGitDiffPatch` follows the line counts of each hunk header, so a removed `-- text` line or an added
+  `++ text` line is shown as hunk content instead of being dropped as a `---` or `+++` file header.
+- `chat-sidebar-item` and `chat-sidebar-sub-item` read, subscribe to and bind their computed `+hasChildren` and
+  `+hasStatus` keys with the `+` prefix. The bare names were separate keys that never updated, so a row with sub
+  chats never showed its expand control and a row status icon stayed hidden. The sub row also names its expand
+  control.
+
+## [0.3.0-alpha.77]
+
+### Removed
+
+- The presenter visuals and show helpers moved to `robla/player/visual` and are
+  deleted here: `chat/presenter-cursor.js`, `presenter-hose`, `presenter-rig`,
+  `presenter-rig-masks`, `presenter-rig-route`, `presenter-kinematics`,
+  `presenter-gesture-policy`, `presenter-marker-geometry`, `presenter-text-selection`,
+  and the `show-*` modules (attention, action-lifecycle, alignment, audio, contracts,
+  interaction, media, readiness, scroll, soundscape, soundscape-cues, soundscape-score,
+  state). Their package exports and the `index.js` / `ui/index.js` re-exports are removed.
+  Import them from `robla/player/visual` instead.
+
+### Changed
+
+- `chat/show-runtime` re-exports `robla/lesson`: the lesson parser, resolver, stroke
+  engine, `show-md-runtime`, speech engine and text, voice listener, intent and answer
+  moved to robla. The per-file exports `chat/show-md-*.js`, `chat/show-stroke-engine.js`,
+  `chat/show-speech-engine.js`, `chat/show-voice-*.js` and the duplicate `chat/show-md-v1.js`
+  (use `robla/parser`) are removed; import from `symbiote-ui/chat/show-runtime` or
+  `robla/lesson` / `robla/voice`.
+- `symbiote-ui` depends on `robla`.
+- The show event schema accepts `robla-show-v1` alongside `symbiote-show-v1`.
 
 ## [0.3.0-alpha.71] - 2026-08-02
 
