@@ -14,6 +14,8 @@ snapshot before continuing. The built-in socket handles this recovery automatica
 Call `canvasGraph.setGraphModel(model)` for the initial model and for changes to nodes, edges, groups or geometry.
 Pass `{ reuseNodes: true }` as the second argument for a replacement in the same graph. Nodes with matching IDs
 keep their object identity and receive the new model's fields. The active selection survives if it remains visible.
+For small networks, set `<canvas-graph show-labels>` to keep labels visible under dots at a constant font size through zoom. Dense graphs default to labels on interaction.
+
 Use `canvasGraph.patchGraphNodes([{ id: 'step-1', state: { status: 'done' }, label: 'Complete' }])`
 to update existing nodes in place. The patch keeps node identity, the current group, positions, selection and camera.
 Each supplied field replaces its previous value. Supported fields are `label`, `state`, `params`, `metadata`,

@@ -3751,6 +3751,7 @@ export let COMPONENTS = [
       attributes: [
         { name: 'active-node-scale', type: 'number', description: 'Visual scale target for the selected node; defaults to 1.5.' },
         { name: 'info-panel-scale', type: 'number', description: 'Visual scale for the active node information panel; defaults to 1.' },
+        { name: 'show-labels', type: 'boolean', description: 'Draw persistent labels below dot nodes on small graphs.' },
         { name: 'device-orientation-parallax', type: 'boolean', description: 'Requests device-orientation parallax on the first user gesture.' },
         { name: 'device-orientation-parallax-strength', type: 'number', description: 'Maximum parallax offset in CSS pixels.' },
         { name: 'device-orientation-parallax-max-tilt', type: 'number', description: 'Tilt angle that maps to full parallax strength.' },

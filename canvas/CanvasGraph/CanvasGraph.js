@@ -2873,6 +2873,23 @@ export class CanvasGraph extends Symbiote {
     return false;
   }
 
+  _drawNodeLabel(ctx, node, pos, radius, opacity) {
+    if (!node.label) return;
+    let scale = 1 / this.zoom;
+    let y = pos.y + radius + 12 * scale;
+    ctx.save();
+    ctx.font = `500 ${12 * scale}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4 * scale;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = toRgba(this._bgRgb, opacity);
+    ctx.fillStyle = toRgba(this._textRgb, opacity);
+    ctx.strokeText(node.label, pos.x, y, 144 * scale);
+    ctx.fillText(node.label, pos.x, y, 144 * scale);
+    ctx.restore();
+  }
+
   _drawNodeIcon(ctx, node, pos, radius, typeRgb, layerOpacity) {
     let icon = getCanvasGraphNodeIcon(node);
     if (!icon || radius <= 0) return;
@@ -3548,6 +3565,7 @@ export class CanvasGraph extends Symbiote {
       });
     };
 
+    let showLabels = this.hasAttribute('show-labels');
     const drawDepth = (d, currentCtx) => {
       const la = this.layerAnim[d];
       const layerOpacity = la.opacity;
@@ -3772,6 +3790,7 @@ export class CanvasGraph extends Symbiote {
           }
         }
         if (!isGhost && drawnRadius > 0) {
+          if (showLabels) this._drawNodeLabel(currentCtx, node, pos, drawnRadius, layerOpacity);
           this._drawNodeStatusIndicator(currentCtx, node, pos, drawnRadius, tc, layerOpacity, nodeAppearanceNow);
           let drewMedia = !node.isGroup && this._drawNodeMedia(currentCtx, node, pos, drawnRadius, tc, layerOpacity);
           if (!drewMedia) {

@@ -251,6 +251,13 @@
        "description": "Visual scale for the active node information panel; defaults to 1."
       },
       {
+       "name": "show-labels",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Draw persistent labels below dot nodes on small graphs."
+      },
+      {
        "name": "device-orientation-parallax",
        "type": {
         "text": "boolean"
@@ -682,6 +689,11 @@
         "name": "info-panel-scale",
         "type": "number",
         "description": "Visual scale for the active node information panel; defaults to 1."
+       },
+       {
+        "name": "show-labels",
+        "type": "boolean",
+        "description": "Draw persistent labels below dot nodes on small graphs."
        },
        {
         "name": "device-orientation-parallax",
@@ -1153,6 +1165,11 @@
          "name": "info-panel-scale",
          "type": "number",
          "description": "Visual scale for the active node information panel; defaults to 1."
+        },
+        {
+         "name": "show-labels",
+         "type": "boolean",
+         "description": "Draw persistent labels below dot nodes on small graphs."
         },
         {
          "name": "device-orientation-parallax",

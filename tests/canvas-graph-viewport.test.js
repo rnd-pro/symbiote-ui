@@ -19,6 +19,17 @@ test('CanvasGraph exposes clamped absolute viewport projection', async () => {
   try {
     let { CanvasGraph } = await import('../canvas/CanvasGraph/CanvasGraph.js');
     let graph = Object.create(CanvasGraph.prototype);
+    let labels = [];
+    let context = {
+      save() {}, restore() {}, strokeText() {},
+      fillText(...args) { labels.push(args); },
+    };
+    graph._textRgb = [255, 255, 255];
+    graph._bgRgb = [0, 0, 0];
+    graph.zoom = 2;
+    graph._drawNodeLabel(context, { label: 'Node' }, { x: 32, y: 20 }, 8, 1);
+    assert.deepEqual(labels, [['Node', 32, 34, 72]]);
+    assert.match(context.font, /6px/);
     let wakeCount = 0;
     graph.canvas = { getBoundingClientRect: () => ({ width: 800, height: 600 }) };
     graph.zoom = 0.5;
