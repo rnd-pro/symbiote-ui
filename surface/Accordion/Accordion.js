@@ -1,4 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import { ensureMaterialSymbols } from '../../icons/MaterialSymbols.js';
 import { accordionTemplate, accordionItemTemplate } from './Accordion.tpl.js';
 import css from './Accordion.css.js';
@@ -9,6 +10,11 @@ export class Accordion extends Symbiote {
   init$ = {
     multiple: false,
   };
+
+  constructor() {
+    super();
+    this.templateProcessors.add(slotProcessor);
+  }
 
   connectedCallback() {
     super.connectedCallback?.();
@@ -70,6 +76,11 @@ export class AccordionItem extends Symbiote {
       }
     }
   };
+
+  constructor() {
+    super();
+    this.templateProcessors.add(slotProcessor);
+  }
 
   connectedCallback() {
     super.connectedCallback?.();

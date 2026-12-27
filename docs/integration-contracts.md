@@ -1,5 +1,11 @@
 # Integration Contracts
 
+## Accordion content
+
+Place controls inside `sn-accordion-item` before mounting it. The item projects
+its children into the native details region and retains their identity and
+unsaved values as it opens and closes.
+
 ## Live state
 
 Use `createStateSync().ingest(frame)` when the host owns the transport. Submit a snapshot with

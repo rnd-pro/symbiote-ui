@@ -482,18 +482,25 @@ test('sn-accordion and sn-accordion-item toggle expansion states', async () => {
   const accordion = document.createElement('sn-accordion');
   const item = document.createElement('sn-accordion-item');
   item.setAttribute('header', 'System Status');
-  item.innerHTML = '<div>Everything is nominal</div>';
+  let field = document.createElement('input');
+  field.value = 'draft';
+  item.append(field);
 
   accordion.appendChild(item);
   document.body.appendChild(accordion);
   await nextRenderTick();
 
+  assert.equal(item.querySelector('details .sn-accordion-content input'), field);
   assert.equal(item.getAttribute('header'), 'System Status');
   assert.equal(item.hasAttribute('open'), false);
 
   item.setAttribute('open', '');
   await nextRenderTick();
   assert.equal(item.open, true);
+  item.open = false;
+  await nextRenderTick();
+  assert.equal(item.querySelector('details').open, false);
+  assert.equal(item.querySelector('input').value, 'draft');
 
   accordion.remove();
 });
