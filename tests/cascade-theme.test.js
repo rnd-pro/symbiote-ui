@@ -1910,6 +1910,7 @@ test('cascade theme controls reach canvas objects and layout chrome', async () =
   assert.match(layoutNode, /--sn-layout-menu-row-height/);
   assert.match(layoutNode, /calc\(var\(--sn-layout-menu-row-height, var\(--sn-layout-header-block-size, calc\(var\(--sn-layout-header-min-height, 28px\) \+ 3px\)\)\) \* var\(--sn-layout-menu-row-span\)\)/);
   assert.match(layoutNode, /panel-menu-row-label/);
+  assert.match(layoutNode, /\[menu-overlay\][^]*?grid-area: 2 \/ 1;[^]*?overflow: auto;/);
   assert.match(layoutNodeTpl, /panel-menu-drawer/);
   assert.match(layoutNodeTpl, /panelMenuRows/);
   assert.match(layoutNodeTpl, /panel-menu-actions/);

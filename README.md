@@ -259,3 +259,7 @@ MIT © [RND-PRO.com](https://rnd-pro.com)
 - [Symbiote.js](https://github.com/symbiotejs/symbiote.js) — isomorphic reactive Web Components framework.
 
 Made with ❤️ by the RND-PRO team
+
+### Panel menu overlay
+
+Set `menu-overlay` on a panel `layout-node` to open its scrollable action menu over the content without resizing it. The default menu remains in flow.

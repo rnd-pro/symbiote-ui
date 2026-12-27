@@ -318,6 +318,23 @@ export let styles = css`
       ${themedScrollbarStyles}
     }
 
+    &[menu-overlay] > .panel-view {
+      display: grid;
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+
+      > .panel-content, > .panel-menu-drawer {
+        grid-area: 2 / 1;
+      }
+
+      > .panel-menu-drawer {
+        align-self: start;
+        max-block-size: 100%;
+        overflow: auto;
+        z-index: 10;
+        background: var(--sn-sys-surface);
+      }
+    }
+
     .panel-menu-drawer[hidden] {
       display: none;
     }
