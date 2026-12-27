@@ -6,7 +6,11 @@ Use `sn-combobox` with option children for a searchable list. The arrow opens
 the list and focuses the input in one action. Reopening a selected value shows
 all options. Typing filters them. Escape dismisses without changing the value.
 Listen for `sn-combobox-change` to commit a selection. Set `disabled` during
-loading and explain missing data next to the field.
+loading and explain missing data next to the field. For a large discrete domain,
+provide common choices as options and set `resolveOption(query)` to return
+a validated `{ value, label }` with string fields or `null`. It must accept both
+the typed query and its canonical value. The same selection events apply.
+Replacing options while open refreshes the list without dropping the query.
 
 ## Accordion content
 

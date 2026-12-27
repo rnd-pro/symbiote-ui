@@ -87,6 +87,7 @@ export class Combobox extends Symbiote {
 
   #onInputFocus = () => {
     if (!this.#isOpen && !this.disabled) this.open();
+    if (this.value && this.#selected()?.label === this.ref.input.value) this.ref.input.select?.();
   };
 
   #onReposition = () => {
@@ -258,7 +259,18 @@ export class Combobox extends Symbiote {
       label: opt.textContent.trim(),
       disabled: opt.disabled || opt.hasAttribute('disabled'),
     }));
-    if (!this.#isOpen) this.#syncActiveSelection();
+    if (!this.#isOpen) {
+      this.#syncActiveSelection();
+    } else {
+      let query = this.ref.input.value.trim();
+      this.#filterOptions(this.#selected()?.label === query ? '' : query);
+      this.#repositionDropdown();
+    }
+  }
+
+  #selected() {
+    let selected = this.#options.find((option) => option.value === this.value);
+    return selected ?? (this.value ? this.resolveOption?.(this.value) : null);
   }
 
   #filterOptions(query) {
@@ -266,6 +278,11 @@ export class Combobox extends Symbiote {
     this.#filteredOptions = this.#options.filter(opt =>
       opt.label.toLowerCase().includes(lowerQuery)
     );
+
+    let exact = query ? this.resolveOption?.(query) : null;
+    if (exact && !this.#options.some((option) => option.value === exact.value)) {
+      this.#filteredOptions.unshift(exact);
+    }
 
     const container = this.ref.optionsContainer;
     if (container) {
@@ -370,7 +387,7 @@ export class Combobox extends Symbiote {
   }
 
   #syncActiveSelection() {
-    const selected = this.#options.find(opt => opt.value === this.value);
+    let selected = this.#selected();
     if (this.ref?.input) {
       this.ref.input.value = selected ? selected.label : '';
     }

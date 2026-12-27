@@ -355,6 +355,15 @@ test('sn-combobox filters options and manages selection', async () => {
   assert.equal(combobox.ref.optionsContainer.children.length, 2);
   toggle();
   assert.equal(combobox.ref.input.getAttribute('aria-expanded'), 'false');
+  combobox.resolveOption = (query) => query === 'pear' ? { value: 'pear', label: 'Pear' } : null;
+  toggle();
+  combobox.ref.input.value = 'pear';
+  combobox.ref.input.dispatchEvent(new window.Event('input'));
+  await nextRenderTick();
+  assert.equal(combobox.ref.optionsContainer.children.length, 1);
+  combobox.ref.optionsContainer.children[0].dispatchEvent(new window.Event('click', { bubbles: true }));
+  assert.equal(combobox.value, 'pear');
+  assert.equal(combobox.ref.input.value, 'Pear');
   combobox.disabled = true;
   toggle();
   assert.equal(combobox.ref.input.getAttribute('aria-expanded'), 'false');
