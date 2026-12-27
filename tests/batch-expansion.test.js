@@ -326,8 +326,10 @@ test('sn-combobox filters options and manages selection', async () => {
 
   assert.equal(combobox.value, '');
 
-  // Show dropdown
-  combobox.open();
+  // A native focus event during a trigger click must not toggle the list twice.
+  combobox.ref.input.focus = () => combobox.ref.input.dispatchEvent(new window.Event('focus'));
+  let toggle = () => combobox.ref.trigger.dispatchEvent(new window.Event('click', { bubbles: true }));
+  toggle();
   await nextRenderTick();
 
   assert.equal(combobox.ref.dropdown.hasAttribute('data-visible'), true);
@@ -347,6 +349,15 @@ test('sn-combobox filters options and manages selection', async () => {
   assert.equal(combobox.value, 'ap');
   assert.equal(combobox.ref.nativeInput.getAttribute('name'), 'fruit');
   assert.equal(combobox.ref.nativeInput.value, 'ap');
+  toggle();
+  await nextRenderTick();
+  assert.equal(combobox.ref.input.getAttribute('aria-expanded'), 'true');
+  assert.equal(combobox.ref.optionsContainer.children.length, 2);
+  toggle();
+  assert.equal(combobox.ref.input.getAttribute('aria-expanded'), 'false');
+  combobox.disabled = true;
+  toggle();
+  assert.equal(combobox.ref.input.getAttribute('aria-expanded'), 'false');
 
   combobox.remove();
 });

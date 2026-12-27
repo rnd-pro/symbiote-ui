@@ -75,10 +75,14 @@ export class Combobox extends Symbiote {
     }
   };
 
-  #onTriggerClick = (event) => {
+  #onTriggerClick = () => {
     if (this.disabled) return;
+    if (this.#isOpen) {
+      this.close();
+      return;
+    }
+    this.open();
     this.ref.input.focus();
-    this.#isOpen ? this.close() : this.open();
   };
 
   #onInputFocus = () => {
@@ -102,6 +106,7 @@ export class Combobox extends Symbiote {
     this.ref.input?.addEventListener('input', this.#onInput);
     this.ref.input?.addEventListener('keydown', this.#onKeyDown);
     this.ref.input?.addEventListener('focus', this.#onInputFocus);
+    this.ref.input?.addEventListener('click', this.#onInputFocus);
     this.ref.trigger?.addEventListener('click', this.#onTriggerClick);
 
     this.#observer = new MutationObserver(() => {
@@ -137,6 +142,7 @@ export class Combobox extends Symbiote {
     this.ref.input?.removeEventListener('input', this.#onInput);
     this.ref.input?.removeEventListener('keydown', this.#onKeyDown);
     this.ref.input?.removeEventListener('focus', this.#onInputFocus);
+    this.ref.input?.removeEventListener('click', this.#onInputFocus);
     this.ref.trigger?.removeEventListener('click', this.#onTriggerClick);
     this.#observer?.disconnect();
     this.#observer = null;
@@ -206,7 +212,9 @@ export class Combobox extends Symbiote {
     mountOverlayToDocument(this.ref.dropdown, this);
     this.ref.dropdown.setAttribute('data-visible', '');
 
-    this.#filterOptions(this.ref.input.value.trim());
+    let selected = this.#options.find((item) => item.value === this.value);
+    let query = this.ref.input.value.trim();
+    this.#filterOptions(selected?.label === query ? '' : query);
     this.#repositionDropdown();
 
     window.addEventListener('resize', this.#onReposition);
@@ -250,7 +258,7 @@ export class Combobox extends Symbiote {
       label: opt.textContent.trim(),
       disabled: opt.disabled || opt.hasAttribute('disabled'),
     }));
-    this.#syncActiveSelection();
+    if (!this.#isOpen) this.#syncActiveSelection();
   }
 
   #filterOptions(query) {

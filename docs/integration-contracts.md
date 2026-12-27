@@ -1,5 +1,13 @@
 # Integration Contracts
 
+## Searchable selection
+
+Use `sn-combobox` with option children for a searchable list. The arrow opens
+the list and focuses the input in one action. Reopening a selected value shows
+all options. Typing filters them. Escape dismisses without changing the value.
+Listen for `sn-combobox-change` to commit a selection. Set `disabled` during
+loading and explain missing data next to the field.
+
 ## Accordion content
 
 Place controls inside `sn-accordion-item` before mounting it. The item projects
