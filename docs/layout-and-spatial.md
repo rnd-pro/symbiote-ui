@@ -832,3 +832,11 @@ Each spatial module is available as a standalone subpath export:
 | `symbiote-ui/xr/pointer` | Hit maps and placement/content select receipts |
 
 All modules are also re-exported from the barrel `symbiote-ui/xr`.
+
+## Single-instance panels
+
+Use `LayoutTree.createPanel('editor', { fixedType: true })` for a stateful
+editor that must keep one identity. The type picker, split and duplicate
+actions are unavailable on that leaf. Resize, collapse, fullscreen and
+host-defined nesting remain available. Ordinary leaves keep their type menu.
+This is a presentation constraint. The host still validates actions and data.

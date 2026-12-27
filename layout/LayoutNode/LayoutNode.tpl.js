@@ -10,10 +10,10 @@ export let template = html`
         </button>
         <span class="rail-panel-title" ${{ textContent: 'panelTitle', title: 'panelTitle' }}></span>
       </div>
-      <button class="header-btn type-btn" ${{ onclick: 'onTypeClick' }}>
+      <button class="header-btn type-btn" ${{ onclick: 'onTypeClick', '@disabled': 'fixedType' }}>
         <span class="material-symbols-outlined panel-icon" aria-hidden="true" ${{ textContent: 'panelIcon' }}></span>
         <span class="panel-title" ${{ textContent: 'panelTitle' }}></span>
-        <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>
+        <span class="material-symbols-outlined dropdown-arrow" ${{ '@hidden': 'fixedType' }} aria-hidden="true">arrow_drop_down</span>
       </button>
       <div class="header-spacer"></div>
       <button

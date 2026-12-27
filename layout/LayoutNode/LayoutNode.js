@@ -115,7 +115,7 @@ function groupPanelMenuActions(actions) {
 function getLayoutPanelMenuActions(nodeData, state = {}) {
   let actions = [
     ...getLayoutPanelViewActions(state),
-    ...LAYOUT_PANEL_MENU_ACTIONS,
+    ...(nodeData?.panelState?.fixedType === true ? [] : LAYOUT_PANEL_MENU_ACTIONS),
   ];
   if (nodeData?.panelState?.uiInvoked) return [...actions, ...LAYOUT_UI_PANEL_MENU_ACTIONS];
   if (nodeData?.panelState?.removable === true) return [...actions, ...LAYOUT_REMOVABLE_PANEL_MENU_ACTIONS];
@@ -136,6 +136,7 @@ export class LayoutNode extends Symbiote {
     direction: 'horizontal',
     ratio: 0.5,
     panelType: 'default',
+    fixedType: false,
     nodeId: '',
 
 
@@ -394,6 +395,7 @@ export class LayoutNode extends Symbiote {
     this.$.panelTitle = config.title || this.$.panelType;
     this.$.panelIcon = config.icon || 'dashboard';
     let panelState = this.$.nodeData?.panelState || {};
+    this.$.fixedType = panelState.fixedType === true;
     let closeable = Boolean(panelState.uiInvoked || panelState.removable === true);
     this.$.hasHeaderClose = config.headerClose === true && closeable;
     ensureMaterialSymbols([this.$.panelIcon]);
@@ -997,6 +999,7 @@ export class LayoutNode extends Symbiote {
   }
 
   _showTypeMenu(e) {
+    if (this.$.fixedType) return;
     if (this.$.panelChrome === false || this.$['^panelChrome'] === false) return;
 
     if (this.$.isCollapsed) return;

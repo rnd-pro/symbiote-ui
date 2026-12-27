@@ -235,3 +235,29 @@ test('operations overview owns one cascade-themed widget surface per content blo
   assert.match(css, /\.sn-operations-overview-chart[\s\S]*--sn-chart-bg: transparent/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i);
 });
+
+test('OHLC series preserves gaps, direction, volume scale and caller state', async () => {
+  let { drawCandlesticks } = await import('symbiote-ui/display/candlesticks');
+  let rectangles = [];
+  let saved = false;
+  let context = {
+    globalAlpha: 1,
+    save() { saved = true; },
+    restore() { saved = false; },
+    beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    fillRect(...args) { rectangles.push([this.fillStyle, ...args]); },
+  };
+  let bars = [
+    { open: 3, high: 8, low: 2, close: 6, volume: 50 },
+    { open: 8, high: 7, low: 3, close: 4 },
+    { open: 5, high: 6, low: 3, close: 4 },
+  ];
+  drawCandlesticks(context, bars, {
+    width: 4, x: (i) => 10 * i, y: (price) => 10 - price,
+    rising: 'green', falling: 'red', volume: { top: 12, height: 10, max: 100 },
+  });
+  assert.deepEqual(rectangles, [
+    ['green', -2, 4, 4, 3], ['green', -2, 17, 4, 5], ['red', 18, 5, 4, 1],
+  ]);
+  assert.equal(saved, false);
+});

@@ -139,12 +139,18 @@ test('sn-select coordinates selection options, form binding, and keyboard naviga
   const nativeOptions = select.ref.nativeSelect.options;
   assert.equal(nativeOptions.length, 2);
 
+  select.remove();
+  document.body.append(select);
+  await nextRenderTick();
+  assert.equal(select.ref.optionsContainer.children.length, 2);
+  assert.equal(select.ref.nativeSelect.options.length, 2);
+
   // Set selection programmatically
   select.value = 'val2';
   await nextRenderTick();
   assert.equal(select.$.displayLabel, 'Option Two');
-  assert.equal(customOptions[1].getAttribute('aria-selected'), 'true');
-  assert.equal(customOptions[0].getAttribute('aria-selected'), 'false');
+  assert.equal(select.ref.optionsContainer.children[1].getAttribute('aria-selected'), 'true');
+  assert.equal(select.ref.optionsContainer.children[0].getAttribute('aria-selected'), 'false');
 
   // Test keydown trigger controls
   let opened = false;

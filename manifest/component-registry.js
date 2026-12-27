@@ -2913,7 +2913,7 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/chart-spec-v1.json',
-      capabilities: ['chart', 'data-viz', 'chart.stacked', 'chart.donut', 'selection.semantic-target'],
+      capabilities: ['chart', 'data-viz', 'chart.stacked', 'chart.donut', 'chart.canvas-candlesticks', 'selection.semantic-target'],
       attributes: [
         { name: 'title', type: 'string', description: 'Chart header title.' },
         { name: 'type', type: 'string', description: 'Chart plot style: bar, line, area, scatter, pie, donut, or mixed.' }
@@ -3933,7 +3933,7 @@ export let COMPONENTS = [
       status: 'draft',
       schemaVersion: 'component-descriptor-v2',
       dataSchema: 'schemas/runtime-ui-v1.json',
-      capabilities: ['layout-tree', 'split-panels', 'cross-layout-peer-collapse', 'edge-collapse', 'panel-registry', 'panel-menu-actions', 'ui-invoked-panels', 'responsive-behavior', 'importance-auto-collapse', 'min-size-fit', 'scroll-fallback', 'mobile-stack', 'mobile-drawer', 'mobile-swipe-mode', 'fullscreen-composition', 'local-storage'],
+      capabilities: ['layout-tree', 'split-panels', 'fixed-panel-type', 'cross-layout-peer-collapse', 'edge-collapse', 'panel-registry', 'panel-menu-actions', 'ui-invoked-panels', 'responsive-behavior', 'importance-auto-collapse', 'min-size-fit', 'scroll-fallback', 'mobile-stack', 'mobile-drawer', 'mobile-swipe-mode', 'fullscreen-composition', 'local-storage'],
       attributes: [
         { name: 'storage-key', type: 'string', description: 'Optional key for persisted layout state.' },
         { name: 'min-panel-size', type: 'number', description: 'Minimum panel size in pixels.' },

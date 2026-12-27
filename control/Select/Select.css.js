@@ -1,6 +1,8 @@
 import { themedScrollFadeBlockStyles } from '../../themes/scroll-fade-styles.js';
 
 export default /*css*/ `
+sn-select > option { display: none; }
+
 sn-select {
   display: block;
   font-family: var(--sn-font, sans-serif);

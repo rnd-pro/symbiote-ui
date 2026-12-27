@@ -269,3 +269,16 @@ library seam.
 `symbiote-ui` owns Web Components, UI/layout primitives, manifests, schemas, rules, tokens, themes, locale helpers, provider-facing graph metadata, WebMCP metadata, and `custom-elements.json`.
 
 Runtime workflow execution, persistence, server commands, handler packs, and process lifecycle belong in `symbiote-engine`.
+
+## Candlesticks on a shared canvas
+
+Import `drawCandlesticks` from `symbiote-ui/display/candlesticks` for OHLC
+data sharing a canvas with host overlays. Pass a 2D context, numeric bars
+with open, high, low, close and optional volume, and an options object with
+`x(index)`, `y(price)`, positive body width in pixels, rising and falling
+colors. Optional `volume: { top, height, max }` draws a second series in
+the same horizontal scale. Invalid bars leave gaps. The host supplies
+the viewport, price scale and any additional annotations.
+
+A native `sn-select` reads its option children and keeps its internal form
+control out of the source list when the element is reconnected.

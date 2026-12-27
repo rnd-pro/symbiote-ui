@@ -278,7 +278,7 @@ export function findParent(root, id) {
  */
 export function splitPanel(root, panelId, direction, ratio = 0.5, newPanelType) {
   let node = findNode(root, panelId)
-  if (!node || node.type !== 'panel') {
+  if (!node || node.type !== 'panel' || node.panelState?.fixedType === true) {
     return root
   }
 
@@ -309,7 +309,7 @@ export function splitPanel(root, panelId, direction, ratio = 0.5, newPanelType) 
  */
 export function duplicatePanel(root, panelId, direction = 'horizontal', ratio = 0.5) {
   let node = findNode(root, panelId)
-  if (!node || node.type !== 'panel') {
+  if (!node || node.type !== 'panel' || node.panelState?.fixedType === true) {
     return root
   }
 

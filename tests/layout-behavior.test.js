@@ -14,6 +14,7 @@ import {
   createPanel,
   createSplit,
   duplicatePanel,
+  splitPanel,
   findPanelByType,
   findNode,
   getBehaviorImportance,
@@ -2218,4 +2219,13 @@ test('both resize entry points cancel an in-flight drawer gesture before re-proj
   );
   assert.match(projection.slice(0, 900), /_applyDrawerModal\(openDock\)/,
     'a rebuilt projection re-applies the modal contract of an open drawer');
+});
+
+test('fixed panel types retain their single instance while ordinary panels can split', () => {
+  let fixed = createPanel('editor', { fixedType: true });
+  let ordinary = createPanel('preview');
+  for (let operation of [splitPanel, duplicatePanel]) {
+    assert.equal(operation(fixed, fixed.id, 'horizontal'), fixed);
+    assert.equal(operation(ordinary, ordinary.id, 'horizontal').type, 'split');
+  }
 });

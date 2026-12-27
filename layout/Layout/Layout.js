@@ -2510,7 +2510,7 @@ export class Layout extends Symbiote {
     let updateNode = (node) => {
       if (!node) return;
       if (node.id === panelId) {
-        node.panelType = type;
+        if (node.panelState?.fixedType !== true) node.panelType = type;
         return;
       }
       if (node.first) updateNode(node.first);

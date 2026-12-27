@@ -115,6 +115,7 @@
     "./custom-elements.json": "./custom-elements.json",
     "./tree/TreeView": "./tree/TreeView/TreeView.js",
     "./tree/TreePanel": "./tree/TreePanel/TreePanel.js",
+    "./display/candlesticks": "./display/Chart/candlesticks.js",
     "./display/code-block": "./display/CodeBlock/CodeBlock.js",
     "./display/source-viewer": "./display/SourceViewer/SourceViewer.js",
     "./display/source-editor": "./display/SourceEditor/SourceEditor.js",

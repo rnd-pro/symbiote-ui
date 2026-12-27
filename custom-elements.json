@@ -23899,6 +23899,7 @@
        "data-viz",
        "chart.stacked",
        "chart.donut",
+       "chart.canvas-candlesticks",
        "selection.semantic-target"
       ],
       "attributes": [
@@ -24026,6 +24027,7 @@
         "data-viz",
         "chart.stacked",
         "chart.donut",
+        "chart.canvas-candlesticks",
         "selection.semantic-target"
        ],
        "attributes": [
@@ -35525,6 +35527,7 @@
       "capabilities": [
        "layout-tree",
        "split-panels",
+       "fixed-panel-type",
        "cross-layout-peer-collapse",
        "edge-collapse",
        "panel-registry",
@@ -36104,6 +36107,7 @@
        "capabilities": [
         "layout-tree",
         "split-panels",
+        "fixed-panel-type",
         "cross-layout-peer-collapse",
         "edge-collapse",
         "panel-registry",
