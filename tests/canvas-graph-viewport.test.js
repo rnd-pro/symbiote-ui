@@ -50,6 +50,43 @@ test('CanvasGraph exposes clamped absolute viewport projection', async () => {
     assert.equal(graph._targetPanY, 60);
     assert.equal(wakeCount, 2);
     assert.throws(() => graph.setViewport({ zoom: Number.NaN, panX: 0, panY: 0 }), /finite zoom/);
+
+    let node = { id: 'step', label: 'Run', state: { status: 'running' } };
+    graph.graphDB = { nodes: new Map([[node.id, node]]) };
+    graph.nodePositions = new Map([[node.id, { x: 40, y: -10 }]]);
+    let camera = graph.getViewport();
+    let wakes = wakeCount;
+    assert.equal(graph.patchGraphNodes([{ id: 'step', label: 'Discard' }, { id: 'other' }]), false);
+    assert.equal(graph.patchGraphNodes([{ id: 'step', parentId: 'new' }]), false);
+    assert.equal(node.label, 'Run');
+    assert.equal(graph.patchGraphNodes([{ id: 'step', label: 'Done', state: { status: 'completed' } }]), true);
+    assert.equal(node.state.status, 'completed');
+    assert.equal(node.label, 'Done');
+    assert.equal(graph.graphDB.nodes.get(node.id), node);
+    assert.deepEqual(graph.nodePositions.get(node.id), { x: 40, y: -10 });
+    assert.deepEqual(graph.getViewport(), camera);
+    assert.equal(wakeCount, wakes + 1);
+
+    graph.smoothPositions = new Map();
+    graph._nodeAppearances = new Map();
+    graph._usesCrystalForceLayout = () => true;
+    graph._queueNodeAppearances = () => {};
+    graph.currentGroupId = 'group';
+    graph.activeNode = node;
+    graph.loadLevel = group => {
+      graph.currentGroupId = group;
+      graph.nodeMap = graph.graphDB.nodes;
+      graph.activeNode = null;
+    };
+    graph.updateInteractionDepths = () => {};
+    let model = { nodes: [{ id: 'group' }, { id: 'step', label: 'Updated' }] };
+    graph.setGraphModel(model, { reuseNodes: true });
+    assert.equal(graph.activeNode, node);
+    assert.equal(node.label, 'Updated');
+    assert.equal(graph.currentGroupId, 'group');
+    graph.setGraphModel(model);
+    assert.notEqual(graph.graphDB.nodes.get(node.id), node);
+    assert.equal(graph.currentGroupId, null);
   } finally {
     for (let key of globalKeys) {
       let descriptor = descriptors.get(key);

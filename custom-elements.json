@@ -343,6 +343,11 @@
       },
       {
        "kind": "method",
+       "name": "patchGraphNodes",
+       "description": "Updates presentation fields in place while keeping viewport and selection."
+      },
+      {
+       "kind": "method",
        "name": "setPath",
        "description": "Navigates to a group path or semantic cluster path."
       },
@@ -736,6 +741,11 @@
         "name": "setGraphModel",
         "type": "function",
         "description": "Loads normalized graph data into the canvas renderer."
+       },
+       {
+        "name": "patchGraphNodes",
+        "type": "function",
+        "description": "Updates presentation fields in place while keeping viewport and selection."
        },
        {
         "name": "setPath",
@@ -1202,6 +1212,11 @@
          "name": "setGraphModel",
          "type": "function",
          "description": "Loads normalized graph data into the canvas renderer."
+        },
+        {
+         "name": "patchGraphNodes",
+         "type": "function",
+         "description": "Updates presentation fields in place while keeping viewport and selection."
         },
         {
          "name": "setPath",

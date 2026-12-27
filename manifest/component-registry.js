@@ -3767,6 +3767,7 @@ export let COMPONENTS = [
       ],
       methods: [
         { name: 'setGraphModel', type: 'function', description: 'Loads normalized graph data into the canvas renderer.' },
+        { name: 'patchGraphNodes', type: 'function', description: 'Updates presentation fields in place while keeping viewport and selection.' },
         { name: 'setPath', type: 'function', description: 'Navigates to a group path or semantic cluster path.' },
         { name: 'flyToNode', type: 'function', description: 'Focuses a node by id and enters parent groups when needed; accepts optional viewportEase for slower camera tracking.' },
         { name: 'flyToNodes', type: 'function', description: 'Fits one or more visible graph node ids into the canvas viewport; accepts optional viewportEase for live replay tracking.' },
