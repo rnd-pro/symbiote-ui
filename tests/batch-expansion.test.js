@@ -407,6 +407,7 @@ test('sn-drawer slides in/out and manages backdrop visibility', async () => {
   assert.equal(drawer.ref.panel.getAttribute('data-placement'), 'right');
   assert.equal(drawer.ref.panel.hasAttribute('data-visible'), true);
   assert.equal(drawer.ref.panel.parentNode, document.body);
+  assert.equal(drawer.ref.panel.querySelector('.sn-drawer-body').contains(content), true);
 
   drawer.close();
   await nextRenderTick();

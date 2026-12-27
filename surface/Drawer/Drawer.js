@@ -1,4 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import template from './Drawer.tpl.js';
 import css from './Drawer.css.js';
 import { registerDismissableLayer } from '../../ui/dismissable-layer.js';
@@ -24,6 +25,7 @@ export class Drawer extends Symbiote {
 
   constructor() {
     super();
+    this.templateProcessors.add(slotProcessor);
     this.init$ = {
       label: '',
     };
