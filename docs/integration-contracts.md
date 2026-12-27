@@ -322,3 +322,5 @@ the viewport, price scale and any additional annotations.
 
 A native `sn-select` reads its option children and keeps its internal form
 control out of the source list when the element is reconnected.
+
+For streaming views, pass unique stable IDs to EventFeed and ProjectTabs. DataTable retains ordinary rows with unique nonempty IDs and unchanged cells during setData updates. Expanded detail rows use the full renderer. Combobox retains options by unique value during an open-list refresh without moving the list to the first option.

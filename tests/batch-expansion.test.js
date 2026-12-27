@@ -334,6 +334,16 @@ test('sn-combobox filters options and manages selection', async () => {
 
   assert.equal(combobox.ref.dropdown.hasAttribute('data-visible'), true);
 
+  let apple = combobox.ref.optionsContainer.children[0];
+  let extra = document.createElement('option');
+  extra.value = 'kiwi';
+  extra.textContent = 'Kiwi';
+  combobox.append(extra);
+  await nextRenderTick();
+  assert.equal(combobox.ref.optionsContainer.children[0], apple);
+  extra.remove();
+  await nextRenderTick();
+
   // Check filter
   combobox.ref.input.value = 'ap';
   combobox.ref.input.dispatchEvent(new window.Event('input'));
@@ -775,6 +785,16 @@ test('sn-data-table supports expandable rows and chevron toggle', async () => {
     ]
   });
   await nextRenderTick();
+
+  let first = table.querySelector('tbody tr');
+  assert.ok(first);
+  table.setData({ rows: [
+    { id: 'row2', name: 'Task 2' },
+    { id: 'row1', name: 'Updated', details: 'Full stack diagnostics info...' },
+  ] });
+  await nextRenderTick();
+  assert.equal(table.querySelectorAll('tbody tr')[1], first);
+  assert.match(first.textContent, /Updated/);
 
   // Verify expansion state
   assert.equal(table.$.bodyHtml.includes('sn-data-table-expand-btn'), true);

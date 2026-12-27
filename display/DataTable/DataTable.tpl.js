@@ -11,7 +11,7 @@ export default html`
   <div class="sn-data-table-scroll" ${{ '@hidden': 'hideTable', onscroll: 'onScroll' }}>
     <table role="grid">
       <thead ${{ innerHTML: 'headHtml', onclick: 'onHeadClick' }}></thead>
-      <tbody ${{ innerHTML: 'bodyHtml', onclick: 'onBodyClick', ondblclick: 'onBodyDblClick', onkeydown: 'onBodyKeyDown' }}></tbody>
+      <tbody ${{ onclick: 'onBodyClick', ondblclick: 'onBodyDblClick', onkeydown: 'onBodyKeyDown' }}></tbody>
     </table>
   </div>
 </section>

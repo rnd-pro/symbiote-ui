@@ -263,7 +263,7 @@ export class Combobox extends Symbiote {
       this.#syncActiveSelection();
     } else {
       let query = this.ref.input.value.trim();
-      this.#filterOptions(this.#selected()?.label === query ? '' : query);
+      this.#filterOptions(this.#selected()?.label === query ? '' : query, true);
       this.#repositionDropdown();
     }
   }
@@ -273,7 +273,8 @@ export class Combobox extends Symbiote {
     return selected ?? (this.value ? this.resolveOption?.(this.value) : null);
   }
 
-  #filterOptions(query) {
+  #filterOptions(query, updating = false) {
+    let active = updating ? this.#filteredOptions[this.#focusedIndex]?.value : null;
     const lowerQuery = query.toLowerCase();
     this.#filteredOptions = this.#options.filter(opt =>
       opt.label.toLowerCase().includes(lowerQuery)
@@ -286,34 +287,39 @@ export class Combobox extends Symbiote {
 
     const container = this.ref.optionsContainer;
     if (container) {
-      container.innerHTML = '';
+      let previous = new Map([...container.children].map((item) => [item.dataset.value, item]));
+      let retained = new Set(this.#filteredOptions.map((option) => option.value));
+      for (let item of [...container.children]) {
+        if (!retained.has(item.dataset.value) || previous.get(item.dataset.value) !== item) item.remove();
+      }
       this.#filteredOptions.forEach((opt, index) => {
-        const li = document.createElement('li');
-        li.className = 'sn-combobox-option';
-        li.role = 'option';
+        let li = previous.get(opt.value);
+        previous.delete(opt.value);
+        if (!li) {
+          li = document.createElement('li');
+          li.className = 'sn-combobox-option';
+          li.role = 'option';
+          li.dataset.value = opt.value;
+          li.addEventListener('click', (event) => {
+            event.stopPropagation();
+            let current = this.#filteredOptions[Array.prototype.indexOf.call(container.children, li)];
+            if (current && !current.disabled) this.#selectOption(current);
+          });
+        }
         li.id = `${this.#instanceId}-opt-${index}`;
-        li.textContent = opt.label;
-        li.setAttribute('data-value', opt.value);
-        if (opt.disabled) {
-          li.setAttribute('aria-disabled', 'true');
-          li.setAttribute('data-disabled', '');
-        }
-        if (opt.value === this.value) {
-          li.setAttribute('aria-selected', 'true');
-        }
-        li.addEventListener('click', (event) => {
-          event.stopPropagation();
-          this.#selectOption(opt);
-        });
-        container.appendChild(li);
+        if (li.textContent !== opt.label) li.textContent = opt.label;
+        li.toggleAttribute('data-disabled', Boolean(opt.disabled));
+        li.setAttribute('aria-disabled', String(Boolean(opt.disabled)));
+        li.setAttribute('aria-selected', String(opt.value === this.value));
+        if (container.children[index] !== li) container.insertBefore(li, container.children[index] ?? null);
       });
     }
 
     const hasMatches = this.#filteredOptions.length > 0;
     this.ref.empty?.toggleAttribute('data-visible', !hasMatches);
 
-    // Reset focus
-    this.#focusOption(hasMatches ? 0 : -1, 1);
+    let index = this.#filteredOptions.findIndex((item) => item.value === active);
+    this.#focusOption(hasMatches ? Math.max(0, index) : -1, 1, !updating);
   }
 
   #repositionDropdown() {
@@ -326,7 +332,7 @@ export class Combobox extends Symbiote {
     }
   }
 
-  #focusOption(index, step = 1) {
+  #focusOption(index, step = 1, reveal = true) {
     if (this.#filteredOptions.length === 0) {
       this.#focusedIndex = -1;
       this.ref.input?.removeAttribute('aria-activedescendant');
@@ -354,7 +360,7 @@ export class Combobox extends Symbiote {
       if (idx === nextIndex) {
         item.setAttribute('data-focused', '');
         this.ref.input?.setAttribute('aria-activedescendant', item.id);
-        item.scrollIntoView?.({ block: 'nearest' });
+        if (reveal) item.scrollIntoView?.({ block: 'nearest' });
       } else {
         item.removeAttribute('data-focused');
       }

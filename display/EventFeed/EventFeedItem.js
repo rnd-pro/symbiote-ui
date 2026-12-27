@@ -40,6 +40,7 @@ function normalizeMode(value) {
 
 export class EventFeedItem extends Symbiote {
   init$ = {
+    id: null,
     eventData: null,
     isCall: true,
     tool: '',

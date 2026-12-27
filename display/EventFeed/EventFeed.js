@@ -1,3 +1,4 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import Symbiote from '@symbiotejs/symbiote';
 import '../EmptyState/EmptyState.js';
 import './EventFeedItem.js';
@@ -10,6 +11,11 @@ function normalizeEvents(events) {
 }
 
 export class EventFeed extends Symbiote {
+  constructor() {
+    super();
+    this.templateProcessors.add(itemizeProcessor);
+  }
+
   init$ = {
     eventsList: [],
     eventCount: '0',
@@ -46,10 +52,13 @@ export class EventFeed extends Symbiote {
 
   #render() {
     let count = this.#events.length;
+    let ids = new Set(this.#events.map((event) => event.id));
+    let keyed = ids.size === count && !ids.has(null) && !ids.has(undefined);
     this.set$({
       eventCount: String(count),
       hasEvents: count > 0,
       eventsList: this.#events.map((event) => ({
+        ...(keyed ? { id: event.id } : {}),
         eventData: JSON.stringify(event),
       })),
     });

@@ -1,3 +1,4 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import css from './ProjectTabs.css.js';
 import tpl from './ProjectTabs.tpl.js';
@@ -8,6 +9,11 @@ function emit(el, type, detail = {}) {
 }
 
 export class ProjectTabs extends Symbiote {
+  constructor() {
+    super();
+    this.templateProcessors.add(itemizeProcessor);
+  }
+
   init$ = {
     activeId: null,
     homeId: null,

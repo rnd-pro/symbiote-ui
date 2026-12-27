@@ -633,6 +633,48 @@ export class DataTable extends Symbiote {
     }
   }
 
+  renderCallback() {
+    let body = this.querySelector('tbody');
+    this.sub('bodyHtml', (markup) => {
+      if (!body) return;
+      let next = body.ownerDocument.createElement('tbody');
+      next.innerHTML = markup;
+      let rows = [...next.children];
+      let ids = new Set(rows.map((row) => row.dataset.rowId));
+      if (ids.size !== rows.length || ids.has(undefined)) {
+        body.replaceChildren(...rows);
+        return;
+      }
+      let current = new Map();
+      for (let row of [...body.children]) {
+        let id = row.dataset.rowId;
+        if (!ids.has(id) || current.has(id)) row.remove();
+        else current.set(id, row);
+      }
+      rows.forEach((incoming, index) => {
+        let row = current.get(incoming.dataset.rowId);
+        if (row) {
+          for (let name of ['aria-selected', 'aria-expanded']) {
+            let value = incoming.getAttribute(name);
+            if (value === null) row.removeAttribute(name);
+            else row.setAttribute(name, value);
+          }
+          let cells = [...incoming.children];
+          for (let [i, cell] of cells.entries()) {
+            let old = row.children[i];
+            if (!old) row.append(cell);
+            else if (!old.isEqualNode(cell)) old.replaceWith(cell);
+          }
+          while (row.children.length > cells.length) row.lastElementChild.remove();
+        } else row = incoming;
+        let before = body.children[index] ?? null;
+        if (row === before) return;
+        if (body.moveBefore && row.parentNode === body) body.moveBefore(row, before);
+        else body.insertBefore(row, before);
+      });
+    });
+  }
+
   connectedCallback() {
     super.connectedCallback?.();
     this.$.loading = this.hasAttribute('loading');

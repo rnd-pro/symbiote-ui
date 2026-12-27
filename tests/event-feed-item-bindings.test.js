@@ -99,5 +99,11 @@ test('event feed items render the events the feed passes through itemize', async
   assert.deepEqual(visiblePreviews(failure), ['.sn-event-feed-error']);
   assert.equal(failure.querySelector('.sn-event-feed-error').textContent, 'task failed');
 
+  feed.setEvents([{ id: 'old', tool: 'read', direction: 'call' }]);
+  await nextRenderTick();
+  let retained = feed.querySelector('sn-event-feed-item');
+  feed.addEvent({ id: 'new', tool: 'sync', direction: 'call' });
+  await nextRenderTick();
+  assert.equal(feed.querySelectorAll('sn-event-feed-item')[1], retained);
   feed.remove();
 });
